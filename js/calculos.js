@@ -113,7 +113,7 @@ export function calcularRetrato(cron, { nivelMax = 3 } = {}) {
 
   const semP = tot.prev[ref] || 0, semR = tot.real[ref] || 0;
   return {
-    versao: 2,
+    versao: 3,
     corte: diaParaISO(dd),
     s0: diaParaISO(cron.s0),
     semana: ref + 1,                                 // número da semana de referência (última fechada)
@@ -129,6 +129,11 @@ export function calcularRetrato(cron, { nivelMax = 3 } = {}) {
     impacto: [...impacto.slice(0, 25), ...impacto.slice(-10).filter((x) => x.desvio > 0 && !impacto.slice(0, 25).includes(x))],
     marcos,
     janela: calcularJanela(cron),
+    // R$ por mês do recurso de peso (curva financeira): meses em ordem, previsto (LB), realizado e tendência
+    mensal: (() => {
+      const M = cron.mensal || {}, ks = [...new Set(["prev", "real", "tend"].flatMap((t) => Object.keys(M[t] || {})))].sort();
+      return { meses: ks, prev: ks.map((k) => M.prev?.[k] || 0), real: ks.map((k) => M.real?.[k] || 0), tend: ks.map((k) => M.tend?.[k] || 0) };
+    })(),
   };
 }
 

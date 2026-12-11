@@ -10,6 +10,9 @@
                                              em partes de até ~600 KB — substituído a cada semana
      programacoes/{aaaa-mm-dd}               programação semanal (início do período W0): itens da semana e
                                              das duas seguintes, Concluída S/N, causas — e o PPC no índice
+     medicoes/{aaaa-mm}                      boletim de medição (competência): quadro de faturamento e CAPEX
+     efetivo/apropriacao                     apropriação diária (só contagens por dia/categoria/função) — substituída
+     efetivo/histograma                      histograma previsto da proposta — substituído quando mudar
      publicacoes/{auto}                      histórico: quem publicou, quando, quais arquivos
 
    Os dados vão como texto JSON no campo "dados": o Firestore não aceita listas dentro de listas, e
@@ -120,6 +123,28 @@ export async function publicarProgramacao(prog, arquivo) {
   await setDoc(refProg(prog.inicio), { dados: JSON.stringify(prog), inicio: prog.inicio, numero: prog.numero, por: AUTOR, em: serverTimestamp() });
   await setDoc(refIndice(), { programacoes: { [prog.inicio]: { ...resumoProgramacao(prog), por: AUTOR } }, atualizado_em: serverTimestamp() }, { merge: true });
   await addDoc(collection(db, ...RAIZ, "publicacoes"), { programacao: prog.inicio, arquivos: arquivo ? [arquivo] : [], por: AUTOR, em: serverTimestamp() });
+}
+
+/** Documento JSON genérico (medicoes/{competência}, efetivo/apropriacao, efetivo/histograma) ou null. */
+export async function lerDocumento(colecao, id) {
+  const d = await getDoc(doc(db, ...RAIZ, colecao, id));
+  return d.exists() ? JSON.parse(d.data().dados) : null;
+}
+
+/** Grava um documento JSON e o resumo dele no índice: indice[chave] (= resumo) ou indice[chave][sub] (= resumo). */
+export async function publicarDocumento(colecao, id, obj, { chave, sub = null, resumo }, arquivo) {
+  const dados = JSON.stringify(obj);
+  if (dados.length > 900_000) throw new Error(`${colecao}/${id}: ${Math.round(dados.length / 1024)} KB passa do limite do documento`);
+  await setDoc(doc(db, ...RAIZ, colecao, id), { dados, por: AUTOR, em: serverTimestamp() });
+  const r = { ...resumo, por: AUTOR };
+  await setDoc(refIndice(), { [chave]: sub ? { [sub]: r } : r, atualizado_em: serverTimestamp() }, { merge: true });
+  await addDoc(collection(db, ...RAIZ, "publicacoes"), { documento: `${colecao}/${id}`, arquivos: arquivo ? [arquivo] : [], por: AUTOR, em: serverTimestamp() });
+}
+
+/** Remove um documento e o resumo dele no índice. */
+export async function removerDocumento(colecao, id, { chave, sub = null }) {
+  await deleteDoc(doc(db, ...RAIZ, colecao, id));
+  await updateDoc(refIndice(), sub ? new FieldPath(chave, sub) : new FieldPath(chave), deleteField(), "atualizado_em", serverTimestamp());
 }
 
 /** Remove a programação de um período. */

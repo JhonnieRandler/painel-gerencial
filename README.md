@@ -21,12 +21,25 @@ login Google e mesma lista de acessos (`acessos/{e-mail}`). Não aparece na pág
    `fQuantidades_Real` e `fQuantidades_Tendencia` (o `fQuantidades_Previsto` só quando a linha de base mudar).
 2. Junte a **programação semanal** da semana que começa (`CSD-PROGRAMACAO_SEMANAL-Sxx.xlsx`) e, se tiver, a da
    semana que terminou com "Concluída? (S/N)" e a causa preenchidas: é ela que dá o PPC.
-3. Arraste todos de uma vez. Cada arquivo é reconhecido pelo conteúdo (a planilha só é aberta no navegador).
-4. **Processar** mostra data de corte, semana, LB, realizado, a programação e o PPC, com avisos. Confira.
-5. **Publicar** grava o cronograma vigente (substitui o anterior), o retrato da semana (fica para sempre) e a
+3. Se o BM do mês fechou, junte a **Medição Cliente.xlsm** (só as abas RESUMO e CAPEX são lidas). Junte também a
+   **apropriação diária** mais recente (`APROPRIACAO_DIARIA_CSD_aaaammdd.xlsx`, que já é acumulada). O
+   `HISTOGRAMA_PREVISTO_MO_rev2.csv` (proposta, transcrita do PDF) vai só uma vez, ou quando a proposta mudar.
+4. Arraste todos de uma vez. Cada arquivo é reconhecido pelo conteúdo (a planilha só é aberta no navegador).
+5. **Processar** mostra data de corte, semana, LB, realizado, a programação e o PPC, com avisos. Confira.
+6. **Publicar** grava o cronograma vigente (substitui o anterior), o retrato da semana (fica para sempre) e a
    programação (uma por semana, pelo início do período; reenviar a mesma semana substitui).
 
-Dá para enviar só a programação (sem os CSV): o cronograma e o retrato não mudam.
+Dá para enviar só a programação, o BM ou a apropriação (sem os CSV): o cronograma e o retrato não mudam.
+
+### Financeiro e efetivo
+
+- **Financeiro:** a LB e o físico realizado em R$ saem do P6 (recurso de peso, por mês). O medido sai do quadro de
+  faturamento do BM, e a projeção sai do CAPEX replanejado (meses depois do último BM). "A medir" = físico − medido.
+  A aba mostra o último BM com competência até o mês do corte.
+- **Efetivo:** presentes por dia vêm do "RESUMO DIÁRIO" de cada aba da apropriação. A classe MOI/MOD/terceirizado
+  vem da seção (Gerência, Engenharia, Administração, Integração = MOI; Terceirizados, Lancha, Rebocadores =
+  terceirizados; Afastados fora). O histograma MOD soma MOD próprio + terceirizados. Nomes de pessoas nunca são
+  guardados. A comparação por função casa os nomes sem acento e sem "noturno".
 
 ### Programação semanal e PPC
 
@@ -45,6 +58,9 @@ gerencial/painel                 índice: última semana e resumo de cada semana
   cronograma/meta + partes       cronograma vigente completo: atividades e quantidades SEMANAIS de todos os
                                  recursos (previsto, real, tendência)                                            ~1 MB
   programacoes/{aaaa-mm-dd}      programação semanal (início do período): W0, W1–W2, S/N, causas    ~30 KB
+  medicoes/{aaaa-mm}             BM da competência: quadro de faturamento, resumo e CAPEX por pacote    ~9 KB
+  efetivo/apropriacao            contagens diárias e por função/mês (sem nomes)                         ~32 KB
+  efetivo/histograma             histograma previsto da proposta (MO por função e mês)                  ~8 KB
   publicacoes/{auto}             histórico de publicações (quem, quando, quais arquivos)
 ```
 
@@ -68,6 +84,9 @@ js/conta.js             botão Entrar / conta (cópia do Controle de Estacas)
 js/p6.js                leitura dos CSV do P6 -> cronograma compacto (semanal)
 js/calculos.js          cronograma -> retrato da semana (inclui a janela de 4 meses)
 js/programacao.js       leitura da planilha de programação semanal (SheetJS, carregada só quando precisa) e PPC
+js/medicao.js           leitura da Medição Cliente (RESUMO e CAPEX)
+js/efetivo.js           leitura da apropriação diária e do histograma previsto (CSV)
+js/visoes2.js           telas: Financeiro e Efetivo
 js/util.js              formatação comum
 js/graficos.js          gráficos SVG (curva S e colunas semanais)
 js/app.js               telas: Painel e Fechar semana
@@ -87,5 +106,5 @@ Ao publicar uma alteração no site, troque a versão `?v=` em `index.html` (imp
 ## Próximas fases
 
 1. ✓ Cronograma, curva S, EAP, marcos · 2. ✓ Programação semanal (PPC) e visão de 4 meses ·
-3. BM (financeiro), histogramas (apropriação × proposta), suprimentos, fotos ·
+3. ✓ BM (financeiro) e histogramas (apropriação × proposta); faltam suprimentos (aguardando o mapa) e fotos ·
 4. Frentes ligadas aos controles de dragagem e estacas e o modo relatório A3.

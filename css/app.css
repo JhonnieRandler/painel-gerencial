@@ -132,3 +132,9 @@ td.quebra{white-space:normal;min-width:220px}
 .gt-escala{position:relative;height:18px}
 .gt-escala span{position:absolute;top:0;font-size:11px;font-weight:600;padding-left:4px;border-left:1px solid var(--line);white-space:nowrap;overflow:hidden}
 .gt-escala.sem span{font-weight:400;font-size:10px;color:var(--muted);text-align:center;padding-left:0;border-left-color:var(--grid)}
+
+/* fase 3: série "medido" (slot 4) e categorias do efetivo (slots 5-7), validadas no claro e no escuro */
+:root{ --s-med:#f2a600; --s-5:#ee7fac; --s-6:#008a17; --s-7:#6a4ce2; }
+@media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])){ --s-med:#d28e05; --s-5:#e24d8b; --s-6:#0aac23; --s-7:#9887ef; } }
+:root[data-theme="dark"]{ --s-med:#d28e05; --s-5:#e24d8b; --s-6:#0aac23; --s-7:#9887ef; }
+.tab-eap tr.sub td{font-weight:600}

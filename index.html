@@ -10,22 +10,25 @@
 <!-- versão dos arquivos: ao publicar uma alteração, troque o número em todos os lugares desta página
      (força o navegador a baixar a versão nova em vez de usar a do cache) -->
 <script type="importmap">{"imports":{
-  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.11d",
-  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.11d",
-  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.11d",
-  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.11d",
-  "./js/p6.js":"./js/p6.js?v=2026.12.11d",
-  "./js/util.js":"./js/util.js?v=2026.12.11d",
-  "./js/programacao.js":"./js/programacao.js?v=2026.12.11d",
-  "./js/visoes.js":"./js/visoes.js?v=2026.12.11d",
-  "./js/calculos.js":"./js/calculos.js?v=2026.12.11d",
-  "./js/graficos.js":"./js/graficos.js?v=2026.12.11d",
-  "./js/app.js":"./js/app.js?v=2026.12.11d",
-  "./js/conta.js":"./js/conta.js?v=2026.12.11d"}}</script>
+  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.11i",
+  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.11i",
+  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.11i",
+  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.11i",
+  "./js/p6.js":"./js/p6.js?v=2026.12.11i",
+  "./js/util.js":"./js/util.js?v=2026.12.11i",
+  "./js/programacao.js":"./js/programacao.js?v=2026.12.11i",
+  "./js/visoes.js":"./js/visoes.js?v=2026.12.11i",
+  "./js/visoes2.js":"./js/visoes2.js?v=2026.12.11i",
+  "./js/medicao.js":"./js/medicao.js?v=2026.12.11i",
+  "./js/efetivo.js":"./js/efetivo.js?v=2026.12.11i",
+  "./js/calculos.js":"./js/calculos.js?v=2026.12.11i",
+  "./js/graficos.js":"./js/graficos.js?v=2026.12.11i",
+  "./js/app.js":"./js/app.js?v=2026.12.11i",
+  "./js/conta.js":"./js/conta.js?v=2026.12.11i"}}</script>
 <!-- tema salvo aplicado já no carregamento (mesma chave dos outros controles) -->
 <script>try { const t = localStorage.getItem("dragagem.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="css/base.css?v=2026.12.11d">
-<link rel="stylesheet" href="css/app.css?v=2026.12.11d">
+<link rel="stylesheet" href="css/base.css?v=2026.12.11i">
+<link rel="stylesheet" href="css/app.css?v=2026.12.11i">
 </head>
 <!-- Painel restrito: só administradores (coleção acessos, a mesma dos outros controles). Sem login, a página
      não lê nada do banco; quem barra de verdade são as regras do Firestore (coleção "gerencial"). -->
@@ -46,7 +49,7 @@
   </div>
 </header>
 
-<main>
+<main id="main">
   <section id="bloqueio" class="card bloqueio" hidden>
     <h2>Acesso restrito</h2>
     <p id="bloqueioTxt">Este painel é só para administradores. Entre com a sua conta Google.</p>
@@ -57,6 +60,8 @@
       <button data-tab="painel" class="on">Painel</button>
       <button data-tab="prog">Programação</button>
       <button data-tab="meses">4 meses</button>
+      <button data-tab="fin">Financeiro</button>
+      <button data-tab="efetivo">Efetivo</button>
       <button data-tab="fechar">Fechar semana</button>
     </nav>
 
@@ -151,6 +156,58 @@
       </div>
     </section>
 
+    <!-- FINANCEIRO -->
+    <section id="tab-fin" class="tab">
+      <div id="fiVazio" class="info" hidden>Nenhum boletim de medição publicado ainda. Vá em <b>Fechar semana</b> e envie a planilha
+        <b>Medição Cliente.xlsm</b> do BM do mês.</div>
+      <div id="fiConteudo" hidden>
+        <div class="topo-card"><span class="muted" id="fiFonte"></span><label class="muted" id="selBmRot">Boletim <select id="selBm"></select></label></div>
+        <section class="grid kpis" id="fiKpis"></section>
+        <section class="card" style="margin-top:12px">
+          <div class="topo-card"><h2>Curva financeira acumulada</h2>
+            <span class="muted">LB e físico: P6 (recurso de peso, em R$) · medido: BMs · projeção: CAPEX replanejado</span></div>
+          <div class="legenda" id="fiLegCurva"></div>
+          <div class="graf" id="fiCurva" role="img" aria-label="Curva financeira acumulada: previsto, físico realizado, medido e projeção"></div>
+          <h3 class="sub-graf">Valores mensais <span class="muted">6 meses até o BM e 6 à frente</span></h3>
+          <div class="legenda" id="fiLegMensal"></div>
+          <div class="graf baixo" id="fiMensal" role="img" aria-label="Valores mensais previstos, medidos e projetados"></div>
+        </section>
+        <section class="card" style="margin-top:12px">
+          <div class="topo-card"><h2>CAPEX por pacote</h2><span class="muted">previsto = linha de base nos meses fechados</span></div>
+          <div class="scroll"><table class="tab-eap" id="fiCapex"></table></div>
+        </section>
+        <section class="card" style="margin-top:12px">
+          <div class="topo-card"><h2>Quadro de faturamento</h2><span class="muted">R$ milhões</span></div>
+          <div class="scroll"><table id="fiQuadro"></table></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- EFETIVO -->
+    <section id="tab-efetivo" class="tab">
+      <div id="efVazio" class="info" hidden>Nenhuma apropriação publicada ainda. Vá em <b>Fechar semana</b> e envie a
+        <b>APROPRIACAO_DIARIA_CSD_aaaammdd.xlsx</b> (e, uma vez, o <b>HISTOGRAMA_PREVISTO_MO</b>.csv).</div>
+      <div id="efConteudo" hidden>
+        <div class="topo-card"><span class="muted" id="efFonte"></span><label class="muted" id="selEfRot">Mês <select id="selEfMes"></select></label></div>
+        <section class="grid kpis" id="efKpis"></section>
+        <section class="grid two-eq" style="margin-top:12px">
+          <div class="card"><div class="topo-card"><h2>Histograma MOI</h2><span class="muted">pessoas por mês · indireto</span></div>
+            <div class="legenda" id="efMoiLeg"></div><div class="graf baixo" id="efMoi" role="img" aria-label="Histograma de mão de obra indireta"></div></div>
+          <div class="card"><div class="topo-card"><h2>Histograma MOD</h2><span class="muted">pessoas por mês · direto + terceirizados</span></div>
+            <div class="legenda" id="efModLeg"></div><div class="graf baixo" id="efMod" role="img" aria-label="Histograma de mão de obra direta"></div></div>
+        </section>
+        <section class="card" style="margin-top:12px">
+          <div class="topo-card"><h2>Efetivo diário</h2><span class="muted">presentes · últimos 60 dias apropriados</span></div>
+          <div class="legenda" id="efDiaLeg"></div>
+          <div class="graf baixo" id="efDia" role="img" aria-label="Efetivo diário por categoria"></div>
+        </section>
+        <section class="card" style="margin-top:12px">
+          <div class="topo-card"><h2>Por função no mês</h2><span class="muted">previsto da proposta × média diária apropriada</span></div>
+          <div class="scroll alto"><table id="efFuncoes"></table></div>
+        </section>
+      </div>
+    </section>
+
     <!-- FECHAR SEMANA -->
     <section id="tab-fechar" class="tab">
       <section class="card">
@@ -159,6 +216,9 @@
         <ul class="muted lista-arq">
           <li><b>Cronograma (P6):</b> os CSV exportados para o Power BI, que são Activities, WBS, Project_EPS, Resources e os fQuantidades Previsto, Real e Tendência.
             O Previsto (linha de base) pode ficar de fora; nesse caso, o da semana anterior é reaproveitado.</li>
+          <li><b>Boletim de medição:</b> a <b>Medição Cliente.xlsm</b> do BM do mês (são lidas só as abas RESUMO e CAPEX).</li>
+          <li><b>Apropriação diária:</b> APROPRIACAO_DIARIA_CSD_aaaammdd.xlsx (a mais recente, que já traz todos os dias). Só as contagens são guardadas, nunca nomes.</li>
+          <li><b>Histograma previsto:</b> HISTOGRAMA_PREVISTO_MO_rev2.csv, uma vez e de novo só quando a proposta mudar.</li>
           <li><b>Programação semanal:</b> a planilha CSD-PROGRAMACAO_SEMANAL-Sxx (.xlsx). Envie a da semana que começa e, se tiver, a da semana
             que terminou com “Concluída? (S/N)” preenchida, para apurar o PPC.</li>
         </ul>
@@ -180,11 +240,13 @@
         <div class="scroll"><table id="fSemanas"></table></div>
         <h2 style="margin-top:16px">Programações publicadas</h2>
         <div class="scroll"><table id="fProgs"></table></div>
+        <h2 style="margin-top:16px">Medições e efetivo</h2>
+        <div class="scroll"><table id="fDocs"></table></div>
       </section>
     </section>
   </div>
 </main>
 <div class="dica" id="dica" role="tooltip" hidden></div>
-<script type="module" src="js/iniciar.js?v=2026.12.11d"></script>
+<script type="module" src="js/iniciar.js?v=2026.12.11i"></script>
 </body>
 </html>

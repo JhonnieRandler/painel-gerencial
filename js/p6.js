@@ -161,13 +161,17 @@ function lerRecursos(texto) {
   return out;
 }
 
-/** fQuantidades diário -> linhas {a: atividade, r: recurso, sem: {domingo: soma}}. */
-function lerQuantidades(texto) {
+/** fQuantidades diário -> linhas {a: atividade, r: recurso, sem: {domingo: soma}} e, só do recurso de peso
+    (R$), a soma por mês {"aaaa-mm": v} — total e só dos dias a partir de `corte` (para a tendência). */
+function lerQuantidades(texto, corte = null) {
   const L = linhas(texto);
   const cab = L[0].map((x) => x.trim());
   const iA = cab.indexOf("Activity ID"), iR = cab.indexOf("Resource ID");
   if (iA < 0 || iR < 0) throw new Error("fQuantidades: colunas Activity ID / Resource ID não encontradas");
-  const colDom = cab.map((c) => { const d = diaCab(c); return d == null ? null : domingo(d); });
+  const colDia = cab.map((c) => diaCab(c));
+  const colDom = colDia.map((d) => (d == null ? null : domingo(d)));
+  const colMes = colDia.map((d) => (d == null ? null : new Date(d * DIA).toISOString().slice(0, 7)));
+  const mes = {}, mesApos = {};
   const out = [];
   let dMin = Infinity, dMax = -Infinity;
   for (let k = 1; k < L.length; k++) {
@@ -184,10 +188,14 @@ function lerQuantidades(texto) {
       if (!v) continue;
       (sem || (sem = new Map())).set(s, (sem?.get(s) || 0) + v);
       if (s < dMin) dMin = s; if (s > dMax) dMax = s;
+      if (rec === RECURSO_PESO) {
+        const m = colMes[i]; mes[m] = (mes[m] || 0) + v;
+        if (corte != null && colDia[i] >= corte) mesApos[m] = (mesApos[m] || 0) + v;
+      }
     }
     if (sem) out.push({ a, r: rec, sem });
   }
-  return { linhas: out, dMin, dMax };
+  return { linhas: out, dMin, dMax, mes, mesApos };
 }
 
 /**
@@ -203,7 +211,7 @@ export function montarCronograma(arqs, { prevAnterior = null } = {}) {
   const eps = arqs.eps ? lerEps(arqs.eps, A.projetoId) : null;
   const recInfo = arqs.resources ? lerRecursos(arqs.resources) : {};
 
-  const Q = { real: lerQuantidades(arqs.real), tend: lerQuantidades(arqs.tend) };
+  const Q = { real: lerQuantidades(arqs.real), tend: lerQuantidades(arqs.tend, eps?.dataDate ?? null) };
   if (arqs.prev) Q.prev = lerQuantidades(arqs.prev);
 
   // semana 1 = domingo da semana do primeiro dia com quantidade (ou da 1ª data da linha de base)
@@ -260,8 +268,15 @@ export function montarCronograma(arqs, { prevAnterior = null } = {}) {
     else { dataDate = s0 + 7 * (Math.max(...q.real.map((l) => l[2] + l.length - 4)) + 1); origemCorte = "última semana com realizado"; }
   }
 
+  // valores mensais do recurso de peso (R$): linha de base, realizado e tendência (realizado + saldo replanejado)
+  const r2 = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Math.round(v * 100) / 100]));
+  const tendM = { ...Q.real.mes };
+  for (const [m, v] of Object.entries(eps?.dataDate != null ? Q.tend.mesApos : Q.tend.mes)) tendM[m] = (tendM[m] || 0) + v;
+  const mensal = { prev: r2(Q.prev ? Q.prev.mes : prevAnterior.mensal?.prev || {}), real: r2(Q.real.mes), tend: r2(tendM) };
+
   return {
     versao: 1,
+    mensal,                                   // {prev, real, tend}: {"aaaa-mm": R$} do recurso de peso
     projeto: { id: A.projetoId, nome: eps?.nome || A.projetoNome, baseline: eps?.baseline || "", dataDate, origemCorte },
     s0,                                       // domingo da semana 1
     eap,                                      // {"6,1,1": "Área 02", ...}

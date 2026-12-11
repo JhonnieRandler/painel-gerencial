@@ -13,6 +13,9 @@ export const fDataC = (dia) => new Date(dia * DIA).toLocaleDateString("pt-BR", {
 export const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 export const fMes = (dia) => { const d = new Date(dia * DIA); return `${MES[d.getUTCMonth()]}/${String(d.getUTCFullYear()).slice(2)}`; };
 export const fBR = (iso) => fData(isoParaDia(iso));
+/** "2026-11" -> "nov/26" */
+export const fMesC = (am) => (am ? `${MES[+am.slice(5, 7) - 1]}/${am.slice(2, 4)}` : "—");
+export const fMi = (v, d = 2) => (v == null || !Number.isFinite(v) ? "—" : "R$ " + nf(d).format(v / 1e6) + " mi");
 export const DSEM = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 export const diaSemana = (dia) => new Date(dia * DIA).getUTCDay();
 

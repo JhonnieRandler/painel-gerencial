@@ -1,7 +1,7 @@
 /* Modo de teste (só em localhost, com ?teste na URL): mesma interface de firebase/gerencial.js, mas tudo
    fica na memória da aba — nada vai para o Firebase. Serve para conferir telas e cálculos antes de publicar. */
 import { resumoProgramacao } from "../js/programacao.js";
-const M = { indice: null, retratos: new Map(), cron: null, progs: new Map() };
+const M = { indice: null, retratos: new Map(), cron: null, progs: new Map(), docs: new Map() };
 export const definirAutor = () => {};
 export const lerIndice = async () => (M.indice ? structuredClone(M.indice) : null);
 export const lerRetrato = async (c) => (M.retratos.has(c) ? JSON.parse(M.retratos.get(c)) : null);
@@ -26,3 +26,14 @@ export async function publicarProgramacao(p) {
   M.indice.programacoes = { ...(M.indice.programacoes || {}), [p.inicio]: { ...resumoProgramacao(p), por: "teste" } };
 }
 export async function removerProgramacao(i) { M.progs.delete(i); if (M.indice?.programacoes) delete M.indice.programacoes[i]; }
+export const lerDocumento = async (c, id) => (M.docs.has(c + "/" + id) ? JSON.parse(M.docs.get(c + "/" + id)) : null);
+export async function publicarDocumento(c, id, obj, { chave, sub = null, resumo }) {
+  M.docs.set(c + "/" + id, JSON.stringify(obj));
+  M.indice = { ...(M.indice || { ultimo: null, semanas: {} }) };
+  const r = { ...resumo, por: "teste" };
+  M.indice[chave] = sub ? { ...(M.indice[chave] || {}), [sub]: r } : r;
+}
+export async function removerDocumento(c, id, { chave, sub = null }) {
+  M.docs.delete(c + "/" + id);
+  if (sub) delete M.indice?.[chave]?.[sub]; else if (M.indice) delete M.indice[chave];
+}
