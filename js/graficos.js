@@ -112,14 +112,15 @@ export function linhas(cont, opts) {
 }
 
 /**
- * Colunas agrupadas. opts: { cats: [{rot, sub, dica}], series: [{nome, cor, vals}], fmtY, marcaCat (índice destacado) }
+ * Colunas agrupadas. opts: { cats: [{rot, sub, dica}], series: [{nome, cor, vals}], fmtY, marcaCat (índice destacado),
+ *   yMax (opcional: topo fixo do eixo, ex.: 1 = 100%) }
  */
 export function colunas(cont, opts) {
   const W = Math.max(320, cont.clientWidth), H = cont.clientHeight || 200;
   const m = { l: 46, r: 12, t: 12, b: 34 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
   const { cats, series, fmtY } = opts;
-  const yMax = teto(Math.max(1e-9, ...series.flatMap((s) => s.vals.filter((v) => v != null))));
+  const yMax = opts.yMax ?? teto(Math.max(1e-9, ...series.flatMap((s) => s.vals.filter((v) => v != null))));
   const Y = (v) => m.t + ih - (Math.max(0, v) / yMax) * ih;
   const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, class: "svg-graf" });
   const g = el("g", { class: "grade" }, svg);

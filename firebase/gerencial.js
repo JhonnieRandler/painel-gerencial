@@ -8,20 +8,24 @@
      cronograma/meta                         cronograma VIGENTE: projeto, EAP, recursos e a lista de partes
      cronograma/{parte}                      atividades e quantidades semanais (previsto, real, tendência)
                                              em partes de até ~600 KB — substituído a cada semana
+     programacoes/{aaaa-mm-dd}               programação semanal (início do período W0): itens da semana e
+                                             das duas seguintes, Concluída S/N, causas — e o PPC no índice
      publicacoes/{auto}                      histórico: quem publicou, quando, quais arquivos
 
    Os dados vão como texto JSON no campo "dados": o Firestore não aceita listas dentro de listas, e
    assim cada parte é um documento só (uma leitura). */
 import { db } from "./firebase-init.js";
 import {
-  doc, getDoc, getDocs, setDoc, deleteDoc, addDoc, collection, serverTimestamp, writeBatch,
+  doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, collection, serverTimestamp, writeBatch, deleteField, FieldPath,
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { resumoProgramacao } from "../js/programacao.js";
 
 const RAIZ = ["gerencial", "painel"];
 const refIndice = () => doc(db, ...RAIZ);
 const refRetrato = (corte) => doc(db, ...RAIZ, "retratos", corte);
 const colCron = () => collection(db, ...RAIZ, "cronograma");
 const refCron = (id) => doc(db, ...RAIZ, "cronograma", id);
+const refProg = (inicio) => doc(db, ...RAIZ, "programacoes", inicio);
 const TAM_PARTE = 600_000;                  // caracteres por parte (o limite do documento é 1 MiB)
 
 let AUTOR = null;
@@ -96,12 +100,30 @@ export async function publicarSemana({ cron, retrato, arquivos }, progresso = ()
   progresso("Publicado.");
 }
 
-/** Remove o retrato de uma semana (não mexe no cronograma vigente). */
+/** Remove o retrato de uma semana (não mexe no cronograma vigente nem nas programações). */
 export async function removerRetrato(corte) {
   await deleteDoc(refRetrato(corte));
   const ind = await lerIndice();
   if (!ind?.semanas?.[corte]) return;
-  const semanas = { ...ind.semanas }; delete semanas[corte];
-  const ultimo = Object.keys(semanas).sort().pop() || null;
-  await setDoc(refIndice(), { ultimo, semanas, atualizado_em: serverTimestamp() });
+  const ultimo = Object.keys(ind.semanas).filter((c) => c !== corte).sort().pop() || null;
+  await updateDoc(refIndice(), new FieldPath("semanas", corte), deleteField(), "ultimo", ultimo, "atualizado_em", serverTimestamp());
+}
+
+/** Programação semanal pelo início do período (objeto) ou null. */
+export async function lerProgramacao(inicio) {
+  const d = await getDoc(refProg(inicio));
+  return d.exists() ? JSON.parse(d.data().dados) : null;
+}
+
+/** Grava (ou substitui) a programação do período e o resumo dela no índice. */
+export async function publicarProgramacao(prog, arquivo) {
+  await setDoc(refProg(prog.inicio), { dados: JSON.stringify(prog), inicio: prog.inicio, numero: prog.numero, por: AUTOR, em: serverTimestamp() });
+  await setDoc(refIndice(), { programacoes: { [prog.inicio]: { ...resumoProgramacao(prog), por: AUTOR } }, atualizado_em: serverTimestamp() }, { merge: true });
+  await addDoc(collection(db, ...RAIZ, "publicacoes"), { programacao: prog.inicio, arquivos: arquivo ? [arquivo] : [], por: AUTOR, em: serverTimestamp() });
+}
+
+/** Remove a programação de um período. */
+export async function removerProgramacao(inicio) {
+  await deleteDoc(refProg(inicio));
+  await updateDoc(refIndice(), new FieldPath("programacoes", inicio), deleteField(), "atualizado_em", serverTimestamp());
 }

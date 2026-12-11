@@ -19,17 +19,32 @@ login Google e mesma lista de acessos (`acessos/{e-mail}`). Não aparece na pág
 
 1. Exporte do P6 os mesmos CSV do Power BI: `Activities`, `WBS`, `Project_EPS`, `Resources`,
    `fQuantidades_Real` e `fQuantidades_Tendencia` (o `fQuantidades_Previsto` só quando a linha de base mudar).
-2. Arraste todos de uma vez. Cada arquivo é reconhecido pelo conteúdo.
-3. **Processar** mostra data de corte, semana, LB, realizado e avisos. Confira.
-4. **Publicar** grava o cronograma vigente (substitui o anterior) e o retrato da semana (fica para sempre).
+2. Junte a **programação semanal** da semana que começa (`CSD-PROGRAMACAO_SEMANAL-Sxx.xlsx`) e, se tiver, a da
+   semana que terminou com "Concluída? (S/N)" e a causa preenchidas: é ela que dá o PPC.
+3. Arraste todos de uma vez. Cada arquivo é reconhecido pelo conteúdo (a planilha só é aberta no navegador).
+4. **Processar** mostra data de corte, semana, LB, realizado, a programação e o PPC, com avisos. Confira.
+5. **Publicar** grava o cronograma vigente (substitui o anterior), o retrato da semana (fica para sempre) e a
+   programação (uma por semana, pelo início do período; reenviar a mesma semana substitui).
+
+Dá para enviar só a programação (sem os CSV): o cronograma e o retrato não mudam.
+
+### Programação semanal e PPC
+
+- Abas lidas: as visíveis com o cabeçalho "ID 6WLA … Atividade". Período de 7 dias = semana (W0); de 14 = W1–W2.
+  Abas ocultas são ignoradas. Linhas sem datas são o pacote das linhas de baixo (não contam no PPC).
+- PPC = concluídas (S) ÷ atividades com algum dia dentro da semana. Sem nenhum S/N preenchido fica "não apurado".
+  A planilha conta também as linhas de pacote em "Atividades na lista" (23 na S22); o painel conta 19.
+- O ID P6 liga cada linha ao cronograma: o painel marca as do caminho crítico.
 
 ## Dados no Firestore
 
 ```
 gerencial/painel                 índice: última semana e resumo de cada semana publicada
-  retratos/{aaaa-mm-dd}          retrato da data de corte (KPIs, curvas por EAP até o nível 3, marcos, impacto)  ~150 KB
+  retratos/{aaaa-mm-dd}          retrato da data de corte (KPIs, curvas por EAP até o nível 3, marcos, impacto e a
+                                 janela de 4 meses: atividades da semana de referência até corte + 122 dias)     ~220 KB
   cronograma/meta + partes       cronograma vigente completo: atividades e quantidades SEMANAIS de todos os
                                  recursos (previsto, real, tendência)                                            ~1 MB
+  programacoes/{aaaa-mm-dd}      programação semanal (início do período): W0, W1–W2, S/N, causas    ~30 KB
   publicacoes/{auto}             histórico de publicações (quem, quando, quais arquivos)
 ```
 
@@ -51,9 +66,12 @@ css/app.css             estilos do painel
 js/iniciar.js           login e acesso; abre o app só para administradores
 js/conta.js             botão Entrar / conta (cópia do Controle de Estacas)
 js/p6.js                leitura dos CSV do P6 -> cronograma compacto (semanal)
-js/calculos.js          cronograma -> retrato da semana
+js/calculos.js          cronograma -> retrato da semana (inclui a janela de 4 meses)
+js/programacao.js       leitura da planilha de programação semanal (SheetJS, carregada só quando precisa) e PPC
+js/util.js              formatação comum
 js/graficos.js          gráficos SVG (curva S e colunas semanais)
 js/app.js               telas: Painel e Fechar semana
+js/visoes.js            telas: Programação (PPC, restrições, causas, grade de dias) e 4 meses (Gantt por EAP)
 firebase/               firebase-init, conta, controles (iguais aos outros controles), gerencial.js (dados
                         deste painel), memoria.js (modo de teste) e firestore.rules
 ferramentas/testar_p6.mjs   teste dos cálculos no Node: node ferramentas/testar_p6.mjs "<pasta dos CSV>"
@@ -68,5 +86,6 @@ Ao publicar uma alteração no site, troque a versão `?v=` em `index.html` (imp
 
 ## Próximas fases
 
-2. Programação semanal (PPC) e visão de 4 meses · 3. BM (financeiro), histogramas (apropriação × proposta),
-suprimentos, fotos · 4. Frentes ligadas aos controles de dragagem e estacas e o modo relatório A3.
+1. ✓ Cronograma, curva S, EAP, marcos · 2. ✓ Programação semanal (PPC) e visão de 4 meses ·
+3. BM (financeiro), histogramas (apropriação × proposta), suprimentos, fotos ·
+4. Frentes ligadas aos controles de dragagem e estacas e o modo relatório A3.

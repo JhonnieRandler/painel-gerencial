@@ -85,3 +85,50 @@ td.quebra{white-space:normal;min-width:220px}
 /* cabeçalho de duas linhas da tabela da EAP: fixa o bloco inteiro (não cada linha por cima da outra) */
 .tab-eap thead{position:sticky;top:0;z-index:1}
 .tab-eap thead th{position:static}
+
+/* pílula de atenção (status make-ready "Em tratamento") */
+.pill.aten{background:var(--warn-bg);color:var(--ink)}
+.neg{color:var(--bad);font-weight:600}
+.scroll.alto{max-height:72vh}
+.lista-arq{margin:4px 0 0;padding-left:18px;font-size:13px}
+.lista-arq li{margin:2px 0}
+.filtros{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;font-size:12px}
+.filtros input[type=search]{min-width:200px}
+.filtros label{display:inline-flex;align-items:center;gap:4px}
+
+/* programação semanal: grade de dias */
+.tab-prog td,.tab-prog th{vertical-align:middle}
+.tab-prog th.dia,.tab-prog td.dia{width:24px;min-width:24px;max-width:24px;padding:0;text-align:center;border-left:1px solid var(--grid)}
+.tab-prog th.dia{font-size:11px;line-height:1.15;font-weight:600}
+.tab-prog th.dia span{display:block;font-weight:400;color:var(--muted);font-size:10px}
+.tab-prog .fds{background:var(--soft)}
+.tab-prog th.corte-col,.tab-prog td.corte-col{border-left:2px solid var(--line)}
+.tab-prog td.dia.on{background:linear-gradient(var(--s-tend),var(--s-tend)) center/100% 12px no-repeat}
+.tab-prog td.dia.on.prox{background:linear-gradient(color-mix(in srgb,var(--s-tend) 45%,transparent),color-mix(in srgb,var(--s-tend) 45%,transparent)) center/100% 12px no-repeat}
+.tab-prog tr.secao td{background:var(--th);font-weight:700;position:sticky;left:0}
+.tab-prog tr.disc td{font-weight:600;background:var(--soft)}
+.tab-prog td.c,.tab-prog th.c{text-align:center}
+
+/* visão de 4 meses: Gantt */
+.tab-gantt{table-layout:auto}
+.tab-gantt td.gt,.tab-gantt th.gt-cab{position:relative;min-width:620px;width:60%;padding:0}
+.tab-gantt td.gt{height:30px;background:
+  linear-gradient(to right,transparent calc(var(--corte) - .5px),var(--muted) calc(var(--corte) - .5px),var(--muted) calc(var(--corte) + .5px),transparent calc(var(--corte) + .5px)),
+  repeating-linear-gradient(to right,var(--grid) 0 1px,transparent 1px var(--sem))}
+.tab-gantt td.gt i{position:absolute;display:block}
+.gt-b{top:8px;height:10px;background:var(--s-tend);border-radius:3px}
+.gt-b.feito{background:var(--s-real)}
+.gt-lb{bottom:5px;height:3px;background:var(--s-prev);border-radius:2px}
+.gt-marco{top:7px;width:11px;height:11px;margin-left:-5px;background:var(--s-tend);transform:rotate(45deg);border:2px solid var(--card)}
+.gt-marco.feito{background:var(--s-real)}
+.gt-resumo{top:11px;height:8px;background:var(--muted);opacity:.55;border-radius:2px}
+.tab-gantt tr.gt-grupo td{background:var(--soft);font-weight:600;cursor:pointer}
+.tab-gantt tr.gt-grupo td.gt{background:
+  linear-gradient(to right,transparent calc(var(--corte) - .5px),var(--muted) calc(var(--corte) - .5px),var(--muted) calc(var(--corte) + .5px),transparent calc(var(--corte) + .5px)),
+  repeating-linear-gradient(to right,var(--grid) 0 1px,transparent 1px var(--sem)),var(--soft)}
+.tab-gantt tr.gt-grupo .seta{display:inline-block;width:12px;color:var(--muted)}
+.tab-gantt tr.gt-at td:first-child{padding-left:22px}
+.tab-gantt tr.gt-at.crit td:first-child{box-shadow:inset 3px 0 0 var(--st-critico)}
+.gt-escala{position:relative;height:18px}
+.gt-escala span{position:absolute;top:0;font-size:11px;font-weight:600;padding-left:4px;border-left:1px solid var(--line);white-space:nowrap;overflow:hidden}
+.gt-escala.sem span{font-weight:400;font-size:10px;color:var(--muted);text-align:center;padding-left:0;border-left-color:var(--grid)}

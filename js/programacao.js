@@ -1,0 +1,107 @@
+/* Leitura da Programação Semanal de Serviços (CSD-PROGRAMACAO_SEMANAL-Sxx.xlsx).
+   Recebe o workbook já aberto pela SheetJS (XLSX.read com cellDates) e devolve a programação compacta.
+
+   Abas reconhecidas (as ocultas são ignoradas), pelo cabeçalho "ID 6WLA" … "Atividade / Pacote de Trabalho":
+     semana      "W0 …"     período de 7 dias (Fim do período = início + 6): metas diárias, status de liberação,
+                            e o que se preenche no fim da semana: Avanço real (%), Concluída? (S/N) e Causa
+     lookahead   "W1-W2 …"  período de 14 dias: o que vem nas duas semanas seguintes
+   Linhas sem início/término são o "pacote" (atividade do P6) das linhas de baixo com o mesmo ID 6WLA.
+
+   PPC (percentual de planos concluídos) = concluídas (S) ÷ atividades programadas na semana (linhas com
+   algum dia dentro dos 7 dias do período). Sem nenhum S/N preenchido, o PPC fica "não apurado". */
+const DIA = 864e5;
+const norm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+const paraDia = (v) => {
+  if (v instanceof Date) return Math.round((Date.UTC(v.getFullYear(), v.getMonth(), v.getDate())) / DIA);
+  if (typeof v === "number" && v > 30000 && v < 80000) return v - 25569;            // número de série do Excel
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(v ?? "").trim());
+  return m ? Date.UTC(+m[3], +m[2] - 1, +m[1]) / DIA : null;
+};
+export const diaISO = (d) => (d == null ? null : new Date(d * DIA).toISOString().slice(0, 10));
+
+// colunas pelo texto do cabeçalho (o começo basta)
+const COLS = {
+  id6: "id 6wla", idP6: "id p6", disc: "disciplina", nome: "atividade", resp: "responsavel", ini: "inicio", fim: "termino",
+  un: "unidade", qtd: "quantidade total", realAnt: "realizado anterior", metaDia: "meta diaria", metaSem: "meta semanal",
+  status: "status make-ready", semIni: "semana de inicio", obs: "observacao", dias: "dias no periodo",
+  avanco: "avanco real", concl: "concluida", causa: "causa",
+};
+
+/** Programação contida no workbook ou null se não for uma. */
+export function lerProgramacao(wb, XLSX, nomeArquivo = "") {
+  const abas = [];
+  wb.SheetNames.forEach((nome, i) => {
+    if (wb.Workbook?.Sheets?.[i]?.Hidden) return;
+    const ws = wb.Sheets[nome];
+    const L = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null, blankrows: true });
+    const h = L.findIndex((r) => r.some((c) => norm(c) === "id 6wla") && r.some((c) => norm(c).startsWith("atividade")));
+    if (h < 0) return;
+    const cab = L[h];
+    const col = {};
+    for (const [k, txt] of Object.entries(COLS)) { const j = cab.findIndex((c) => norm(c).startsWith(txt)); if (j >= 0) col[k] = j; }
+    const colDias = [];
+    cab.forEach((c, j) => { const d = c instanceof Date || (typeof c === "number" && c > 40000) ? paraDia(c) : null; if (d != null) colDias.push([j, d]); });
+    // rótulos do topo: o valor é a primeira célula preenchida à direita do rótulo
+    const rot = (txt) => {
+      for (const r of L.slice(0, h)) { const j = r.findIndex((c) => norm(c).startsWith(txt)); if (j >= 0) { const v = r.slice(j + 1).find((x) => x != null && x !== ""); if (v != null) return v; } }
+      return null;
+    };
+    const ini = paraDia(rot("inicio do periodo")) ?? colDias[0]?.[1];
+    const fim = paraDia(rot("fim do periodo")) ?? colDias[colDias.length - 1]?.[1];
+    const emissao = paraDia(rot("data de emissao"));
+    const titulo = String(L.slice(0, h).flat().find((c) => /PROGRAMA/i.test(String(c ?? ""))) ?? "");
+    const itens = [];
+    let pacote = null;
+    for (const r of L.slice(h + 1)) {
+      const g = (k) => (col[k] != null ? r[col[k]] : null);
+      const nomeAt = String(g("nome") ?? "").trim();
+      if (!nomeAt || /^como usar|^fonte:|^avan[cç]o previsto/i.test(String(r[0] ?? ""))) continue;
+      const iniI = paraDia(g("ini")), fimI = paraDia(g("fim"));
+      const id6 = String(g("id6") ?? "").trim(), idP6 = String(g("idP6") ?? "").trim();
+      if (iniI == null && fimI == null && !g("resp")) { pacote = { id6, idP6, nome: nomeAt }; continue; }
+      const dias = {};
+      for (const [j, d] of colDias) { const v = r[j]; if (v != null && v !== "") dias[diaISO(d)] = typeof v === "number" ? Math.round(v * 1000) / 1000 : 1; }
+      const num = (k) => { const v = g(k); return typeof v === "number" ? Math.round(v * 1000) / 1000 : v == null || v === "" ? null : Number(String(v).replace(",", ".")) || null; };
+      const c = String(g("concl") ?? "").trim().toUpperCase();
+      itens.push({
+        id6: id6 || pacote?.id6 || "", idP6: idP6 || pacote?.idP6 || "", disc: String(g("disc") ?? "").trim(),
+        pacote: pacote && (pacote.id6 === id6 || !id6) && pacote.nome !== nomeAt ? pacote.nome : null,
+        nome: nomeAt, resp: String(g("resp") ?? "").trim() || null, ini: diaISO(iniI), fim: diaISO(fimI),
+        un: String(g("un") ?? "").trim() || null, qtd: num("qtd"), realAnt: num("realAnt"), metaDia: num("metaDia"), metaSem: num("metaSem"),
+        status: String(g("status") ?? "").trim() || null, semIni: String(g("semIni") ?? "").trim() || null, obs: String(g("obs") ?? "").trim() || null,
+        dias, avanco: num("avanco"), concl: c === "S" || c === "N" ? c : null, causa: String(g("causa") ?? "").trim() || null,
+      });
+    }
+    abas.push({ aba: nome, tipo: fim - ini >= 13 ? "lookahead" : "semana", inicio: diaISO(ini), fim: diaISO(fim), emissao: diaISO(emissao),
+      titulo, dias: colDias.map(([, d]) => diaISO(d)), itens });
+  });
+  if (!abas.length) return null;
+  const semana = abas.find((a) => a.tipo === "semana") || null, look = abas.find((a) => a.tipo === "lookahead") || null;
+  const ref = semana || look;
+  const m = /\bS(\d{1,3})\b/.exec(ref.titulo) || /-S(\d{1,3})\b/i.exec(nomeArquivo);
+  const prog = { versao: 1, arquivo: nomeArquivo, numero: m ? +m[1] : null, inicio: ref.inicio, fim: ref.fim, emissao: ref.emissao, semana, lookahead: look };
+  prog.ppc = apurarPPC(semana);
+  return prog;
+}
+
+/** {programadas, concluidas, nao, pendentes, ppc (null = não apurado), causas: {texto: n}, restricoes: {status: n}} */
+export function apurarPPC(semana) {
+  if (!semana) return null;
+  const ini = semana.inicio, fim = semana.fim;
+  const naSemana = semana.itens.filter((x) => Object.keys(x.dias).some((d) => d >= ini && d <= fim));
+  const r = { programadas: naSemana.length, concluidas: 0, nao: 0, pendentes: 0, ppc: null, causas: {}, restricoes: {} };
+  for (const x of naSemana) {
+    if (x.concl === "S") r.concluidas++; else if (x.concl === "N") { r.nao++; const c = x.causa || "(sem causa informada)"; r.causas[c] = (r.causas[c] || 0) + 1; } else r.pendentes++;
+    if (x.status) r.restricoes[x.status] = (r.restricoes[x.status] || 0) + 1;
+  }
+  if (r.concluidas + r.nao > 0 && r.programadas) r.ppc = r.concluidas / r.programadas;
+  return r;
+}
+
+/** Resumo de uma programação para o índice (PPC e contagens). */
+export const resumoProgramacao = (p) => ({
+  numero: p.numero, fim: p.fim, emissao: p.emissao, arquivo: p.arquivo,
+  programadas: p.ppc?.programadas ?? 0, concluidas: p.ppc?.concluidas ?? 0, nao: p.ppc?.nao ?? 0, ppc: p.ppc?.ppc ?? null,
+  lookahead: p.lookahead?.itens.length ?? 0,
+});
+

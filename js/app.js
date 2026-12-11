@@ -2,53 +2,51 @@
    Painel: KPIs da semana, curva S (previsto x realizado x tendência), avanço semanal, avanço por EAP
    (no formato do relatório OPR: peso, mês anterior, semana, acumulado, peso x desvio), marcos e as
    atividades que mais pesam no desvio. Tudo sai do RETRATO da semana escolhida (firebase/gerencial.js).
-   Fechar semana: lê os CSV do P6 no navegador (js/p6.js), calcula o retrato (js/calculos.js), mostra
-   para conferir e publica. */
+   Programação e 4 meses: js/visoes.js.
+   Fechar semana: lê os CSV do P6 e a planilha da programação semanal no navegador (js/p6.js,
+   js/programacao.js), calcula o retrato (js/calculos.js), mostra para conferir e publica. */
 import { identificar, montarCronograma, NOMES_TIPO, isoParaDia } from "./p6.js";
 import { calcularRetrato, acumAte } from "./calculos.js";
 import { linhas, colunas, legenda } from "./graficos.js";
+import { lerProgramacao } from "./programacao.js";
+import { desenharProgramacao, desenharJanela, ligarJanela } from "./visoes.js";
 
-const $ = (s) => document.querySelector(s);
-const DIA = 864e5;
-const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const nf = (d) => new Intl.NumberFormat("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
-const fP = (v, d = 2) => (v == null || !Number.isFinite(v) ? "—" : nf(d).format(v * 100) + "%");
-const fPP = (v, d = 2) => (v == null || !Number.isFinite(v) ? "—" : (v > 0 ? "+" : "") + nf(d).format(v * 100) + " p.p.");
-const fRel = (v) => (v == null || !Number.isFinite(v) ? "—" : (v > 0 ? "+" : "") + nf(2).format(v * 100) + "%");
-const fData = (dia) => (dia == null || !Number.isFinite(dia) ? "—" : new Date(dia * DIA).toLocaleDateString("pt-BR", { timeZone: "UTC" }));
-const fDataC = (dia) => new Date(dia * DIA).toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "2-digit" });
-const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-const fMes = (dia) => { const d = new Date(dia * DIA); return `${MES[d.getUTCMonth()]}/${String(d.getUTCFullYear()).slice(2)}`; };
-const fBR = (iso) => fData(isoParaDia(iso));
+import { $, DIA, esc, nf, fP, fPP, fRel, fData, fDataC, fMes, fBR, COR } from "./util.js";
 
-const COR = () => { const cs = getComputedStyle(document.documentElement); const v = (k) => cs.getPropertyValue(k).trim(); return { prev: v("--s-prev"), real: v("--s-real"), tend: v("--s-tend") }; };
-
-const ST = { G: null, indice: null, retrato: null, cache: new Map(), grupo: "", abertos: new Set(), grupoMarcos: null };
+const ST = { G: null, indice: null, retrato: null, cache: new Map(), grupo: "", abertos: new Set(), grupoMarcos: null,
+  progs: new Map(), prog: null, aba: "painel" };
+const ABAS = ["painel", "prog", "meses", "fechar"];
 
 /* ======================================================================= início */
 export async function iniciar({ G, indice }) {
   ST.G = G; ST.indice = indice;
   // abas
   document.querySelectorAll("#nav button").forEach((b) => b.onclick = () => abrirAba(b.dataset.tab));
-  const aba = location.hash.slice(1);
-  if (aba === "fechar") abrirAba("fechar");
   $("#selSemana").onchange = (e) => carregarSemana(e.target.value);
+  $("#selProg").onchange = (e) => carregarProgramacao(e.target.value);
+  ligarJanela(() => ST.retrato && desenharJanela({ retrato: ST.retrato }));
   $("#selGrupo").onchange = (e) => { ST.grupo = e.target.value; desenharCurvas(); };
   $("#selMarcos").onchange = (e) => { ST.grupoMarcos = e.target.value; desenharMarcos(); };
   let t; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(desenharCurvas, 120); }).observe($("#gCurva"));
+  let t2; new ResizeObserver(() => { clearTimeout(t2); t2 = setTimeout(() => ST.aba === "prog" && ST.prog && desenharProg(), 120); }).observe($("#gPpc"));
   addEventListener("tema", () => desenharCurvas());
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => desenharCurvas());
   montarFechar();
   preencherSemanas();
   if (indice?.ultimo) await carregarSemana(indice.ultimo);
   else { $("#vazio").hidden = false; $("#painel").hidden = true; $("#fonte").textContent = "Nenhuma semana publicada"; }
+  const aba = location.hash.slice(1);
+  if (ABAS.includes(aba) && aba !== "painel") abrirAba(aba);
 }
 
 function abrirAba(id) {
   document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === id));
   document.querySelectorAll(".tab").forEach((s) => s.classList.toggle("on", s.id === "tab-" + id));
-  history.replaceState(null, "", id === "painel" ? location.pathname : "#" + id);
+  history.replaceState(null, "", location.pathname + location.search + (id === "painel" ? "" : "#" + id));
+  ST.aba = id;
   if (id === "painel") desenharCurvas();
+  if (id === "prog") abrirProgramacao();
+  if (id === "meses") ST.retrato ? desenharJanela({ retrato: ST.retrato }) : ($("#jAviso").hidden = false);
 }
 
 function preencherSemanas() {
@@ -60,6 +58,7 @@ function preencherSemanas() {
   $("#fSemanas").innerHTML = sem.length ? `<thead><tr><th>Semana</th><th>Corte</th><th class="num">LB acum.</th><th class="num">Real acum.</th><th class="num">Desvio</th><th class="num">SPI</th><th>Projeto P6</th><th>Publicado por</th><th></th></tr></thead><tbody>`
     + sem.map(([c, s]) => `<tr><td>S${s.semana}</td><td>${fBR(c)}</td><td class="num">${fP(s.lbAcum)}</td><td class="num">${fP(s.realAcum)}</td><td class="num">${fPP(s.desvAcum)}</td><td class="num">${s.spi == null ? "—" : nf(2).format(s.spi)}</td><td class="muted">${esc(s.projeto)}</td><td class="muted">${esc(s.por || "")}</td><td><button class="btn sec sm" data-rem="${c}">Remover</button></td></tr>`).join("") + "</tbody>"
     : `<tbody><tr><td class="muted">Nenhuma ainda.</td></tr></tbody>`;
+  listarProgramacoes();
   $("#fSemanas").querySelectorAll("[data-rem]").forEach((b) => b.onclick = async () => {
     const c = b.dataset.rem;
     if (!confirm(`Remover o retrato da semana com corte em ${fBR(c)}? O cronograma vigente não muda.`)) return;
@@ -77,6 +76,45 @@ async function carregarSemana(corte) {
   $("#selSemana").value = corte;
   $("#vazio").hidden = true; $("#painel").hidden = false;
   desenharPainel();
+  if (ST.aba === "meses") desenharJanela({ retrato: r });
+  if (ST.aba === "prog") { ST.prog = null; abrirProgramacao(); }
+}
+
+/* ======================================================================= programação */
+// programação "da semana" do retrato = a que começa no dia do corte (a semana que se abre)
+function abrirProgramacao() {
+  const lista = Object.keys(ST.indice?.programacoes || {}).sort().reverse();
+  $("#pVazio").hidden = !!lista.length; $("#pConteudo").hidden = !lista.length;
+  if (!lista.length) return;
+  $("#selProg").innerHTML = lista.map((i) => { const p = ST.indice.programacoes[i];
+    return `<option value="${i}">${p.numero ? "S" + p.numero + " · " : ""}${fBR(i)} a ${fBR(p.fim)}</option>`; }).join("");
+  const alvo = ST.prog?.inicio && lista.includes(ST.prog.inicio) ? ST.prog.inicio
+    : lista.find((i) => ST.retrato && i <= ST.retrato.corte) ?? lista[lista.length - 1];
+  carregarProgramacao(alvo);
+}
+async function carregarProgramacao(inicio) {
+  $("#selProg").value = inicio;
+  let p = ST.progs.get(inicio);
+  if (!p) { p = await ST.G.lerProgramacao(inicio); if (!p) return; ST.progs.set(inicio, p); }
+  ST.prog = p;
+  desenharProg();
+}
+const desenharProg = () => desenharProgramacao({ prog: ST.prog, indice: ST.indice, retrato: ST.retrato });
+
+function listarProgramacoes() {
+  const ps = Object.entries(ST.indice?.programacoes || {}).sort((a, b) => b[0].localeCompare(a[0]));
+  $("#fProgs").innerHTML = ps.length ? `<thead><tr><th>Programação</th><th>Período</th><th class="num">Atividades</th><th class="num">Concluídas</th><th class="num">PPC</th><th>Arquivo</th><th>Publicado por</th><th></th></tr></thead><tbody>`
+    + ps.map(([i, p]) => `<tr><td>${p.numero ? "S" + p.numero : "—"}</td><td>${fBR(i)} a ${fBR(p.fim)}</td><td class="num">${p.programadas}</td>
+      <td class="num">${p.ppc == null ? "—" : `${p.concluidas} S · ${p.nao} N`}</td><td class="num">${p.ppc == null ? "não apurado" : fP(p.ppc, 0)}</td>
+      <td class="muted">${esc(p.arquivo || "")}</td><td class="muted">${esc(p.por || "")}</td><td><button class="btn sec sm" data-remp="${i}">Remover</button></td></tr>`).join("") + "</tbody>"
+    : `<tbody><tr><td class="muted">Nenhuma ainda.</td></tr></tbody>`;
+  $("#fProgs").querySelectorAll("[data-remp]").forEach((b) => b.onclick = async () => {
+    const i = b.dataset.remp;
+    if (!confirm(`Remover a programação de ${fBR(i)}?`)) return;
+    b.disabled = true;
+    try { await ST.G.removerProgramacao(i); ST.progs.delete(i); if (ST.prog?.inicio === i) ST.prog = null; ST.indice = await ST.G.lerIndice(); preencherSemanas(); }
+    catch (e) { alert("Não foi possível remover: " + (e.message || e)); b.disabled = false; }
+  });
 }
 
 /* ======================================================================= painel */
@@ -250,6 +288,19 @@ function desenharImpacto() {
 
 /* ======================================================================= fechar semana */
 const FX = { arquivos: [], cron: null, retrato: null };
+const P6 = ["activities", "wbs", "eps", "resources", "baselines", "prev", "real", "tend", "saldo", "quantidades?"];
+
+// SheetJS (a mesma biblioteca do controle de estacas), carregada só quando aparece uma planilha
+let xlsxPronto = null;
+function carregarXLSX() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  return (xlsxPronto ??= new Promise((ok, erro) => {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+    s.onload = () => ok(window.XLSX); s.onerror = () => { xlsxPronto = null; erro(new Error("Não foi possível carregar o leitor de planilhas (sem internet?)")); };
+    document.head.append(s);
+  }));
+}
 
 function montarFechar() {
   const inp = $("#fArqs"), zona = $("#soltar");
@@ -264,11 +315,20 @@ function montarFechar() {
 async function adicionar(files) {
   $("#fMsg").textContent = "Lendo arquivos…";
   for (const f of files) {
-    if (!/\.csv$/i.test(f.name)) continue;
-    const texto = await f.text();
-    const tipo = identificar(f.name, texto);
     FX.arquivos = FX.arquivos.filter((a) => a.nome !== f.name);
-    FX.arquivos.push({ nome: f.name, tam: f.size, texto, tipo, data: f.lastModified });
+    if (/\.csv$/i.test(f.name)) {
+      const texto = await f.text();
+      FX.arquivos.push({ nome: f.name, tam: f.size, texto, tipo: identificar(f.name, texto), data: f.lastModified });
+    } else if (/\.xls[xm]?$/i.test(f.name)) {
+      const a = { nome: f.name, tam: f.size, tipo: null, data: f.lastModified, planilha: true };
+      try {
+        const XLSX = await carregarXLSX();
+        const wb = XLSX.read(await f.arrayBuffer(), { type: "array", cellDates: true, bookSheets: false });
+        a.prog = lerProgramacao(wb, XLSX, f.name);
+        if (a.prog) a.tipo = "programacao"; else a.erro = "planilha não reconhecida (ainda não há leitor para ela)";
+      } catch (e) { console.error(e); a.erro = e.message || String(e); }
+      FX.arquivos.push(a);
+    }
   }
   $("#fMsg").textContent = "";
   FX.cron = FX.retrato = null; $("#fPrevia").hidden = true;
@@ -278,22 +338,27 @@ async function adicionar(files) {
 function listarArquivos() {
   const OBRIG = ["activities", "wbs", "real", "tend"];
   const tipos = Object.keys(NOMES_TIPO).filter((k) => k !== "quantidades?");
+  const reconhecido = (a, i) => a.planilha
+    ? (a.prog ? `<b>Programação semanal</b> <span class="muted">${a.prog.numero ? "S" + a.prog.numero + " · " : ""}${fBR(a.prog.inicio)} a ${fBR(a.prog.fim)}</span>` : `<span class="erro">${esc(a.erro || "")}</span>`)
+    : `<select data-i="${i}"><option value="">(ignorar)</option>${tipos.map((t) => `<option value="${t}"${a.tipo === t ? " selected" : ""}>${esc(NOMES_TIPO[t])}</option>`).join("")}</select>`;
   const usados = new Map();
   for (const a of FX.arquivos) if (a.tipo && !usados.has(a.tipo)) usados.set(a.tipo, a);
   $("#fLista").innerHTML = FX.arquivos.length ? `<thead><tr><th>Arquivo</th><th class="num">Tamanho</th><th>Modificado</th><th>Reconhecido como</th><th></th></tr></thead><tbody>`
     + FX.arquivos.map((a, i) => `<tr><td>${esc(a.nome)}</td><td class="num">${nf(1).format(a.tam / 1048576)} MB</td><td>${new Date(a.data).toLocaleString("pt-BR")}</td>
-      <td><select data-i="${i}"><option value="">(ignorar)</option>${tipos.map((t) => `<option value="${t}"${a.tipo === t ? " selected" : ""}>${esc(NOMES_TIPO[t])}</option>`).join("")}</select>
-      ${a.tipo && usados.get(a.tipo) !== a ? '<span class="pill bad">repetido: vale o primeiro</span>' : ""}</td>
+      <td>${reconhecido(a, i)}
+      ${a.tipo && a.tipo !== "programacao" && usados.get(a.tipo) !== a ? '<span class="pill bad">repetido: vale o primeiro</span>' : ""}</td>
       <td><button class="btn sec sm" data-x="${i}">×</button></td></tr>`).join("") + "</tbody>" : "";
   $("#fLista").querySelectorAll("select").forEach((s) => s.onchange = () => { FX.arquivos[+s.dataset.i].tipo = s.value || null; FX.cron = null; $("#fPrevia").hidden = true; listarArquivos(); });
   $("#fLista").querySelectorAll("[data-x]").forEach((b) => b.onclick = () => { FX.arquivos.splice(+b.dataset.x, 1); FX.cron = null; $("#fPrevia").hidden = true; listarArquivos(); });
-  const falta = OBRIG.filter((t) => !usados.has(t));
+  const temP6 = FX.arquivos.some((a) => P6.includes(a.tipo)), progs = FX.arquivos.filter((a) => a.prog);
+  const falta = temP6 ? OBRIG.filter((t) => !usados.has(t)) : [];
   const avisos = [];
   if (falta.length) avisos.push("Faltam: " + falta.map((t) => NOMES_TIPO[t]).join(", "));
-  if (!usados.has("prev")) avisos.push("Sem Previsto: será usado o da última publicação");
-  if (!usados.has("eps")) avisos.push("Sem Project_EPS: a data de corte sai do nome do projeto");
+  if (temP6 && !usados.has("prev")) avisos.push("Sem Previsto: será usado o da última publicação");
+  if (temP6 && !usados.has("eps")) avisos.push("Sem Project_EPS: a data de corte sai do nome do projeto");
+  if (!temP6 && progs.length) avisos.push("Só a programação: o cronograma e o retrato da semana não mudam");
   $("#fMsg").textContent = FX.arquivos.length ? avisos.join(" · ") : "";
-  $("#fProcessar").disabled = falta.length > 0;
+  $("#fProcessar").disabled = falta.length > 0 || (!temP6 && !progs.length);
 }
 
 async function processar() {
@@ -301,7 +366,10 @@ async function processar() {
   await new Promise((ok) => setTimeout(ok, 30));
   try {
     const arqs = {};
-    for (const a of FX.arquivos) if (a.tipo && !arqs[a.tipo]) arqs[a.tipo] = a.texto;
+    for (const a of FX.arquivos) if (a.tipo && a.texto != null && !arqs[a.tipo]) arqs[a.tipo] = a.texto;
+    FX.cron = FX.retrato = null;
+    FX.progs = FX.arquivos.filter((a) => a.prog);
+    if (!Object.keys(arqs).length) { $("#fMsg").textContent = ""; mostrarPrevia(); return; }
     let prevAnterior = null;
     if (!arqs.prev) {
       $("#fMsg").textContent = "Buscando o previsto da última publicação…";
@@ -319,13 +387,45 @@ async function processar() {
 }
 
 function mostrarPrevia() {
-  const c = FX.cron, r = FX.retrato, k = r.kpis;
+  const c = FX.cron, r = FX.retrato;
   const tam = (x) => nf(0).format(JSON.stringify(x).length / 1024) + " KB";
+  $("#fResumo").innerHTML = (r ? previaP6(c, r, tam) : "") + previaProgs(tam);
+  $("#fPrevia").hidden = false;
+  $("#fProg").textContent = "";
+  $("#fPublicar").disabled = false;
+}
+
+function previaProgs(tam) {
+  if (!FX.progs?.length) return "";
+  // atividades do cronograma, para conferir os IDs P6 da programação
+  const ids = FX.retrato ? new Set(FX.retrato.janela.ativ.map((a) => a[0])) : null;
+  return FX.progs.map(({ prog: p }) => {
+    const todos = [...(p.semana?.itens || []), ...(p.lookahead?.itens || [])];
+    const semId = todos.filter((x) => !x.idP6).length, foraJanela = ids ? todos.filter((x) => x.idP6 && !ids.has(x.idP6)).length : null;
+    const ja = ST.indice?.programacoes?.[p.inicio];
+    const avisos = [];
+    if (ja) avisos.push(`Já existe programação publicada para ${fBR(p.inicio)}: ela será substituída${ja.ppc != null && p.ppc?.ppc == null ? " (a publicada tem PPC apurado e esta não!)" : ""}.`);
+    if (FX.retrato && p.inicio !== FX.retrato.corte && p.fim < FX.retrato.corte) avisos.push("Esta programação é de uma semana já encerrada: entra no histórico do PPC.");
+    if (semId) avisos.push(`${semId} linha(s) sem ID P6.`);
+    if (foraJanela) avisos.push(`${foraJanela} linha(s) com ID P6 fora da janela de 4 meses do cronograma (conferir o ID).`);
+    const pp = p.ppc;
+    return `<h3 class="sub-graf">Programação semanal${p.numero ? " S" + p.numero : ""} <span class="muted">${esc(p.arquivo)}</span></h3>
+    <div class="grid kpis">
+      <div class="card kpi"><span class="l">Semana (W0)</span><span class="v">${fBR(p.inicio)}</span><span class="l">a ${fBR(p.fim)} · emitida em ${fBR(p.emissao)}</span></div>
+      <div class="card kpi"><span class="l">Atividades programadas</span><span class="v">${pp?.programadas ?? 0}</span><span class="l">${p.lookahead ? p.lookahead.itens.length + " nas duas semanas seguintes" : "sem aba W1-W2"}</span></div>
+      <div class="card kpi"><span class="l">PPC</span><span class="v">${pp?.ppc == null ? "não apurado" : fP(pp.ppc, 0)}</span><span class="l">${pp ? `${pp.concluidas} S · ${pp.nao} N · ${pp.pendentes} sem resposta` : ""}</span></div>
+      <div class="card kpi"><span class="l">Espaço no banco</span><span class="v peq">${tam(p)}</span><span class="l">uma por semana, fica no histórico</span></div>
+    </div>${avisos.length ? `<div class="info aviso">${avisos.map(esc).join("<br>")}</div>` : ""}`;
+  }).join("");
+}
+
+function previaP6(c, r, tam) {
+  const k = r.kpis;
   const ja = ST.indice?.semanas?.[r.corte], ult = ST.indice?.ultimo;
   const avisos = [...c.avisos];
   if (ja) avisos.push(`Já existe a semana com corte em ${fBR(r.corte)}: ela será substituída.`);
   if (ult && r.corte < ult) avisos.push(`O corte (${fBR(r.corte)}) é anterior à última publicação (${fBR(ult)}): o cronograma vigente passará a ser este, mais antigo.`);
-  $("#fResumo").innerHTML = `
+  return `<h3 class="sub-graf">Cronograma (P6)</h3>
     <div class="grid kpis">
       <div class="card kpi"><span class="l">Projeto</span><span class="v peq">${esc(c.projeto.nome)}</span><span class="l">${esc(c.projeto.id)}</span></div>
       <div class="card kpi"><span class="l">Data de corte</span><span class="v">${fBR(r.corte)}</span><span class="l">semana de referência S${r.semana} · fonte: ${esc(c.projeto.origemCorte)}</span></div>
@@ -335,22 +435,30 @@ function mostrarPrevia() {
       <div class="card kpi"><span class="l">Espaço no banco</span><span class="v peq">${tam({ a: c.ativ, q: c.q, e: c.eap })}</span><span class="l">cronograma (substitui o anterior) + retrato ${tam(r)}</span></div>
     </div>
     ${avisos.length ? `<div class="info aviso">${avisos.map(esc).join("<br>")}</div>` : ""}`;
-  $("#fPrevia").hidden = false;
-  $("#fProg").textContent = "";
-  $("#fPublicar").disabled = false;
 }
 
 async function publicar() {
   const b = $("#fPublicar"); b.disabled = true;
   try {
-    const arquivos = FX.arquivos.filter((a) => a.tipo).map((a) => ({ nome: a.nome, tipo: a.tipo, tam: a.tam, modificado: new Date(a.data).toISOString() }));
-    await ST.G.publicarSemana({ cron: FX.cron, retrato: FX.retrato, arquivos }, (m) => ($("#fProg").textContent = m));
-    ST.cache.set(FX.retrato.corte, FX.retrato);
+    const info = (a) => ({ nome: a.nome, tipo: a.tipo, tam: a.tam, modificado: new Date(a.data).toISOString() });
+    const feito = [];
+    if (FX.cron) {
+      const arquivos = FX.arquivos.filter((a) => a.tipo && P6.includes(a.tipo)).map(info);
+      await ST.G.publicarSemana({ cron: FX.cron, retrato: FX.retrato, arquivos }, (m) => ($("#fProg").textContent = m));
+      ST.cache.set(FX.retrato.corte, FX.retrato);
+      feito.push(`semana S${FX.retrato.semana}`);
+    }
+    for (const a of FX.progs || []) {
+      $("#fProg").textContent = `Gravando a programação de ${fBR(a.prog.inicio)}…`;
+      await ST.G.publicarProgramacao(a.prog, info(a));
+      ST.progs.set(a.prog.inicio, a.prog);
+      feito.push(`programação${a.prog.numero ? " S" + a.prog.numero : ""}`);
+    }
     ST.indice = await ST.G.lerIndice();
     preencherSemanas();
-    await carregarSemana(FX.retrato.corte);
-    $("#fProg").innerHTML = `<span class="ok">Semana S${FX.retrato.semana} publicada.</span> <a href="#" id="verPainel">Ver no painel</a>`;
-    $("#verPainel").onclick = (e) => { e.preventDefault(); abrirAba("painel"); };
+    if (FX.retrato) await carregarSemana(FX.retrato.corte);
+    $("#fProg").innerHTML = `<span class="ok">Publicado: ${esc(feito.join(" e "))}.</span> <a href="#" id="verPainel">Ver no painel</a>`;
+    $("#verPainel").onclick = (e) => { e.preventDefault(); abrirAba(FX.cron ? "painel" : "prog"); };
   } catch (e) {
     console.error(e); $("#fProg").innerHTML = `<span class="erro">Falhou: ${esc(e.code === "permission-denied" ? "sem permissão (as regras do Firestore com a coleção gerencial já foram publicadas?)" : e.message || e)}</span>`;
     b.disabled = false;

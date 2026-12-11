@@ -113,7 +113,7 @@ export function calcularRetrato(cron, { nivelMax = 3 } = {}) {
 
   const semP = tot.prev[ref] || 0, semR = tot.real[ref] || 0;
   return {
-    versao: 1,
+    versao: 2,
     corte: diaParaISO(dd),
     s0: diaParaISO(cron.s0),
     semana: ref + 1,                                 // número da semana de referência (última fechada)
@@ -128,5 +128,25 @@ export function calcularRetrato(cron, { nivelMax = 3 } = {}) {
     grupos,
     impacto: [...impacto.slice(0, 25), ...impacto.slice(-10).filter((x) => x.desvio > 0 && !impacto.slice(0, 25).includes(x))],
     marcos,
+    janela: calcularJanela(cron),
   };
+}
+
+/** Visão de 4 meses: atividades que tocam o intervalo [semana de referência, corte + 4 meses].
+    Cada uma: [id, nome, eap, blIni, blFim, ini, fim, status, critica, folga] (datas em dias). */
+export const JANELA_CAMPOS = ["id", "nome", "eap", "blIni", "blFim", "ini", "fim", "status", "critica", "folga"];
+export function calcularJanela(cron, { semanasAntes = 1, dias = 122 } = {}) {
+  const C = Object.fromEntries(cron.campos.map((c, i) => [c, i]));
+  const dd = cron.projeto.dataDate, ini = domingo(dd) - 7 * semanasAntes, fim = dd + dias;
+  const ativ = [];
+  for (const a of cron.ativ) {
+    const i = a[C.ini] ?? a[C.blIni], f = a[C.fim] ?? a[C.blFim] ?? i;
+    if (i == null || f < ini || i > fim) continue;
+    ativ.push([a[C.id], a[C.nome], a[C.eap], a[C.blIni], a[C.blFim], a[C.ini], a[C.fim], a[C.status], a[C.critica] ? 1 : 0, a[C.folga]]);
+  }
+  ativ.sort((x, y) => String(x[2]).localeCompare(String(y[2]), "pt", { numeric: true }) || (x[5] ?? 0) - (y[5] ?? 0));
+  // nomes da EAP níveis 1 e 2 das atividades da janela (inclusive grupos sem peso, que não estão em "grupos")
+  const nomes = {};
+  for (const a of ativ) for (const p of ancestrais(a[2]).slice(0, 2)) if (!(p in nomes)) nomes[p] = cron.eap[p] || p;
+  return { ini: diaParaISO(ini), fim: diaParaISO(fim), campos: JANELA_CAMPOS, nomes, ativ };
 }

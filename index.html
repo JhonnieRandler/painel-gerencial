@@ -10,19 +10,22 @@
 <!-- versão dos arquivos: ao publicar uma alteração, troque o número em todos os lugares desta página
      (força o navegador a baixar a versão nova em vez de usar a do cache) -->
 <script type="importmap">{"imports":{
-  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.11a",
-  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.11a",
-  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.11a",
-  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.11a",
-  "./js/p6.js":"./js/p6.js?v=2026.12.11a",
-  "./js/calculos.js":"./js/calculos.js?v=2026.12.11a",
-  "./js/graficos.js":"./js/graficos.js?v=2026.12.11a",
-  "./js/app.js":"./js/app.js?v=2026.12.11a",
-  "./js/conta.js":"./js/conta.js?v=2026.12.11a"}}</script>
+  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.11d",
+  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.11d",
+  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.11d",
+  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.11d",
+  "./js/p6.js":"./js/p6.js?v=2026.12.11d",
+  "./js/util.js":"./js/util.js?v=2026.12.11d",
+  "./js/programacao.js":"./js/programacao.js?v=2026.12.11d",
+  "./js/visoes.js":"./js/visoes.js?v=2026.12.11d",
+  "./js/calculos.js":"./js/calculos.js?v=2026.12.11d",
+  "./js/graficos.js":"./js/graficos.js?v=2026.12.11d",
+  "./js/app.js":"./js/app.js?v=2026.12.11d",
+  "./js/conta.js":"./js/conta.js?v=2026.12.11d"}}</script>
 <!-- tema salvo aplicado já no carregamento (mesma chave dos outros controles) -->
 <script>try { const t = localStorage.getItem("dragagem.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="css/base.css?v=2026.12.11a">
-<link rel="stylesheet" href="css/app.css?v=2026.12.11a">
+<link rel="stylesheet" href="css/base.css?v=2026.12.11d">
+<link rel="stylesheet" href="css/app.css?v=2026.12.11d">
 </head>
 <!-- Painel restrito: só administradores (coleção acessos, a mesma dos outros controles). Sem login, a página
      não lê nada do banco; quem barra de verdade são as regras do Firestore (coleção "gerencial"). -->
@@ -52,6 +55,8 @@
   <div class="so-adm" id="app" hidden>
     <nav class="abas" id="nav">
       <button data-tab="painel" class="on">Painel</button>
+      <button data-tab="prog">Programação</button>
+      <button data-tab="meses">4 meses</button>
       <button data-tab="fechar">Fechar semana</button>
     </nav>
 
@@ -94,15 +99,71 @@
       </div>
     </section>
 
+    <!-- PROGRAMAÇÃO SEMANAL -->
+    <section id="tab-prog" class="tab">
+      <div id="pVazio" class="info" hidden>Nenhuma programação publicada ainda. Vá em <b>Fechar semana</b> e carregue a planilha
+        da programação semanal (CSD-PROGRAMACAO_SEMANAL-Sxx.xlsx).</div>
+      <div id="pConteudo" hidden>
+        <div class="topo-card"><span></span><label class="muted">Programação <select id="selProg"></select></label></div>
+        <section class="grid kpis" id="pKpis"></section>
+        <section class="grid two-eq" style="margin-top:12px">
+          <div class="card">
+            <div class="topo-card"><h2>PPC por semana</h2><span class="muted">planos concluídos ÷ programados</span></div>
+            <p class="muted" id="pPpcVazio" hidden>O PPC aparece quando a programação volta com a coluna “Concluída? (S/N)” preenchida.
+              No fim da semana, preencha e envie a mesma planilha de novo em <b>Fechar semana</b>: ela substitui a anterior.</p>
+            <div class="graf baixo" id="gPpc" role="img" aria-label="PPC por semana"></div>
+          </div>
+          <div class="card">
+            <div class="topo-card"><h2>Causas de não cumprimento</h2><span class="muted">semana selecionada</span></div>
+            <div class="scroll"><table id="pCausas"></table></div>
+          </div>
+        </section>
+        <section class="card" style="margin-top:12px">
+          <div class="topo-card"><h2>Programação da semana e das duas seguintes</h2>
+            <span class="muted">Barras cheias: semana W0 · claras: W1–W2. Passe o mouse num dia para ver a meta.</span></div>
+          <div class="scroll alto"><table class="tab-prog" id="pGantt"></table></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- VISÃO 4 MESES -->
+    <section id="tab-meses" class="tab">
+      <div id="jAviso" class="info" hidden>A visão de 4 meses sai do retrato da semana. Este retrato foi publicado antes dela existir:
+        publique de novo os extratos do P6 desta semana em <b>Fechar semana</b>.</div>
+      <div id="jConteudo" hidden>
+        <section class="grid kpis" id="jKpis"></section>
+        <section class="card" style="margin-top:12px">
+          <div class="topo-card"><h2>Visão de 4 meses</h2>
+            <div class="filtros">
+              <input type="search" id="jBusca" placeholder="Buscar ID ou nome" aria-label="Buscar atividade">
+              <label><input type="checkbox" id="jCrit"> Só caminho crítico</label>
+              <label><input type="checkbox" id="jConc"> Mostrar concluídas</label>
+              <button class="btn sec sm" id="jAbrir">Abrir todos</button>
+              <span class="muted" id="jConta"></span>
+            </div></div>
+          <div class="legenda"><span class="leg"><i class="chave bar" style="--c:var(--s-real)"></i>Realizado</span>
+            <span class="leg"><i class="chave bar" style="--c:var(--s-tend)"></i>Tendência (a executar)</span>
+            <span class="leg"><i class="chave" style="--c:var(--s-prev)"></i>Linha de base</span>
+            <span class="leg"><i class="chave tr" style="--c:var(--muted)"></i>Data de corte</span>
+            <span class="leg"><span class="pill run">crítica</span> caminho crítico</span></div>
+          <div class="scroll alto"><table class="tab-gantt" id="jGantt"></table></div>
+        </section>
+      </div>
+    </section>
+
     <!-- FECHAR SEMANA -->
     <section id="tab-fechar" class="tab">
       <section class="card">
-        <h2>1. Extratos do cronograma (P6)</h2>
-        <p class="muted">Selecione de uma vez os CSV exportados para o Power BI: <b>Activities</b>, <b>WBS</b>, <b>Project_EPS</b>,
-          <b>Resources</b> e os <b>fQuantidades</b> Previsto, Real e Tendência. O sistema reconhece cada arquivo pelo conteúdo.
-          O Previsto (linha de base) pode ficar de fora: o da semana anterior é reaproveitado.</p>
+        <h2>1. Arquivos da semana</h2>
+        <p class="muted">Selecione de uma vez os arquivos. O sistema reconhece cada um pelo conteúdo.</p>
+        <ul class="muted lista-arq">
+          <li><b>Cronograma (P6):</b> os CSV exportados para o Power BI, que são Activities, WBS, Project_EPS, Resources e os fQuantidades Previsto, Real e Tendência.
+            O Previsto (linha de base) pode ficar de fora; nesse caso, o da semana anterior é reaproveitado.</li>
+          <li><b>Programação semanal:</b> a planilha CSD-PROGRAMACAO_SEMANAL-Sxx (.xlsx). Envie a da semana que começa e, se tiver, a da semana
+            que terminou com “Concluída? (S/N)” preenchida, para apurar o PPC.</li>
+        </ul>
         <label class="soltar" id="soltar">
-          <input type="file" id="fArqs" multiple accept=".csv,text/csv">
+          <input type="file" id="fArqs" multiple accept=".csv,text/csv,.xlsx,.xlsm,.xls">
           <span>Arraste os arquivos aqui ou <u>clique para escolher</u></span>
         </label>
         <div class="scroll" style="max-height:none"><table id="fLista"></table></div>
@@ -115,13 +176,15 @@
       </section>
       <section class="card" style="margin-top:12px">
         <h2>Semanas publicadas</h2>
-        <p class="muted">Cada semana guarda um retrato próprio (KPIs, curvas, marcos). O cronograma completo é só o da última publicação.</p>
+        <p class="muted">Cada semana guarda um retrato próprio (KPIs, curvas, marcos e a visão de 4 meses). O cronograma completo é só o da última publicação.</p>
         <div class="scroll"><table id="fSemanas"></table></div>
+        <h2 style="margin-top:16px">Programações publicadas</h2>
+        <div class="scroll"><table id="fProgs"></table></div>
       </section>
     </section>
   </div>
 </main>
 <div class="dica" id="dica" role="tooltip" hidden></div>
-<script type="module" src="js/iniciar.js?v=2026.12.11a"></script>
+<script type="module" src="js/iniciar.js?v=2026.12.11d"></script>
 </body>
 </html>
