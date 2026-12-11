@@ -126,7 +126,7 @@ export function desenharEfetivo({ ap, hist, mes }) {
   const Q = (m) => ap.meses[m]?.cont;
   const real = (m, tipo) => { const q = Q(m); return !q ? null : tipo === "MOI" ? q.MOI : tipo === "MOD" ? q.MOD + q.TER : q.MOI + q.MOD + q.TER; };
   const prevMes = (m, tipo) => { if (!hist) return null; const i = hist.meses.indexOf(m); return i < 0 ? null : hist.funcoes.reduce((s, f) => s + (!tipo || f.tipo === tipo ? f.v[i] : 0), 0); };
-  const u = ap.dias.at(-1), dSel = ap.meses[mes]?.dia;
+  const u = ap.ultimo ?? ap.dias.at(-1), dSel = ap.meses[mes]?.dia;
   const pm = prevMes(mes), rm = real(mes);
   const dif = (r, p) => (p == null || r == null ? "" : ` · ${r >= p ? "+" : "−"}${nf0(Math.abs(r - p))}`);
   const picoPrev = hist ? Math.max(...hist.meses.map((m) => prevMes(m))) : null;
@@ -140,7 +140,7 @@ export function desenharEfetivo({ ap, hist, mes }) {
   ].join("");
 
   // histogramas mensais (MOI e MOD): todo o horizonte da proposta
-  const ms = mesesEntre([hist?.meses[0], ap.dias[0][0].slice(0, 7)].filter(Boolean).sort()[0], [hist?.meses.at(-1), u[0].slice(0, 7)].filter(Boolean).sort().at(-1));
+  const ms = mesesEntre([hist?.meses[0], (ap.primeiroDia ?? ap.dias[0][0]).slice(0, 7)].filter(Boolean).sort()[0], [hist?.meses.at(-1), u[0].slice(0, 7)].filter(Boolean).sort().at(-1));
   const iSel = ms.indexOf(mes);
   for (const [id, tipo] of [["efMoi", "MOI"], ["efMod", "MOD"]]) {
     const s = [hist && { nome: "Previsto (proposta)", cor: c.prev, vals: ms.map((m) => prevMes(m, tipo)) }, { nome: "Contratados no fim do mês", cor: c.real, vals: ms.map((m) => real(m, tipo)) }].filter(Boolean);
@@ -148,15 +148,6 @@ export function desenharEfetivo({ ap, hist, mes }) {
     colunas($("#" + id), { cats: ms.map((m) => ({ rot: fMesC(m).slice(0, 3), sub: m.slice(2, 4), dica: `${tipo} · ${fMesC(m)}${ap.meses[m] ? ` · contratados em ${fBR(ap.meses[m].dia)}` : ""}` })),
       series: s, fmtY: (v) => nf(0).format(v), marcaCat: iSel });
   }
-
-  // efetivo diário (últimos 60 dias)
-  const ds = ap.dias.slice(-60);
-  const sD = [{ nome: "MOI", cor: c.c5, vals: ds.map((d) => d[1]) }, { nome: "MOD próprio", cor: c.c6, vals: ds.map((d) => d[2]) }, { nome: "Terceirizados", cor: c.c7, vals: ds.map((d) => d[3]) }];
-  legenda($("#efDiaLeg"), sD);
-  const W = $("#efDia").clientWidth || 800, passo = Math.max(1, Math.ceil(ds.length / Math.max(4, Math.floor(W / 60))));
-  linhas($("#efDia"), { n: ds.length, series: sD, fmtY: (v) => nf(0).format(v),
-    ticks: ds.map((d, i) => ({ i, rot: d[0].slice(8, 10) + "/" + d[0].slice(5, 7) })).filter((_, i) => i % passo === 0),
-    rotX: (i) => `${fBR(ds[i][0])} · ${nf0(ds[i][1] + ds[i][2] + ds[i][3])} presentes · ${nf0(ds[i][4])} afastados` });
 
   // por função: previsto do mês × contratados no último dia apropriado do mês
   const linhasF = new Map();
@@ -166,5 +157,5 @@ export function desenharEfetivo({ ap, hist, mes }) {
   $("#efFuncoes").innerHTML = `<thead><tr><th>Função</th><th>Tipo</th><th class="num">Previsto</th><th class="num">Contratados ${dSel ? fBR(dSel).slice(0, 5) : ""}</th><th class="num">Diferença</th></tr></thead><tbody>`
     + (rows.length ? rows.map((o) => { const d = o.real - o.prev; return `<tr><td class="quebra">${esc(o.nome)}</td><td>${o.tipo}</td><td class="num">${hist ? nf0(o.prev) : "—"}</td><td class="num">${nf0(o.real)}</td>
       <td class="num ${d < -0.5 ? "neg" : ""}">${d > 0 ? "+" : d < 0 ? "−" : ""}${nf0(Math.abs(d))}</td></tr>`; }).join("") : `<tr><td colspan="5" class="muted">Sem dados no mês.</td></tr>`) + "</tbody>";
-  $("#efFonte").textContent = `${ap.arquivo} · ${ap.dias.length} dias até ${fBR(u[0])}${hist ? ` · previsto: ${hist.fonte}` : " · histograma previsto ainda não enviado"}. Mensal = contratados no último dia apropriado do mês, com os afastados (o mês corrente vai até o último dia enviado). Funções casadas pelo nome (sem acento e sem “noturno”).`;
+  $("#efFonte").textContent = `${ap.arquivo} · ${ap.nDias ?? ap.dias.length} dias apropriados até ${fBR(u[0])}${hist ? ` · previsto: ${hist.fonte}` : " · histograma previsto ainda não enviado"}. Mensal = contratados no último dia apropriado do mês, com os afastados (o mês corrente vai até o último dia enviado). Funções casadas pelo nome (sem acento e sem “noturno”).`;
 }

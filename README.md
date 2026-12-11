@@ -42,8 +42,7 @@ Dá para enviar só a programação, o BM ou a apropriação (sem os CSV): o cro
   contando os afastados (o mês corrente vai até o último dia enviado). A classe sai da seção: Gerência,
   Engenharia, Administração e Integração = MOI; Terceirizados, Lancha e Rebocadores = terceirizados; o resto = MOD.
   Afastados do consórcio herdam a classe da função; afastados terceirizados contam como terceirizados.
-  MOD = próprio + terceirizados. Dos outros dias só ficam os totais do resumo diário (~40 bytes/dia), para o
-  gráfico diário. Nomes de pessoas nunca são guardados. A comparação por função casa os nomes sem acento e sem
+  MOD = próprio + terceirizados. Do resumo diário fica só o último dia enviado (presentes, afastados e HH). Nomes de pessoas nunca são guardados. A comparação por função casa os nomes sem acento e sem
   "noturno".
 
 ## Dados no Firestore
@@ -56,7 +55,7 @@ gerencial/painel                 índice: última semana e resumo de cada semana
                                  recursos (previsto, real, tendência)                                            ~1 MB
   programacoes/{aaaa-mm-dd}      programação semanal (início do período): W0, W1–W2, S/N, causas    ~30 KB
   medicoes/{aaaa-mm}             BM da competência: quadro de faturamento, resumo e CAPEX por pacote    ~9 KB
-  efetivo/apropriacao            totais diários + quadro do último dia de cada mês (sem nomes)          ~26 KB
+  efetivo/apropriacao            último dia + quadro do último dia de cada mês (sem nomes)              ~21 KB
   efetivo/histograma             histograma previsto da proposta (MO por função e mês)                  ~8 KB
   publicacoes/{auto}             histórico de publicações (quem, quando, quais arquivos)
 ```

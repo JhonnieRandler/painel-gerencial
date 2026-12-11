@@ -18,8 +18,8 @@ export const ehApropriacao = (nomes) => nomes.filter((n) => /^\d{8}$/.test(n)).l
 const CLASSE = (sec) => (/^(GERENCIA|ENGENHARIA|ADMINISTRA|INTEGRA)/.test(sec) ? "MOI" : /^AFASTAD/.test(sec) ? null
   : /^(TERCEIRIZ|LANCHA|REBOCADOR)/.test(sec) ? "TER" : "MOD");
 
-/* Guarda: (1) os totais de cada dia do RESUMO DIÁRIO (presentes por categoria, afastados e HH: ~40 bytes/dia,
-   ~25 KB até o fim da obra) para o gráfico diário; (2) de cada mês, só o quadro do ÚLTIMO dia apropriado:
+/* Guarda: (1) os totais do RESUMO DIÁRIO só do último dia enviado (presentes por categoria, afastados e HH);
+   (2) de cada mês, só o quadro do ÚLTIMO dia apropriado:
    contratados por classe (MOI / MOD próprio / terceirizados, contando os afastados) e por função. É esse
    quadro que se compara com o histograma da proposta. */
 export function lerApropriacao(wb, XLSX, nomeArquivo = "") {
@@ -66,8 +66,9 @@ export function lerApropriacao(wb, XLSX, nomeArquivo = "") {
   }
   const usados = new Set(Object.values(meses).flatMap((m) => Object.keys(m.funcoes)));
   for (const k of Object.keys(nomesFuncao)) if (!usados.has(k)) delete nomesFuncao[k];
-  return { versao: 2, arquivo: nomeArquivo, ultimoDia: dias[dias.length - 1][0], dias, meses, nomesFuncao,
-    camposDia: ["data", "moi", "mod", "ter", "afastados", "hhMoi", "hhMod", "hhTer", "hhAfastados"] };
+  return { versao: 3, arquivo: nomeArquivo, primeiroDia: dias[0][0], ultimoDia: dias[dias.length - 1][0], nDias: dias.length,
+    ultimo: dias[dias.length - 1], meses, nomesFuncao,
+    camposUltimo: ["data", "moi", "mod", "ter", "afastados", "hhMoi", "hhMod", "hhTer", "hhAfastados"] };
 }
 
 /** Histograma previsto (CSV ; ) ou null se o texto não for um. */

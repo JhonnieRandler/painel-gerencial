@@ -414,7 +414,7 @@ function listarArquivos() {
   const tipos = Object.keys(NOMES_TIPO).filter((k) => k !== "quantidades?");
   const rotDoc = (a) => a.tipo === "programacao" ? `<b>Programação semanal</b> <span class="muted">${a.prog.numero ? "S" + a.prog.numero + " · " : ""}${fBR(a.prog.inicio)} a ${fBR(a.prog.fim)}</span>`
     : a.tipo === "medicao" ? `<b>Boletim de medição</b> <span class="muted">BM ${a.doc.numero} · competência ${fMesC(a.doc.competencia)}</span>`
-    : a.tipo === "apropriacao" ? `<b>Apropriação diária</b> <span class="muted">${a.doc.dias.length} dias · até ${fBR(a.doc.ultimoDia)}</span>`
+    : a.tipo === "apropriacao" ? `<b>Apropriação diária</b> <span class="muted">${a.doc.nDias} dias · até ${fBR(a.doc.ultimoDia)}</span>`
     : a.tipo === "histograma" ? `<b>Histograma previsto</b> <span class="muted">${a.doc.funcoes.length} funções · ${esc(a.doc.fonte)}</span>`
     : `<span class="erro">${esc(a.erro || "não reconhecido")}</span>`;
   const reconhecido = (a, i) => a.fixo ? rotDoc(a)
@@ -513,9 +513,9 @@ function previaDocs(tam) {
         ${ja ? `<div class="info aviso">Já existe o BM da competência ${fMesC(d.competencia)}: ele será substituído.</div>` : ""}`;
     }
     if (tipo === "apropriacao") {
-      const u = d.dias.at(-1), nf0 = (v) => nf(0).format(v ?? 0);
+      const u = d.ultimo, nf0 = (v) => nf(0).format(v ?? 0);
       return `<h3 class="sub-graf">Apropriação diária <span class="muted">${esc(d.arquivo)} · só contagens, sem nomes</span></h3><div class="grid kpis">
-        ${kpi("Período", `${d.dias.length} dias`, `${fBR(d.dias[0][0])} a ${fBR(u[0])}`)}
+        ${kpi("Período", `${d.nDias} dias`, `${fBR(d.primeiroDia)} a ${fBR(u[0])}`)}
         ${kpi(`Último dia (${fBR(u[0])})`, nf0(u[1] + u[2] + u[3]), `presentes: ${nf0(u[1])} MOI · ${nf0(u[2])} MOD · ${nf0(u[3])} terceirizados · ${nf0(u[4])} afastados`)}
         ${kpi("Funções", nf0(Object.keys(d.nomesFuncao).length), `${Object.keys(d.meses).length} meses`)}
         ${kpi("Espaço no banco", tam(d), "substitui a anterior (o arquivo já é acumulado)")}</div>`;
@@ -570,7 +570,7 @@ async function publicar() {
       const d = a.doc;
       $("#fProg").textContent = `Gravando ${a.nome}…`;
       if (a.tipo === "medicao") { await ST.G.publicarDocumento("medicoes", d.competencia, d, { chave: "medicoes", sub: d.competencia, resumo: resumoMedicao(d) }, info(a)); feito.push(`BM ${d.numero}`); }
-      if (a.tipo === "apropriacao") { await ST.G.publicarDocumento("efetivo", "apropriacao", d, { chave: "efetivo", sub: "apropriacao", resumo: { arquivo: d.arquivo, ultimoDia: d.ultimoDia, dias: d.dias.length } }, info(a)); feito.push("apropriação"); }
+      if (a.tipo === "apropriacao") { await ST.G.publicarDocumento("efetivo", "apropriacao", d, { chave: "efetivo", sub: "apropriacao", resumo: { arquivo: d.arquivo, ultimoDia: d.ultimoDia, dias: d.nDias } }, info(a)); feito.push("apropriação"); }
       if (a.tipo === "histograma") { await ST.G.publicarDocumento("efetivo", "histograma", d, { chave: "efetivo", sub: "histograma", resumo: { arquivo: d.arquivo, fonte: d.fonte } }, info(a)); feito.push("histograma previsto"); }
       ST.docs.set(a.tipo === "medicao" ? "medicoes/" + d.competencia : "efetivo/" + a.tipo, d);
     }
