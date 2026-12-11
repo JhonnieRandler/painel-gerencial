@@ -1,0 +1,87 @@
+/* Painel Gerencial — estilos próprios (o resto vem de css/base.css, igual aos outros controles). */
+
+/* cores das séries (guia de visualização: categóricas 1-3, validadas no claro e no escuro) */
+:root{ --s-prev:#257de0; --s-real:#f47230; --s-tend:#00b894;
+  --st-bom:#0aac23; --st-atencao:#fbb315; --st-critico:#dc3c3d; }
+@media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])){ --s-prev:#338ced; --s-real:#e76624; --s-tend:#00a888; } }
+:root[data-theme="dark"]{ --s-prev:#338ced; --s-real:#e76624; --s-tend:#00a888; }
+
+/* cabeçalho */
+header .marca{display:flex;align-items:center;gap:12px;min-width:0}
+header .logo{width:40px;height:40px;flex:none}
+header .logo .lf{fill:var(--brand)}
+header .logo .ll{stroke:var(--brand-ink)}
+header .logo .li-s{stroke:var(--brand-ink)}
+header .logo .li-t{stroke:#f6b26b}
+@media (max-width:600px){header .logo{width:34px;height:34px}}
+header label select{margin-left:4px}
+
+.bloqueio{max-width:560px;margin:40px auto;text-align:center}
+.so-adm[hidden],#app[hidden]{display:none}
+body[data-modo="bloqueado"] .so-adm{display:none !important}
+
+/* cartões */
+.topo-card{display:flex;justify-content:space-between;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-bottom:6px}
+.topo-card h2{margin:0}
+.topo-card label{font-size:12px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(165px,1fr))}
+.kpi .v.peq{font-size:15px;line-height:1.3;margin:4px 0}
+.kpi.neg .v{color:var(--bad)}
+.peq{font-size:11px}
+.info.aviso{background:var(--warn-bg);border-color:var(--warn);color:var(--ink);margin-top:10px}
+
+/* gráficos */
+.graf{position:relative;height:clamp(280px,40vh,420px);width:100%}
+.graf.baixo{height:200px}
+.sub-graf{font-size:13px;font-weight:600;margin:16px 0 4px}
+.sub-graf .muted{font-weight:400;font-size:12px}
+.legenda{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:2px 0 6px}
+.leg{display:inline-flex;align-items:center;gap:6px}
+.chave{display:inline-block;width:16px;height:0;border-top:2px solid var(--c);flex:none}
+.chave.tr{border-top-style:dashed}
+.chave.bar{width:10px;height:10px;border:0;border-radius:2px;background:var(--c)}
+.svg-graf{display:block;overflow:visible;font:11px "Segoe UI",system-ui,sans-serif}
+.svg-graf .grade line{stroke:var(--grid);stroke-width:1}
+.svg-graf .grade line.base{stroke:var(--line)}
+.svg-graf .eixo{fill:var(--muted)}
+.svg-graf .eixo.forte{fill:var(--ink);font-weight:600}
+.svg-graf .eixo.fraco{font-size:10px;opacity:.8}
+.svg-graf .corte{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+.svg-graf .corte-rot{font-weight:600}
+.svg-graf .mira{stroke:var(--muted);stroke-width:1}
+.svg-graf .ponto{stroke:var(--card);stroke-width:2}
+.svg-graf .rot-fim{fill:var(--ink);font-size:11px}
+.svg-graf .barra.sobre{filter:brightness(1.15)}
+.svg-graf .cat-marca{fill:var(--sel);opacity:.6}
+.dica{position:fixed;z-index:100;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12px;box-shadow:0 6px 20px rgba(0,0,0,.18);min-width:150px}
+.dica[hidden]{display:none}
+.dica-t{color:var(--muted);margin-bottom:4px}
+.dica-l{display:flex;align-items:center;gap:8px;margin:2px 0}
+.dica-l b{font-variant-numeric:tabular-nums;min-width:58px}
+.dica-l span{color:var(--muted)}
+
+/* tabela da EAP */
+.tab-eap th.c{text-align:center}
+.tab-eap .sep{border-left:1px solid var(--line)}
+.tab-eap tr.total td{font-weight:700;background:var(--soft)}
+.tab-eap .nivel{display:inline-flex;align-items:center;gap:4px;padding-left:calc((var(--n) - 1) * 16px)}
+.tab-eap tr.total .nivel{padding-left:0}
+.tab-eap .seta{display:inline-block;width:12px;color:var(--muted);font-weight:400}
+.farol{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font-size:10px;font-weight:700;color:#fff;vertical-align:-3px;margin-right:2px}
+.farol.bom{background:var(--st-bom)}
+.farol.atencao{background:var(--st-atencao);color:#1d2733}
+.farol.critico{background:var(--st-critico)}
+.farol.neutro{background:var(--grid);color:var(--muted)}
+td.quebra{white-space:normal;min-width:220px}
+.barrinha{display:inline-block;height:8px;width:calc(var(--w) * .6);max-width:60px;background:var(--st-critico);border-radius:0 4px 4px 0;margin-right:6px;vertical-align:0}
+
+/* fechar semana */
+.soltar{display:flex;align-items:center;justify-content:center;border:2px dashed var(--line);border-radius:10px;padding:22px;margin:10px 0;cursor:pointer;color:var(--muted);text-align:center}
+.soltar:hover,.soltar.sobre{border-color:var(--brand);color:var(--ink);background:var(--hover)}
+.soltar input{display:none}
+.acoes-linha{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.acoes-linha .erro,.erro{color:var(--bad);font-weight:600}
+.acoes-linha .ok,span.ok{color:var(--ok);font-weight:600}
+/* cabeçalho de duas linhas da tabela da EAP: fixa o bloco inteiro (não cada linha por cima da outra) */
+.tab-eap thead{position:sticky;top:0;z-index:1}
+.tab-eap thead th{position:static}

@@ -1,0 +1,79 @@
+/* Carregador do Painel Gerencial.
+   1. lê a sessão de login (mesma conta e mesma lista de acessos dos outros controles da obra);
+   2. só administrador segue: os demais veem apenas o aviso de acesso restrito e NADA é lido do banco;
+   3. lê o índice das semanas publicadas e abre o app (js/app.js).
+   A página só decide o que mostra: as regras do Firestore recusam no servidor qualquer leitura da coleção
+   "gerencial" para quem não é administrador. */
+import { ligarAnalytics } from "../firebase/firebase-init.js";
+
+const aviso = (msg) => { const el = document.getElementById("sk-texto"); if (el) el.textContent = msg; };
+const jaEntrou = () => { try { return ["dragagem.conta", "otws.conta"].some((k) => localStorage.getItem(k) === "1"); } catch (e) { return false; } };
+
+async function lerSessao() {
+  if (!jaEntrou()) return { email: null, papel: null };
+  try { return await (await import("../firebase/conta.js")).sessao(); }
+  catch (e) { console.warn("Login:", e); return { email: null, papel: null, erro: e }; }
+}
+
+// tema claro/escuro (mesma chave dos outros controles)
+document.getElementById("btnTema").onclick = () => {
+  const el = document.documentElement;
+  const escuro = el.dataset.theme ? el.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  el.dataset.theme = escuro ? "light" : "dark";
+  try { localStorage.setItem("dragagem.tema", el.dataset.theme); } catch (e) {}
+  window.dispatchEvent(new Event("tema"));
+};
+
+async function iniciar() {
+  // modo de teste: só no próprio computador (localhost) e com ?teste — dados na memória, nada no Firebase
+  if (/^(localhost|127\.)/.test(location.hostname) && new URLSearchParams(location.search).has("teste")) {
+    document.body.dataset.modo = "admin";
+    document.getElementById("conta").innerHTML = '<b class="pill run">modo de teste — nada é gravado</b>';
+    const G = await import("../firebase/memoria.js");
+    document.getElementById("app").hidden = false;
+    await (await import("./app.js")).iniciar({ G, indice: null, ses: { email: "teste" } });
+    document.getElementById("carregando").hidden = true;
+    return;
+  }
+  aviso("Verificando o acesso…");
+  const ses = await lerSessao();
+  window.SESSAO = ses;
+  (await import("./conta.js")).montar(ses);
+  const fim = () => { document.getElementById("carregando").hidden = true; document.body.classList.add("pronto"); };
+
+  if (ses.papel !== "admin") {
+    document.body.dataset.modo = "bloqueado";
+    const b = document.getElementById("bloqueio"); b.hidden = false;
+    if (ses.email) document.getElementById("bloqueioTxt").textContent =
+      `A conta ${ses.email} não tem acesso a este painel. Ele é restrito aos administradores.`;
+    fim();
+    return;
+  }
+  document.body.dataset.modo = "admin";
+  aviso("Carregando dados…");
+  const G = await import("../firebase/gerencial.js");
+  G.definirAutor(ses.email);
+  let indice;
+  try { indice = await G.lerIndice(); }
+  catch (e) {
+    if (e.code !== "permission-denied") throw e;
+    const b = document.getElementById("bloqueio"); b.hidden = false;
+    b.querySelector("h2").textContent = "Regras do Firestore desatualizadas";
+    document.getElementById("bloqueioTxt").textContent = "Você é administrador, mas o banco ainda recusa a coleção \"gerencial\". "
+      + "Publique o arquivo firebase/firestore.rules deste painel no console do Firebase (Firestore Database › Regras) e recarregue.";
+    fim();
+    return;
+  }
+  document.getElementById("app").hidden = false;
+  await (await import("./app.js")).iniciar({ G, indice, ses });
+  fim();
+  ligarAnalytics().catch(() => {});
+}
+
+iniciar().catch((e) => {
+  console.error(e);
+  const el = document.getElementById("carregando");
+  el.hidden = false;
+  el.innerHTML = "<div class=\"sk-erro\"></div>";
+  el.firstChild.textContent = "Erro ao abrir: " + String(e.message || e) + ". Recarregue a página; se continuar, avise o administrador.";
+});

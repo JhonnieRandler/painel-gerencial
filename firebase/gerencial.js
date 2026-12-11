@@ -1,0 +1,107 @@
+/* Dados do Painel Gerencial no Firestore — coleção própria "gerencial", fora de "controles", para que
+   nenhuma regra dos outros controles (leitura pública, editores) se aplique a ela. Só administradores
+   leem e gravam (ver firebase/firestore.rules).
+
+   gerencial/painel                          índice: última semana publicada e um resumo de cada semana
+     retratos/{aaaa-mm-dd}                   RETRATO da semana (data de corte): KPIs, curvas por EAP, marcos,
+                                             impacto no desvio — guardado para sempre (~150 KB cada)
+     cronograma/meta                         cronograma VIGENTE: projeto, EAP, recursos e a lista de partes
+     cronograma/{parte}                      atividades e quantidades semanais (previsto, real, tendência)
+                                             em partes de até ~600 KB — substituído a cada semana
+     publicacoes/{auto}                      histórico: quem publicou, quando, quais arquivos
+
+   Os dados vão como texto JSON no campo "dados": o Firestore não aceita listas dentro de listas, e
+   assim cada parte é um documento só (uma leitura). */
+import { db } from "./firebase-init.js";
+import {
+  doc, getDoc, getDocs, setDoc, deleteDoc, addDoc, collection, serverTimestamp, writeBatch,
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const RAIZ = ["gerencial", "painel"];
+const refIndice = () => doc(db, ...RAIZ);
+const refRetrato = (corte) => doc(db, ...RAIZ, "retratos", corte);
+const colCron = () => collection(db, ...RAIZ, "cronograma");
+const refCron = (id) => doc(db, ...RAIZ, "cronograma", id);
+const TAM_PARTE = 600_000;                  // caracteres por parte (o limite do documento é 1 MiB)
+
+let AUTOR = null;
+export const definirAutor = (e) => { AUTOR = e || null; };
+
+/** Índice {ultimo, semanas: {corte: {semana, lbAcum, realAcum, ...}}} ou null. */
+export async function lerIndice() {
+  const d = await getDoc(refIndice());
+  return d.exists() ? d.data() : null;
+}
+
+/** Retrato de uma data de corte (objeto) ou null. */
+export async function lerRetrato(corte) {
+  const d = await getDoc(refRetrato(corte));
+  return d.exists() ? JSON.parse(d.data().dados) : null;
+}
+
+/** Cronograma vigente completo (remonta as partes) ou null. */
+export async function lerCronograma() {
+  const m = await getDoc(refCron("meta"));
+  if (!m.exists()) return null;
+  const meta = JSON.parse(m.data().dados);
+  const partes = await Promise.all(meta.partes.map((p) => getDoc(refCron(p.id))));
+  const txt = {};
+  meta.partes.forEach((p, i) => { txt[p.campo] = (txt[p.campo] || "") + partes[i].data().dados; });
+  const cron = { ...meta.cron, ativ: JSON.parse(txt.ativ), q: {} };
+  for (const k of ["prev", "real", "tend"]) cron.q[k] = JSON.parse(txt["q." + k]);
+  return cron;
+}
+
+/** Fatia um texto em partes de até TAM_PARTE caracteres. */
+const fatiar = (s) => { const out = []; for (let i = 0; i < s.length; i += TAM_PARTE) out.push(s.slice(i, i + TAM_PARTE)); return out.length ? out : [""]; };
+
+/**
+ * Publica a semana: grava o cronograma vigente (substituindo o anterior), o retrato da data de corte e
+ * atualiza o índice. `progresso(msg)` recebe mensagens de andamento.
+ */
+export async function publicarSemana({ cron, retrato, arquivos }, progresso = () => {}) {
+  const corte = retrato.corte;
+  const { ativ, q, ...resto } = cron;
+  const blocos = [["ativ", JSON.stringify(ativ)], ["q.prev", JSON.stringify(q.prev)], ["q.real", JSON.stringify(q.real)], ["q.tend", JSON.stringify(q.tend)]];
+  const partes = [];
+  for (const [campo, s] of blocos) fatiar(s).forEach((txt, i) => partes.push({ id: `${campo.replace(".", "-")}-${i}`, campo, txt }));
+
+  // 1) partes do cronograma (uma por gravação: cada uma tem até ~600 KB)
+  for (let i = 0; i < partes.length; i++) {
+    progresso(`Gravando o cronograma (${i + 1}/${partes.length})…`);
+    await setDoc(refCron(partes[i].id), { dados: partes[i].txt });
+  }
+  // 2) meta por último: só ela aponta para as partes novas
+  progresso("Gravando o índice do cronograma…");
+  await setDoc(refCron("meta"), {
+    dados: JSON.stringify({ cron: resto, partes: partes.map(({ id, campo }) => ({ id, campo })) }),
+    corte, por: AUTOR, em: serverTimestamp(),
+  });
+  // 3) apaga partes antigas que sobraram (cronograma anterior maior)
+  const ids = new Set(["meta", ...partes.map((p) => p.id)]);
+  const velhas = (await getDocs(colCron())).docs.filter((d) => !ids.has(d.id));
+  for (let i = 0; i < velhas.length; i += 400) {
+    const b = writeBatch(db); velhas.slice(i, i + 400).forEach((d) => b.delete(d.ref)); await b.commit();
+  }
+  // 4) retrato da semana e índice
+  progresso("Gravando o retrato da semana…");
+  await setDoc(refRetrato(corte), { dados: JSON.stringify(retrato), corte, semana: retrato.semana, por: AUTOR, em: serverTimestamp() });
+  const k = retrato.kpis;
+  await setDoc(refIndice(), {
+    ultimo: corte,
+    semanas: { [corte]: { semana: retrato.semana, lbAcum: k.lbAcum, realAcum: k.realAcum, desvAcum: k.desvAcum, spi: k.spi, projeto: retrato.projeto.id, por: AUTOR } },
+    atualizado_em: serverTimestamp(),
+  }, { merge: true });
+  await addDoc(collection(db, ...RAIZ, "publicacoes"), { corte, semana: retrato.semana, arquivos: arquivos || [], por: AUTOR, em: serverTimestamp() });
+  progresso("Publicado.");
+}
+
+/** Remove o retrato de uma semana (não mexe no cronograma vigente). */
+export async function removerRetrato(corte) {
+  await deleteDoc(refRetrato(corte));
+  const ind = await lerIndice();
+  if (!ind?.semanas?.[corte]) return;
+  const semanas = { ...ind.semanas }; delete semanas[corte];
+  const ultimo = Object.keys(semanas).sort().pop() || null;
+  await setDoc(refIndice(), { ultimo, semanas, atualizado_em: serverTimestamp() });
+}

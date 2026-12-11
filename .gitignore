@@ -1,0 +1,48 @@
+# ------------------------------------------------------------
+# Painel Gerencial — o código pode ser público (GitHub Pages); os dados NUNCA entram aqui.
+# Nada de dados da obra no repositório: eles ficam no Firebase.
+# ------------------------------------------------------------
+
+# Dados e backups (cronograma, planos, apontamentos) — ficam no Firebase ou na pasta da obra
+# só a pasta dados/ da raiz (js/dados/ é código e vai para o site)
+/dados/
+backup*.json
+backup_*.json
+cronograma*.json
+plano*.json
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+*.pdf
+*.dwg
+*.dxf
+
+# Segredos e configuração local (a apiKey do Firebase Web é pública e fica em firebase/firebase-init.js)
+.env
+.env.*
+*.pem
+*.key
+service-account*.json
+.firebase/
+firebase-debug.log
+firestore-debug.log
+
+# Ferramentas e editores
+.claude/
+.vscode/
+.idea/
+*.code-workspace
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
+*.tmp
+*.log

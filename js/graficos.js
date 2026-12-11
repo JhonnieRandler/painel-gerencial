@@ -1,0 +1,153 @@
+/* Gráficos em SVG, sem bibliotecas: linhas (curva S) e colunas agrupadas (avanço semanal).
+   Regras (guia de visualização): um eixo só, marcas finas (linhas de 2 px, colunas com topo arredondado e
+   2 px de folga entre elas), grade discreta, legenda acima, rótulo direto no fim das linhas e dica ao
+   passar o mouse com todos os valores daquele ponto. Cores pelos papéis em css/app.css (--s-prev etc.).
+   Textos vindos dos dados entram sempre por textContent. */
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, pai) => {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) if (v != null) e.setAttribute(k, v);
+  if (pai) pai.appendChild(e);
+  return e;
+};
+const txt = (pai, x, y, s, attrs = {}) => { const t = el("text", { x, y, ...attrs }, pai); t.textContent = s; return t; };
+
+/** Dica flutuante (um elemento #dica na página). linhas: [{cor, nome, valor, tracejado}] */
+function mostrarDica(ev, titulo, linhas) {
+  const d = document.getElementById("dica");
+  d.replaceChildren();
+  const h = document.createElement("div"); h.className = "dica-t"; h.textContent = titulo; d.appendChild(h);
+  for (const l of linhas) {
+    const r = document.createElement("div"); r.className = "dica-l";
+    const k = document.createElement("i"); k.className = "chave" + (l.tracejado ? " tr" : ""); k.style.setProperty("--c", l.cor);
+    const v = document.createElement("b"); v.textContent = l.valor;
+    const n = document.createElement("span"); n.textContent = l.nome;
+    r.append(k, v, n); d.appendChild(r);
+  }
+  d.hidden = false;
+  const W = d.offsetWidth, H = d.offsetHeight;
+  let x = ev.clientX + 14, y = ev.clientY + 14;
+  if (x + W > innerWidth - 8) x = ev.clientX - W - 14;
+  if (y + H > innerHeight - 8) y = ev.clientY - H - 14;
+  d.style.left = x + "px"; d.style.top = y + "px";
+}
+const esconderDica = () => { document.getElementById("dica").hidden = true; };
+
+/** Legenda (HTML) acima do gráfico. */
+export function legenda(cont, series) {
+  cont.replaceChildren();
+  for (const s of series) {
+    const i = document.createElement("span"); i.className = "leg";
+    const k = document.createElement("i"); k.className = "chave" + (s.tracejado ? " tr" : "") + (s.barra ? " bar" : ""); k.style.setProperty("--c", s.cor);
+    const n = document.createElement("span"); n.textContent = s.nome;
+    i.append(k, n); cont.appendChild(i);
+  }
+}
+
+/** Escala "bonita" para o máximo. */
+function teto(max) {
+  if (!(max > 0)) return 1;
+  const p = 10 ** Math.floor(Math.log10(max)), m = max / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+}
+
+/**
+ * Linhas. opts: { n, rotX(i) -> texto da dica, ticks: [{i, rot}], series: [{nome, cor, vals, tracejado}],
+ *   yMax, fmtY, marcaI (linha vertical do corte), marcaRot }
+ */
+export function linhas(cont, opts) {
+  const W = Math.max(320, cont.clientWidth), H = cont.clientHeight || 320;
+  const m = { l: 46, r: 92, t: 12, b: 26 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const { n, series, fmtY } = opts;
+  const yMax = opts.yMax ?? teto(Math.max(...series.flatMap((s) => s.vals.filter((v) => v != null))));
+  const X = (i) => m.l + (n <= 1 ? 0 : (i / (n - 1)) * iw), Y = (v) => m.t + ih - (v / yMax) * ih;
+  const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, class: "svg-graf" });
+  // grade e eixo Y
+  const g = el("g", { class: "grade" }, svg);
+  for (let k = 0; k <= 4; k++) {
+    const v = (yMax * k) / 4, y = Y(v);
+    el("line", { x1: m.l, x2: m.l + iw, y1: y, y2: y, class: k === 0 ? "base" : "" }, g);
+    txt(g, m.l - 6, y + 4, fmtY(v), { "text-anchor": "end", class: "eixo" });
+  }
+  for (const t of opts.ticks || []) txt(g, X(t.i), H - 8, t.rot, { "text-anchor": "middle", class: "eixo" });
+  // corte
+  if (opts.marcaI != null) {
+    el("line", { x1: X(opts.marcaI), x2: X(opts.marcaI), y1: m.t, y2: m.t + ih, class: "corte" }, svg);
+    txt(svg, X(opts.marcaI) + 4, m.t + 10, opts.marcaRot || "corte", { class: "eixo corte-rot" });
+  }
+  // séries
+  const fins = [];
+  for (const s of series) {
+    let d = "", ultimo = null;
+    s.vals.forEach((v, i) => { if (v == null) return; d += (d && ultimo === i - 1 ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1); ultimo = i; });
+    if (!d) continue;
+    el("path", { d, fill: "none", stroke: s.cor, "stroke-width": 2, "stroke-dasharray": s.tracejado ? "6 4" : null, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    fins.push({ s, i: ultimo, y: Y(s.vals[ultimo]) });
+  }
+  // rótulos diretos no fim (afasta os que colidem)
+  fins.sort((a, b) => a.y - b.y);
+  for (let k = 1; k < fins.length; k++) if (fins[k].y - fins[k - 1].y < 14) fins[k].y = fins[k - 1].y + 14;
+  for (const f of fins) {
+    el("circle", { cx: X(f.i), cy: Y(f.s.vals[f.i]), r: 3.5, fill: f.s.cor, class: "ponto" }, svg);
+    txt(svg, X(f.i) + 7, f.y + 4, `${f.s.nome} ${fmtY(f.s.vals[f.i])}`, { class: "rot-fim" });
+  }
+  // interação: mira vertical + dica com todas as séries
+  const mira = el("line", { y1: m.t, y2: m.t + ih, class: "mira", visibility: "hidden" }, svg);
+  const pontos = series.map((s) => el("circle", { r: 4, fill: s.cor, class: "ponto", visibility: "hidden" }, svg));
+  const area = el("rect", { x: m.l, y: m.t, width: iw, height: ih, fill: "transparent" }, svg);
+  area.addEventListener("pointermove", (ev) => {
+    const r = svg.getBoundingClientRect();
+    const i = Math.max(0, Math.min(n - 1, Math.round(((ev.clientX - r.left - m.l) / iw) * (n - 1))));
+    mira.setAttribute("x1", X(i)); mira.setAttribute("x2", X(i)); mira.setAttribute("visibility", "visible");
+    series.forEach((s, k) => {
+      const v = s.vals[i];
+      if (v == null) pontos[k].setAttribute("visibility", "hidden");
+      else { pontos[k].setAttribute("cx", X(i)); pontos[k].setAttribute("cy", Y(v)); pontos[k].setAttribute("visibility", "visible"); }
+    });
+    mostrarDica(ev, opts.rotX(i), series.filter((s) => s.vals[i] != null).map((s) => ({ cor: s.cor, nome: s.nome, valor: fmtY(s.vals[i]), tracejado: s.tracejado })));
+  });
+  area.addEventListener("pointerleave", () => { mira.setAttribute("visibility", "hidden"); pontos.forEach((p) => p.setAttribute("visibility", "hidden")); esconderDica(); });
+  cont.replaceChildren(svg);
+}
+
+/**
+ * Colunas agrupadas. opts: { cats: [{rot, sub, dica}], series: [{nome, cor, vals}], fmtY, marcaCat (índice destacado) }
+ */
+export function colunas(cont, opts) {
+  const W = Math.max(320, cont.clientWidth), H = cont.clientHeight || 200;
+  const m = { l: 46, r: 12, t: 12, b: 34 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const { cats, series, fmtY } = opts;
+  const yMax = teto(Math.max(1e-9, ...series.flatMap((s) => s.vals.filter((v) => v != null))));
+  const Y = (v) => m.t + ih - (Math.max(0, v) / yMax) * ih;
+  const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, class: "svg-graf" });
+  const g = el("g", { class: "grade" }, svg);
+  for (let k = 0; k <= 4; k++) {
+    const v = (yMax * k) / 4, y = Y(v);
+    el("line", { x1: m.l, x2: m.l + iw, y1: y, y2: y, class: k === 0 ? "base" : "" }, g);
+    txt(g, m.l - 6, y + 4, fmtY(v), { "text-anchor": "end", class: "eixo" });
+  }
+  const passo = iw / cats.length, grupo = Math.min(passo * 0.72, 56), bw = Math.max(3, (grupo - 2 * (series.length - 1)) / series.length);
+  cats.forEach((c, ci) => {
+    const x0 = m.l + ci * passo + (passo - grupo) / 2;
+    if (ci === opts.marcaCat) el("rect", { x: m.l + ci * passo + 1, y: m.t, width: passo - 2, height: ih, class: "cat-marca" }, svg);
+    txt(svg, m.l + ci * passo + passo / 2, H - 19, c.rot, { "text-anchor": "middle", class: "eixo" + (ci === opts.marcaCat ? " forte" : "") });
+    if (c.sub) txt(svg, m.l + ci * passo + passo / 2, H - 6, c.sub, { "text-anchor": "middle", class: "eixo fraco" });
+    series.forEach((s, si) => {
+      const v = s.vals[ci];
+      if (v == null) return;
+      const x = x0 + si * (bw + 2), y = Y(v), h = m.t + ih - y, rr = Math.min(4, bw / 2, h);
+      const d = h <= 0.5 ? `M${x},${m.t + ih}h${bw}` :
+        `M${x},${m.t + ih}V${y + rr}Q${x},${y} ${x + rr},${y}H${x + bw - rr}Q${x + bw},${y} ${x + bw},${y + rr}V${m.t + ih}Z`;
+      const b = el("path", { d, fill: s.cor, class: "barra", stroke: h <= 0.5 ? s.cor : null }, svg);
+      const alvo = el("rect", { x: x - 1, y: m.t, width: bw + 2, height: ih, fill: "transparent" }, svg);
+      alvo.addEventListener("pointermove", (ev) => {
+        b.classList.add("sobre");
+        mostrarDica(ev, c.dica || c.rot, series.map((t) => ({ cor: t.cor, nome: t.nome, valor: t.vals[ci] == null ? "—" : fmtY(t.vals[ci]) })));
+      });
+      alvo.addEventListener("pointerleave", () => { b.classList.remove("sobre"); esconderDica(); });
+    });
+  });
+  cont.replaceChildren(svg);
+}

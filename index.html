@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel Gerencial</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f5c8c">
+<link rel="icon" type="image/svg+xml" href="img/logo.svg">
+<!-- versão dos arquivos: ao publicar uma alteração, troque o número em todos os lugares desta página
+     (força o navegador a baixar a versão nova em vez de usar a do cache) -->
+<script type="importmap">{"imports":{
+  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.11a",
+  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.11a",
+  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.11a",
+  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.11a",
+  "./js/p6.js":"./js/p6.js?v=2026.12.11a",
+  "./js/calculos.js":"./js/calculos.js?v=2026.12.11a",
+  "./js/graficos.js":"./js/graficos.js?v=2026.12.11a",
+  "./js/app.js":"./js/app.js?v=2026.12.11a",
+  "./js/conta.js":"./js/conta.js?v=2026.12.11a"}}</script>
+<!-- tema salvo aplicado já no carregamento (mesma chave dos outros controles) -->
+<script>try { const t = localStorage.getItem("dragagem.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<link rel="stylesheet" href="css/base.css?v=2026.12.11a">
+<link rel="stylesheet" href="css/app.css?v=2026.12.11a">
+</head>
+<!-- Painel restrito: só administradores (coleção acessos, a mesma dos outros controles). Sem login, a página
+     não lê nada do banco; quem barra de verdade são as regras do Firestore (coleção "gerencial"). -->
+<body>
+<div id="carregando" class="carregando"><p class="sk-texto" id="sk-texto" style="margin-top:30vh">Carregando…</p></div>
+<header>
+  <div class="marca">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect class="lf" width="64" height="64" rx="14"/><path class="ll" d="M10 52 H54 M10 52 V12" stroke-width="2.2" stroke-opacity=".6" fill="none"/><path class="li-s" d="M12 50 C24 49 28 44 33 34 S44 16 54 14" fill="none" stroke-width="4" stroke-linecap="round"/><path class="li-t" d="M12 50 C22 49.5 28 47 33 40" fill="none" stroke-width="4" stroke-linecap="round"/></svg>
+    <div>
+      <h1>Painel Gerencial — Consórcio Santa Dulce</h1>
+      <div class="src" id="fonte">—</div>
+    </div>
+  </div>
+  <div class="topo-acoes">
+    <label class="muted so-adm" id="selSemanaRot">Semana <select id="selSemana"></select></label>
+    <button class="btn" id="btnTema" title="Alternar tema claro / escuro (vale também nos outros controles)">Tema</button>
+    <span class="conta" id="conta"></span>
+  </div>
+</header>
+
+<main>
+  <section id="bloqueio" class="card bloqueio" hidden>
+    <h2>Acesso restrito</h2>
+    <p id="bloqueioTxt">Este painel é só para administradores. Entre com a sua conta Google.</p>
+  </section>
+
+  <div class="so-adm" id="app" hidden>
+    <nav class="abas" id="nav">
+      <button data-tab="painel" class="on">Painel</button>
+      <button data-tab="fechar">Fechar semana</button>
+    </nav>
+
+    <!-- PAINEL -->
+    <section id="tab-painel" class="tab on">
+      <div id="vazio" class="info" hidden>Nenhuma semana publicada ainda. Vá em <b>Fechar semana</b> e carregue os extratos do P6.</div>
+      <div id="painel">
+        <section class="grid kpis" id="kpis"></section>
+
+        <section class="card" style="margin-top:12px">
+          <div class="topo-card">
+            <h2 id="tCurva">Curva de avanço físico</h2>
+            <label class="muted">Recorte <select id="selGrupo"></select></label>
+          </div>
+          <div class="legenda" id="legCurva"></div>
+          <div class="graf" id="gCurva" role="img" aria-label="Curva S: previsto, realizado e tendência acumulados"></div>
+          <h3 class="sub-graf">Avanço semanal <span class="muted" id="tSemanal"></span></h3>
+          <div class="legenda" id="legSemanal"></div>
+          <div class="graf baixo" id="gSemanal" role="img" aria-label="Avanço semanal previsto e realizado"></div>
+        </section>
+
+        <section class="card" style="margin-top:12px">
+          <div class="topo-card">
+            <h2>Avanço por EAP</h2>
+            <span class="muted">Clique numa linha para abrir os níveis de baixo. Desvio relativo = realizado ÷ previsto − 1.</span>
+          </div>
+          <div class="scroll"><table class="tab-eap" id="tEap"></table></div>
+        </section>
+
+        <section class="grid two-eq" style="margin-top:12px">
+          <div class="card">
+            <div class="topo-card"><h2>Marcos</h2><label class="muted">Grupo <select id="selMarcos"></select></label></div>
+            <div class="scroll"><table id="tMarcos"></table></div>
+          </div>
+          <div class="card">
+            <div class="topo-card"><h2>Atividades que mais pesam no desvio</h2><span class="muted">acumulado até o corte, em pontos do contrato</span></div>
+            <div class="scroll"><table id="tImpacto"></table></div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- FECHAR SEMANA -->
+    <section id="tab-fechar" class="tab">
+      <section class="card">
+        <h2>1. Extratos do cronograma (P6)</h2>
+        <p class="muted">Selecione de uma vez os CSV exportados para o Power BI: <b>Activities</b>, <b>WBS</b>, <b>Project_EPS</b>,
+          <b>Resources</b> e os <b>fQuantidades</b> Previsto, Real e Tendência. O sistema reconhece cada arquivo pelo conteúdo.
+          O Previsto (linha de base) pode ficar de fora: o da semana anterior é reaproveitado.</p>
+        <label class="soltar" id="soltar">
+          <input type="file" id="fArqs" multiple accept=".csv,text/csv">
+          <span>Arraste os arquivos aqui ou <u>clique para escolher</u></span>
+        </label>
+        <div class="scroll" style="max-height:none"><table id="fLista"></table></div>
+        <div class="acoes-linha"><button class="btn" id="fProcessar" disabled>Processar</button><span id="fMsg" class="muted"></span></div>
+      </section>
+      <section class="card" id="fPrevia" hidden style="margin-top:12px">
+        <h2>2. Conferir e publicar</h2>
+        <div id="fResumo"></div>
+        <div class="acoes-linha"><button class="btn" id="fPublicar">Publicar semana</button><span id="fProg" class="muted"></span></div>
+      </section>
+      <section class="card" style="margin-top:12px">
+        <h2>Semanas publicadas</h2>
+        <p class="muted">Cada semana guarda um retrato próprio (KPIs, curvas, marcos). O cronograma completo é só o da última publicação.</p>
+        <div class="scroll"><table id="fSemanas"></table></div>
+      </section>
+    </section>
+  </div>
+</main>
+<div class="dica" id="dica" role="tooltip" hidden></div>
+<script type="module" src="js/iniciar.js?v=2026.12.11a"></script>
+</body>
+</html>
