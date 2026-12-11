@@ -18,13 +18,16 @@ export const ehApropriacao = (nomes) => nomes.filter((n) => /^\d{8}$/.test(n)).l
 const CLASSE = (sec) => (/^(GERENCIA|ENGENHARIA|ADMINISTRA|INTEGRA)/.test(sec) ? "MOI" : /^AFASTAD/.test(sec) ? null
   : /^(TERCEIRIZ|LANCHA|REBOCADOR)/.test(sec) ? "TER" : "MOD");
 
+/* Guarda: (1) os totais de cada dia do RESUMO DIÁRIO (presentes por categoria, afastados e HH: ~40 bytes/dia,
+   ~25 KB até o fim da obra) para o gráfico diário; (2) de cada mês, só o quadro do ÚLTIMO dia apropriado:
+   contratados por classe (MOI / MOD próprio / terceirizados, contando os afastados) e por função. É esse
+   quadro que se compara com o histograma da proposta. */
 export function lerApropriacao(wb, XLSX, nomeArquivo = "") {
-  const dias = [], meses = {}, nomesFuncao = {};
-  for (const nome of wb.SheetNames) {
-    if (!/^\d{8}$/.test(nome)) continue;
+  const dias = [], ultimo = {}, nomesFuncao = {}, classeDe = {};
+  const abas = wb.SheetNames.filter((n) => /^\d{8}$/.test(n)).sort();
+  for (const nome of abas) {
     const iso = `${nome.slice(0, 4)}-${nome.slice(4, 6)}-${nome.slice(6, 8)}`, mes = iso.slice(0, 7);
     const L = XLSX.utils.sheet_to_json(wb.Sheets[nome], { header: 1, raw: true, defval: null, blankrows: true });
-    // resumo da própria obra
     const iR = L.findIndex((l) => l.some((c) => /RESUMO DI/.test(norm(c))));
     if (iR < 0) continue;
     const val = (txt) => {
@@ -34,22 +37,36 @@ export function lerApropriacao(wb, XLSX, nomeArquivo = "") {
     };
     const ind = val("EFETIVO INDIRETO"), dir = val("EFETIVO DIRETO"), ter = val("TERCEIRIZADOS"), afa = val("AFASTADOS");
     dias.push([iso, ind.n, dir.n, ter.n, afa.n, ind.hh, dir.hh, ter.hh, afa.hh]);
-    // pessoas por função (só contagem): A = 1 (mobilizado), E = função; seção = linha com função e sem nome
-    const m = meses[mes] ??= { dias: 0, funcoes: {} };
-    m.dias++;
+    // pessoas do dia por função (A = 1: mobilizado; seção = linha com função e sem nome). Só contagens.
+    const pessoas = [];
     let sec = "";
     for (let i = 2; i < iR; i++) {
       const l = L[i], a = l[0], d = l[3], e = l[4];
       if ((d == null || d === "") && typeof e === "string" && e.trim()) { sec = norm(e); continue; }
       if (a !== 1 || !e) continue;
-      const cl = CLASSE(sec); if (!cl) continue;
       const k = normFuncao(e); nomesFuncao[k] ??= String(e).trim();
-      const f = m.funcoes[k] ??= [0, cl]; f[0]++;
+      const cl = CLASSE(sec);
+      if (cl) { classeDe[k] ??= {}; classeDe[k][cl] = (classeDe[k][cl] || 0) + 1; }
+      pessoas.push([k, cl ?? (/TERCEIRIZ/.test(sec) ? "TER" : "AFA")]);   // AFA = afastado do consórcio: classe pela função
     }
+    if (!ultimo[mes] || iso >= ultimo[mes].dia) ultimo[mes] = { dia: iso, pessoas, afastados: afa.n };
   }
   if (!dias.length) return null;
   dias.sort((a, b) => a[0].localeCompare(b[0]));
-  return { versao: 1, arquivo: nomeArquivo, ultimoDia: dias[dias.length - 1][0], dias, meses, nomesFuncao,
+  // classe mais vista da função nas seções da obra (MOI ou MOD); sem registro = MOD
+  const daFuncao = (k) => { const c = classeDe[k] || {}; return (c.MOI || 0) > (c.MOD || 0) ? "MOI" : "MOD"; };
+  const meses = {};
+  for (const [mes, u] of Object.entries(ultimo)) {
+    const cont = { MOI: 0, MOD: 0, TER: 0 }, funcoes = {};
+    for (const [k, c0] of u.pessoas) {
+      const cl = c0 === "AFA" ? daFuncao(k) : c0;
+      cont[cl]++; const f = funcoes[k] ??= [0, cl]; f[0]++;
+    }
+    meses[mes] = { dia: u.dia, cont, afastados: u.afastados, funcoes };
+  }
+  const usados = new Set(Object.values(meses).flatMap((m) => Object.keys(m.funcoes)));
+  for (const k of Object.keys(nomesFuncao)) if (!usados.has(k)) delete nomesFuncao[k];
+  return { versao: 2, arquivo: nomeArquivo, ultimoDia: dias[dias.length - 1][0], dias, meses, nomesFuncao,
     camposDia: ["data", "moi", "mod", "ter", "afastados", "hhMoi", "hhMod", "hhTer", "hhAfastados"] };
 }
 

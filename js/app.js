@@ -65,15 +65,19 @@ async function lerDoc(col, id) {
   if (!ST.docs.has(k)) ST.docs.set(k, await ST.G.lerDocumento(col, id));
   return ST.docs.get(k);
 }
-// BM da semana = a última competência fechada até o mês do corte
+// A medição mais recente traz no quadro todos os BMs anteriores: o seletor lista os BMs dela.
+// BM da semana = o último com competência até o mês do corte.
 async function abrirFinanceiro(comp) {
-  const lista = Object.keys(ST.indice?.medicoes || {}).sort().reverse();
-  $("#selBm").innerHTML = lista.map((c) => `<option value="${c}">BM ${ST.indice.medicoes[c].numero} · ${fMesC(c)}</option>`).join("");
-  $("#selBmRot").hidden = !lista.length;
-  if (!lista.length) return desenharFinanceiro({ retrato: ST.retrato, bm: null });
-  const alvo = comp ?? ST.compBm ?? (lista.find((c) => !ST.retrato || c <= ST.retrato.corte.slice(0, 7)) || lista.at(-1));
+  const ultComp = Object.keys(ST.indice?.medicoes || {}).sort().at(-1);
+  const bm = ultComp ? await lerDoc("medicoes", ultComp) : null;
+  const I = bm ? Object.fromEntries(bm.campos.map((c, i) => [c, i])) : {};
+  const bms = bm ? bm.quadro.filter((l) => l[I.n] > 0).map((l) => ({ n: l[I.n], comp: l[I.comp] })).reverse() : [];
+  $("#selBm").innerHTML = bms.map((b) => `<option value="${b.comp}">BM ${b.n} · ${fMesC(b.comp)}</option>`).join("");
+  $("#selBmRot").hidden = !bms.length;
+  if (!bm) return desenharFinanceiro({ retrato: ST.retrato, bm: null });
+  const alvo = comp ?? (bms.some((b) => b.comp === ST.compBm) ? ST.compBm : (bms.find((b) => !ST.retrato || b.comp <= ST.retrato.corte.slice(0, 7)) || bms[0]).comp);
   ST.compBm = alvo; $("#selBm").value = alvo;
-  desenharFinanceiro({ retrato: ST.retrato, bm: await lerDoc("medicoes", alvo) });
+  desenharFinanceiro({ retrato: ST.retrato, bm, comp: alvo });
 }
 async function abrirEfetivo(mes) {
   const [ap, hist] = await Promise.all([ST.indice?.efetivo?.apropriacao ? lerDoc("efetivo", "apropriacao") : null, ST.indice?.efetivo?.histograma ? lerDoc("efetivo", "histograma") : null]);

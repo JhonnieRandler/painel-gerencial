@@ -35,19 +35,16 @@ Dá para enviar só a programação, o BM ou a apropriação (sem os CSV): o cro
 
 - **Financeiro:** a LB e o físico realizado em R$ saem do P6 (recurso de peso, por mês). O medido sai do quadro de
   faturamento do BM, e a projeção sai do CAPEX replanejado (meses depois do último BM). "A medir" = físico − medido.
-  A aba mostra o último BM com competência até o mês do corte.
-- **Efetivo:** presentes por dia vêm do "RESUMO DIÁRIO" de cada aba da apropriação. A classe MOI/MOD/terceirizado
-  vem da seção (Gerência, Engenharia, Administração, Integração = MOI; Terceirizados, Lancha, Rebocadores =
-  terceirizados; Afastados fora). O histograma MOD soma MOD próprio + terceirizados. Nomes de pessoas nunca são
-  guardados. A comparação por função casa os nomes sem acento e sem "noturno".
-
-### Programação semanal e PPC
-
-- Abas lidas: as visíveis com o cabeçalho "ID 6WLA … Atividade". Período de 7 dias = semana (W0); de 14 = W1–W2.
-  Abas ocultas são ignoradas. Linhas sem datas são o pacote das linhas de baixo (não contam no PPC).
-- PPC = concluídas (S) ÷ atividades com algum dia dentro da semana. Sem nenhum S/N preenchido fica "não apurado".
-  A planilha conta também as linhas de pacote em "Atividades na lista" (23 na S22); o painel conta 19.
-- O ID P6 liga cada linha ao cronograma: o painel marca as do caminho crítico.
+  Basta a medição mais recente: o quadro dela traz todos os BMs anteriores, e o seletor mostra qualquer um. Os
+  acumulados (pago, saldo contratual, saldo de adiantamento) são somados das linhas até o BM escolhido; no último
+  BM eles batem com o quadro RESUMO da planilha.
+- **Efetivo:** o histograma compara a proposta com os **contratados no último dia apropriado de cada mês**,
+  contando os afastados (o mês corrente vai até o último dia enviado). A classe sai da seção: Gerência,
+  Engenharia, Administração e Integração = MOI; Terceirizados, Lancha e Rebocadores = terceirizados; o resto = MOD.
+  Afastados do consórcio herdam a classe da função; afastados terceirizados contam como terceirizados.
+  MOD = próprio + terceirizados. Dos outros dias só ficam os totais do resumo diário (~40 bytes/dia), para o
+  gráfico diário. Nomes de pessoas nunca são guardados. A comparação por função casa os nomes sem acento e sem
+  "noturno".
 
 ## Dados no Firestore
 
@@ -59,7 +56,7 @@ gerencial/painel                 índice: última semana e resumo de cada semana
                                  recursos (previsto, real, tendência)                                            ~1 MB
   programacoes/{aaaa-mm-dd}      programação semanal (início do período): W0, W1–W2, S/N, causas    ~30 KB
   medicoes/{aaaa-mm}             BM da competência: quadro de faturamento, resumo e CAPEX por pacote    ~9 KB
-  efetivo/apropriacao            contagens diárias e por função/mês (sem nomes)                         ~32 KB
+  efetivo/apropriacao            totais diários + quadro do último dia de cada mês (sem nomes)          ~26 KB
   efetivo/histograma             histograma previsto da proposta (MO por função e mês)                  ~8 KB
   publicacoes/{auto}             histórico de publicações (quem, quando, quais arquivos)
 ```

@@ -10,25 +10,25 @@
 <!-- versão dos arquivos: ao publicar uma alteração, troque o número em todos os lugares desta página
      (força o navegador a baixar a versão nova em vez de usar a do cache) -->
 <script type="importmap">{"imports":{
-  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.11i",
-  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.11i",
-  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.11i",
-  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.11i",
-  "./js/p6.js":"./js/p6.js?v=2026.12.11i",
-  "./js/util.js":"./js/util.js?v=2026.12.11i",
-  "./js/programacao.js":"./js/programacao.js?v=2026.12.11i",
-  "./js/visoes.js":"./js/visoes.js?v=2026.12.11i",
-  "./js/visoes2.js":"./js/visoes2.js?v=2026.12.11i",
-  "./js/medicao.js":"./js/medicao.js?v=2026.12.11i",
-  "./js/efetivo.js":"./js/efetivo.js?v=2026.12.11i",
-  "./js/calculos.js":"./js/calculos.js?v=2026.12.11i",
-  "./js/graficos.js":"./js/graficos.js?v=2026.12.11i",
-  "./js/app.js":"./js/app.js?v=2026.12.11i",
-  "./js/conta.js":"./js/conta.js?v=2026.12.11i"}}</script>
+  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.11k",
+  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.11k",
+  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.11k",
+  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.11k",
+  "./js/p6.js":"./js/p6.js?v=2026.12.11k",
+  "./js/util.js":"./js/util.js?v=2026.12.11k",
+  "./js/programacao.js":"./js/programacao.js?v=2026.12.11k",
+  "./js/visoes.js":"./js/visoes.js?v=2026.12.11k",
+  "./js/visoes2.js":"./js/visoes2.js?v=2026.12.11k",
+  "./js/medicao.js":"./js/medicao.js?v=2026.12.11k",
+  "./js/efetivo.js":"./js/efetivo.js?v=2026.12.11k",
+  "./js/calculos.js":"./js/calculos.js?v=2026.12.11k",
+  "./js/graficos.js":"./js/graficos.js?v=2026.12.11k",
+  "./js/app.js":"./js/app.js?v=2026.12.11k",
+  "./js/conta.js":"./js/conta.js?v=2026.12.11k"}}</script>
 <!-- tema salvo aplicado já no carregamento (mesma chave dos outros controles) -->
 <script>try { const t = localStorage.getItem("dragagem.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="css/base.css?v=2026.12.11i">
-<link rel="stylesheet" href="css/app.css?v=2026.12.11i">
+<link rel="stylesheet" href="css/base.css?v=2026.12.11k">
+<link rel="stylesheet" href="css/app.css?v=2026.12.11k">
 </head>
 <!-- Painel restrito: só administradores (coleção acessos, a mesma dos outros controles). Sem login, a página
      não lê nada do banco; quem barra de verdade são as regras do Firestore (coleção "gerencial"). -->
@@ -191,9 +191,9 @@
         <div class="topo-card"><span class="muted" id="efFonte"></span><label class="muted" id="selEfRot">Mês <select id="selEfMes"></select></label></div>
         <section class="grid kpis" id="efKpis"></section>
         <section class="grid two-eq" style="margin-top:12px">
-          <div class="card"><div class="topo-card"><h2>Histograma MOI</h2><span class="muted">pessoas por mês · indireto</span></div>
+          <div class="card"><div class="topo-card"><h2>Histograma MOI</h2><span class="muted">contratados no fim de cada mês · indireto</span></div>
             <div class="legenda" id="efMoiLeg"></div><div class="graf baixo" id="efMoi" role="img" aria-label="Histograma de mão de obra indireta"></div></div>
-          <div class="card"><div class="topo-card"><h2>Histograma MOD</h2><span class="muted">pessoas por mês · direto + terceirizados</span></div>
+          <div class="card"><div class="topo-card"><h2>Histograma MOD</h2><span class="muted">contratados no fim de cada mês · direto + terceirizados</span></div>
             <div class="legenda" id="efModLeg"></div><div class="graf baixo" id="efMod" role="img" aria-label="Histograma de mão de obra direta"></div></div>
         </section>
         <section class="card" style="margin-top:12px">
@@ -202,7 +202,7 @@
           <div class="graf baixo" id="efDia" role="img" aria-label="Efetivo diário por categoria"></div>
         </section>
         <section class="card" style="margin-top:12px">
-          <div class="topo-card"><h2>Por função no mês</h2><span class="muted">previsto da proposta × média diária apropriada</span></div>
+          <div class="topo-card"><h2>Por função no mês</h2><span class="muted">previsto da proposta × contratados no último dia apropriado do mês</span></div>
           <div class="scroll alto"><table id="efFuncoes"></table></div>
         </section>
       </div>
@@ -247,6 +247,6 @@
   </div>
 </main>
 <div class="dica" id="dica" role="tooltip" hidden></div>
-<script type="module" src="js/iniciar.js?v=2026.12.11i"></script>
+<script type="module" src="js/iniciar.js?v=2026.12.11k"></script>
 </body>
 </html>
