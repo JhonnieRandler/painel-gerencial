@@ -15,7 +15,8 @@
    O cronograma guarda as quantidades por SEMANA (domingo a sábado, como a programação semanal),
    só onde há valor: ~2 MB em vez dos ~55 MB diários. */
 
-export const RECURSO_PESO = "OTWS_AVFIS_POND";   // recurso "Ponderador OTWS": peso do avanço físico (soma = valor do contrato)
+export const RECURSO_PESO = "OTWS_AVFIS_POND";
+const SEMANA = "bi-virada-2026-11-29";   // recurso "Ponderador OTWS": peso do avanço físico (soma = valor do contrato)
 const DIA = 864e5;
 
 /* ---------- utilidades ---------- */
@@ -43,6 +44,13 @@ export const diaParaISO = (d) => (d == null ? null : new Date(d * DIA).toISOStri
 export const isoParaDia = (s) => (s ? Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / DIA : null);
 /** Domingo da semana do dia (dia 0 = 01/01/1970, quinta-feira). */
 export const domingo = (d) => d - ((d + 4) % 7);
+/* Semana da obra como a coluna "Semana Obra" do Power BI: domingo a sábado até 21/11/2026; 22/11 a 29/11 é
+   uma semana de 8 dias; de 30/11/2026 em diante, segunda a domingo (o domingo da data de corte fecha a semana).
+   Devolve o domingo que rotula a semana do dia d (índice = (rótulo - s0) / 7). */
+export const VIRADA_SEMANA = Date.UTC(2026, 10, 29) / DIA;
+export const semanaDe = (d) => domingo(d >= VIRADA_SEMANA ? d - 1 : d);
+/** Primeiro e último dia da semana rotulada pelo domingo r. */
+export const limitesSemana = (r) => [r >= VIRADA_SEMANA ? r + 1 : r, r >= VIRADA_SEMANA - 7 ? r + 7 : r + 6];
 
 /** Linhas de um CSV separado por ";" (respeita aspas). */
 function linhas(texto) {
@@ -169,7 +177,8 @@ function lerQuantidades(texto, corte = null) {
   const iA = cab.indexOf("Activity ID"), iR = cab.indexOf("Resource ID");
   if (iA < 0 || iR < 0) throw new Error("fQuantidades: colunas Activity ID / Resource ID não encontradas");
   const colDia = cab.map((c) => diaCab(c));
-  const colDom = colDia.map((d) => (d == null ? null : domingo(d)));
+  // semanas como no Power BI (ver semanaDe): o domingo da data de corte fecha a semana — o P6 lança realizado nele
+  const colDom = colDia.map((d) => (d == null ? null : semanaDe(d)));
   const colMes = colDia.map((d) => (d == null ? null : new Date(d * DIA).toISOString().slice(0, 7)));
   const mes = {}, mesApos = {};
   const out = [];
@@ -190,7 +199,7 @@ function lerQuantidades(texto, corte = null) {
       if (s < dMin) dMin = s; if (s > dMax) dMax = s;
       if (rec === RECURSO_PESO) {
         const m = colMes[i]; mes[m] = (mes[m] || 0) + v;
-        if (corte != null && colDia[i] >= corte) mesApos[m] = (mesApos[m] || 0) + v;
+        if (corte != null && colDia[i] > corte) mesApos[m] = (mesApos[m] || 0) + v;
       }
     }
     if (sem) out.push({ a, r: rec, sem });
@@ -206,6 +215,7 @@ function lerQuantidades(texto, corte = null) {
 export function montarCronograma(arqs, { prevAnterior = null } = {}) {
   for (const k of ["activities", "wbs", "real", "tend"]) if (!arqs[k]) throw new Error(`Falta o arquivo: ${NOMES_TIPO[k]}`);
   if (!arqs.prev && !prevAnterior) throw new Error(`Falta o arquivo: ${NOMES_TIPO.prev}`);
+  if (!arqs.prev && prevAnterior.semana !== SEMANA) throw new Error(`O previsto salvo usa outro calendário de semanas: inclua o ${NOMES_TIPO.prev}.`);
   const A = lerAtividades(arqs.activities);
   const eap = lerWbs(arqs.wbs, A.projetoId);
   const eps = arqs.eps ? lerEps(arqs.eps, A.projetoId) : null;
@@ -278,7 +288,8 @@ export function montarCronograma(arqs, { prevAnterior = null } = {}) {
     versao: 1,
     mensal,                                   // {prev, real, tend}: {"aaaa-mm": R$} do recurso de peso
     projeto: { id: A.projetoId, nome: eps?.nome || A.projetoNome, baseline: eps?.baseline || "", dataDate, origemCorte },
-    s0,                                       // domingo da semana 1
+    s0,                                       // domingo da semana 1 (limites de cada semana: limitesSemana)
+    semana: SEMANA,
     eap,                                      // {"6,1,1": "Área 02", ...}
     campos: CAMPOS_ATIV,
     ativ: A.ativ,

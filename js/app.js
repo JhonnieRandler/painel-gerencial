@@ -5,7 +5,7 @@
    Programação e 4 meses: js/visoes.js.
    Fechar semana: lê os CSV do P6 e a planilha da programação semanal no navegador (js/p6.js,
    js/programacao.js), calcula o retrato (js/calculos.js), mostra para conferir e publica. */
-import { identificar, montarCronograma, NOMES_TIPO, isoParaDia } from "./p6.js";
+import { identificar, montarCronograma, NOMES_TIPO, isoParaDia, limitesSemana } from "./p6.js";
 import { calcularRetrato, acumAte } from "./calculos.js";
 import { linhas, colunas, legenda } from "./graficos.js";
 import { lerProgramacao } from "./programacao.js";
@@ -181,9 +181,9 @@ function listarProgramacoes() {
 }
 
 /* ======================================================================= painel */
-// semanas: índice i começa no domingo s0 + 7i e termina no sábado seguinte
-const semIni = (r, i) => isoParaDia(r.s0) + 7 * i;
-const semFim = (r, i) => semIni(r, i) + 6;
+// semana i = rotulada pelo domingo s0 + 7i; os limites seguem o calendário do Power BI (p6.js: semanaDe)
+const semIni = (r, i) => limitesSemana(isoParaDia(r.s0) + 7 * i)[0];
+const semFim = (r, i) => limitesSemana(isoParaDia(r.s0) + 7 * i)[1];
 const soma = (a) => a.reduce((s, v) => s + (v || 0), 0);
 
 /** Métricas de um grupo da EAP no retrato (percentuais do próprio grupo). */

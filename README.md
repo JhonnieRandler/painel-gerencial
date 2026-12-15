@@ -63,8 +63,10 @@ gerencial/painel                 índice: última semana e resumo de cada semana
 ## Cálculos
 
 - Avanço físico ponderado pelo recurso `OTWS_AVFIS_POND` (Ponderador OTWS; soma = valor do contrato), como no Power BI.
-- Semanas de domingo a sábado (como a programação semanal); semana 1 = a do início do cronograma (12/07/2026).
-  A data de corte do P6 é um domingo; a semana de referência é a última fechada (corte 06/12/2026 = S21).
+- Semanas iguais à coluna "Semana Obra" do Power BI (js/p6.js, `semanaDe`): domingo a sábado até 21/11/2026,
+  22/11 a 29/11 como uma semana de 8 dias, e de 30/11/2026 em diante segunda a domingo. Semana 1 = 12/07/2026.
+  A data de corte do P6 é um domingo e conta inteira, como a medida "Até Data Corte" do BI (o P6 lança realizado
+  nela): corte 13/12/2026 = S22 (07/12 a 13/12).
 - Tendência acumulada = realizado até o corte + tendência do P6 depois dele.
 - Desvio relativo = realizado ÷ previsto − 1; Peso × desvio = peso do grupo × desvio relativo acumulado
   (as mesmas colunas do relatório OPR).

@@ -3,8 +3,8 @@
    Firebase, um por data de corte. O cronograma completo é substituído a cada semana; o retrato não.
 
    Convenções
-   - Semana = domingo a sábado. Semana 1 = a semana do início do cronograma. A data de corte (Data Date do
-     P6) é um domingo: a semana de referência do relatório é a ÚLTIMA FECHADA (a que termina na véspera).
+   - Semanas como a coluna "Semana Obra" do Power BI (p6.js: semanaDe): domingo a sábado até 21/11/2026, depois
+     segunda a domingo. A data de corte (um domingo) conta inteira: a semana de referência é a que termina nela.
    - Avanço físico ponderado pelo recurso RECURSO_PESO (Ponderador OTWS), como no Power BI.
    - Tendência acumulada = realizado até o corte + tendência (saldo replanejado) depois dele.
    Módulo puro (navegador e Node). */
