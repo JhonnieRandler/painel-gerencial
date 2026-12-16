@@ -261,16 +261,16 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .rl-sem{text-align:right}
 .rl-sem b{font-size:13pt}
 .rl-grade{flex:1;display:grid;gap:4mm;min-height:0}
-.g1{grid-template-columns:88mm 1fr 98mm;grid-template-rows:112mm 1fr;grid-template-areas:"quadro curva marcos" "eap eap pontos"}
-.g2{grid-template-columns:1fr 1fr 1fr;grid-template-rows:105mm 1fr;grid-template-areas:"fin fin hist" "prog jan imp"}
-.a-quadro{grid-area:quadro}.a-curva{grid-area:curva}.a-marcos{grid-area:marcos}.a-eap{grid-area:eap}.a-pontos{grid-area:pontos}
+.g1{grid-template-columns:88mm 1fr 98mm;grid-template-rows:1fr auto;grid-template-areas:"quadro curva marcos" "eap eap eap"}
+.g2{grid-template-columns:1fr 1fr 1fr;grid-template-rows:72mm 94mm 1fr;grid-template-areas:"fin hist hist" "jan jan jan" "prog prog imp"}
+.a-quadro{grid-area:quadro}.a-curva{grid-area:curva}.a-marcos{grid-area:marcos}.a-eap{grid-area:eap}
 .b-fin{grid-area:fin}.b-hist{grid-area:hist}.b-prog{grid-area:prog}.b-jan{grid-area:jan}.b-imp{grid-area:imp}
 .rl-bloco{border:1px solid var(--line);border-radius:2.5mm;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .rl-bloco h3{margin:0;padding:1.6mm 3mm;background:var(--th);border-bottom:2px solid var(--s-tend);font-size:9.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.3px;color:#14284d}
 .rl-bloco h3 span{font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted);font-size:8pt}
 .rl-corpo{padding:2.5mm 3mm;flex:1;min-height:0;display:flex;flex-direction:column;gap:2mm;overflow:hidden}
 .rl-graf{flex:1;min-height:0;position:relative}
-.rl-hist{display:grid;grid-template-rows:1fr 1fr;gap:2mm;flex:1;min-height:0}
+.rl-hist{display:grid;grid-template-columns:1fr 1fr;gap:4mm;flex:1;min-height:0}
 .rl-hist>div{display:flex;flex-direction:column;min-height:0}
 .rl-hist h4{margin:0;font-size:8.5pt}
 .folha .legenda{font-size:8pt;margin:0}
@@ -290,7 +290,6 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .rl-crit{color:var(--st-critico);font-size:7pt}
 .rl-nota{color:var(--muted);font-size:7.5pt;margin:0}
 .rl-vazio{color:var(--muted);font-style:italic;margin:0}
-.rl-pontos{margin:0;padding-left:5mm;display:flex;flex-direction:column;gap:1.5mm;font-size:9pt}
 .rl-ppc{display:flex;gap:4mm;align-items:baseline;flex-wrap:wrap}
 .rl-ppc b{font-size:12pt;color:#14284d}
 .rl-ppc span{color:var(--muted);font-size:8pt}
@@ -299,6 +298,7 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .rl-kpis .kpi .v{font-size:11pt}
 .rl-kpis .kpi .l{font-size:7pt}
 .rl-kpis.dois{grid-template-columns:1fr}
+.rl-kpis.tres{grid-template-columns:repeat(3,1fr);margin-bottom:1mm}
 .rl-kpis .kpi.duplo .v{font-size:13pt}
 .rl-kpis .kpi.duplo .par{gap:2mm}
 .folha .svg-graf{font-size:8pt}
@@ -320,3 +320,24 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .tab-prog select.concl.n{color:var(--bad);border-color:var(--bad)}
 .tab-prog input.causa{display:block;margin-top:4px;width:150px;padding:3px 6px;font-size:12px}
 .ppc-barra{margin:0 0 8px}
+/* A3: visão 4 meses em Gantt */
+.rl-gantt{display:flex;flex-direction:column;font-size:7pt}
+.rl-gantt .gl{display:grid;grid-template-columns:92mm 1fr;align-items:stretch;height:3.8mm}
+.rl-gantt .gn{text-align:right;padding-right:2.5mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:3.8mm}
+.rl-gantt .gt{position:relative}
+.rl-gantt .gt b{position:absolute;top:0.9mm;bottom:0.9mm;background:var(--s-prev);border-radius:0.6mm}
+.rl-gantt .gn.crit{font-weight:700}
+.rl-gantt .gmarcos{height:17mm}
+.rl-gantt .gm{position:absolute;top:calc(var(--nv) * 3.9mm + 1.5mm);bottom:0;border-left:0.25mm dashed #444}
+.rl-gantt .gm i{position:absolute;left:-1.45mm;top:-1.4mm;width:2.4mm;height:2.4mm;background:#111;transform:rotate(45deg)}
+.rl-gantt .gm span{position:absolute;left:2mm;top:-2mm;white-space:nowrap;font-weight:600}
+.rl-gantt .gm span.esq{left:auto;right:2mm}
+.rl-gantt .gesc{height:5mm;border-bottom:0.5mm solid #8a94a6}
+.rl-gantt .gesc em{position:absolute;top:0.6mm;transform:translateX(-50%);font-style:normal;font-weight:600;white-space:nowrap}
+.rl-gantt .gcorpo{position:relative}
+.rl-gantt .gfundo{position:absolute;inset:0;height:auto;z-index:-1}
+.rl-gantt .gcorpo{z-index:0;isolation:isolate}
+.rl-gantt u{position:absolute;top:0;bottom:0;border-left:0.25mm solid #e3e7ee}
+.rl-gantt u.m{border-left:0.25mm dashed #666}
+.rl-gantt u.corte{border-left:0.4mm solid #c0392b}
+.rl-gantt .rl-nota{margin-top:1.5mm}

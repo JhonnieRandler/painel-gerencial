@@ -6,7 +6,7 @@
    com a classe MOI/MOD definida pelo usuário (js/efetivo.js: modeloEfetivo). */
 import { linhas, colunas, legenda } from "./graficos.js";
 import { modeloEfetivo } from "./efetivo.js";
-import { $, esc, nf, fP, fBR, fMesC, fMi, cardDuplo } from "./util.js";
+import { $, esc, nf, fP, fBR, fMesC, fMi, cardDuplo, aparar } from "./util.js";
 
 const card = (l, v, sub, cls = "") => `<div class="card kpi ${cls}"><span class="l">${l}</span><span class="v">${v}</span><span class="l">${sub}</span></div>`;
 const cores = (el = document.documentElement) => { const cs = getComputedStyle(el), v = (k) => cs.getPropertyValue(k).trim();
@@ -42,7 +42,12 @@ export function desenharFinanceiro({ retrato, bm, comp: compSel, alvo }) {
     : iProx >= 0 ? { mes: bm.capex.meses[iProx], v: tp?.prev[iProx], rot: "projeção do CAPEX replanejado" } : null;
   const pago = somaQ("liquido"), saldoAdiant = somaQ("adiant") + ateComp.reduce((s, l) => s - Math.abs(l[I.descAdiant] || 0), 0);
 
-  if (E.kpis) E.kpis.innerHTML = [
+  if (E.kpis && E.resumo) E.kpis.innerHTML = [
+    card(`Previsto acumulado até ${fMesC(comp)}`, temP6 ? fMi(lbAte) : "—", temP6 ? `${fP(lbAte / C)} do contrato` : "publique o P6 da semana"),
+    card(`Medido acumulado até ${fMesC(comp)}`, fMi(med), `${fP(med / C)} do contrato`, temP6 && med < lbAte ? "neg" : ""),
+    card(`Medido no mês · ${fMesC(comp)}`, fMi(ult?.[I.servicos]), `BM ${ult?.[I.n] ?? bm.numero}`),
+  ].join("");
+  else if (E.kpis) E.kpis.innerHTML = [
     card(`BM ${ult?.[I.n] ?? bm.numero} · ${fMesC(comp)}`, fMi(ult?.[I.servicos]), `medição de serviços no mês · ${fP((ult?.[I.servicos] || 0) / C)} do contrato`),
     cardDuplo(`Acumulado até ${fMesC(comp)}`, ["Previsto (LB)", temP6 ? fMi(lbAte) : "—"], ["Medido", fMi(med)],
       temP6 ? `<b class="${med < lbAte ? "neg" : "pos"}">desvio ${med - lbAte >= 0 ? "+" : "−"}${fMi(Math.abs(med - lbAte))}</b> · ${fP(med / C)} do contrato` : "publique o P6 da semana", temP6 && med < lbAte ? "neg" : "pos"),
@@ -69,12 +74,15 @@ export function desenharFinanceiro({ retrato, bm, comp: compSel, alvo }) {
   const iComp = meses.indexOf(compUlt), iSel = meses.indexOf(comp);
   const proj = meses.map((m, i) => (i < iComp ? null : i === iComp ? medA[i] : null));
   for (let i = iComp + 1; i < n; i++) { const k = bm.capex.meses.indexOf(meses[i]); proj[i] = proj[i - 1] + (k >= 0 && bm.capex.tipos[k] === "replan" ? tp.prev[k] || 0 : 0); }
-  const series = [
-    lb && { nome: "Previsto (LB)", cor: c.prev, vals: lb },
-    fis && { nome: "Físico realizado", cor: c.real, vals: fis },
-    { nome: "Medido (BM)", cor: c.med, vals: medA },
-    { nome: "Projeção", cor: c.tend, vals: proj, tracejado: true },
-  ].filter(Boolean);
+  const series = (E.resumo ? [
+    lb && { nome: "Previsto (LB)", cor: c.prev, vals: aparar(lb, lb.at(-1)) },
+    { nome: "Medido (BM)", cor: c.real, vals: aparar(medA, C) },
+  ] : [
+    lb && { nome: "Previsto (LB)", cor: c.prev, vals: aparar(lb, lb.at(-1)) },
+    fis && { nome: "Físico realizado", cor: c.real, vals: aparar(fis, lb?.at(-1)) },
+    { nome: "Medido (BM)", cor: c.med, vals: aparar(medA, C) },
+    { nome: "Projeção", cor: c.tend, vals: aparar(proj, C), tracejado: true },
+  ]).filter(Boolean);
   if (E.legCurva) legenda(E.legCurva, series);
   const W = E.curva.clientWidth || 900, passo = Math.max(1, Math.ceil(n / Math.max(4, Math.floor(W / 70))));
   const mi = (v) => "R$ " + nf(v >= 1e8 || v === 0 ? 0 : 1).format(v / 1e6) + " mi";

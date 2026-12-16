@@ -10,28 +10,28 @@
 <!-- versão dos arquivos: ao publicar uma alteração, troque o número em todos os lugares desta página
      (força o navegador a baixar a versão nova em vez de usar a do cache) -->
 <script type="importmap">{"imports":{
-  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.16b",
-  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.16b",
-  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.16b",
-  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.16b",
-  "./js/p6.js":"./js/p6.js?v=2026.12.16b",
-  "./js/util.js":"./js/util.js?v=2026.12.16b",
-  "./js/programacao.js":"./js/programacao.js?v=2026.12.16b",
-  "./js/visoes.js":"./js/visoes.js?v=2026.12.16b",
-  "./js/visoes2.js":"./js/visoes2.js?v=2026.12.16b",
-  "./js/medicao.js":"./js/medicao.js?v=2026.12.16b",
-  "./js/efetivo.js":"./js/efetivo.js?v=2026.12.16b",
-  "./js/calculos.js":"./js/calculos.js?v=2026.12.16b",
-  "./js/graficos.js":"./js/graficos.js?v=2026.12.16b",
-  "./js/app.js":"./js/app.js?v=2026.12.16b",
-  "./js/conta.js":"./js/conta.js?v=2026.12.16b",
-  "./js/curvas.js":"./js/curvas.js?v=2026.12.16b",
-  "./js/recorte.js":"./js/recorte.js?v=2026.12.16b",
-  "./js/relatorio.js":"./js/relatorio.js?v=2026.12.16b"}}</script>
+  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.16f",
+  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.16f",
+  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.16f",
+  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.16f",
+  "./js/p6.js":"./js/p6.js?v=2026.12.16f",
+  "./js/util.js":"./js/util.js?v=2026.12.16f",
+  "./js/programacao.js":"./js/programacao.js?v=2026.12.16f",
+  "./js/visoes.js":"./js/visoes.js?v=2026.12.16f",
+  "./js/visoes2.js":"./js/visoes2.js?v=2026.12.16f",
+  "./js/medicao.js":"./js/medicao.js?v=2026.12.16f",
+  "./js/efetivo.js":"./js/efetivo.js?v=2026.12.16f",
+  "./js/calculos.js":"./js/calculos.js?v=2026.12.16f",
+  "./js/graficos.js":"./js/graficos.js?v=2026.12.16f",
+  "./js/app.js":"./js/app.js?v=2026.12.16f",
+  "./js/conta.js":"./js/conta.js?v=2026.12.16f",
+  "./js/curvas.js":"./js/curvas.js?v=2026.12.16f",
+  "./js/recorte.js":"./js/recorte.js?v=2026.12.16f",
+  "./js/relatorio.js":"./js/relatorio.js?v=2026.12.16f"}}</script>
 <!-- tema salvo aplicado já no carregamento (mesma chave dos outros controles) -->
 <script>try { const t = localStorage.getItem("dragagem.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="css/base.css?v=2026.12.16b">
-<link rel="stylesheet" href="css/app.css?v=2026.12.16b">
+<link rel="stylesheet" href="css/base.css?v=2026.12.16f">
+<link rel="stylesheet" href="css/app.css?v=2026.12.16f">
 </head>
 <!-- Painel restrito: só administradores (coleção acessos, a mesma dos outros controles). Sem login, a página
      não lê nada do banco; quem barra de verdade são as regras do Firestore (coleção "gerencial"). -->
@@ -241,16 +241,9 @@
       <div class="rl-barra card">
         <div><h2>Relatório gerencial A3</h2><span class="muted">Duas folhas A3 deitadas, no formato do relatório OPR. Segue a semana escolhida no topo e mostra sempre o contrato inteiro.</span></div>
         <div class="acoes">
-          <button class="btn sec" id="rlPontosBtn" aria-expanded="false" aria-controls="rlPontos">Pontos de atenção</button>
           <button class="btn" id="rlPdf">Gerar PDF</button>
         </div>
       </div>
-      <section class="card" id="rlPontos" hidden>
-        <h2>Pontos de atenção da semana</h2>
-        <p class="muted">Um ponto por linha. Ficam guardados com a semana (data de corte).</p>
-        <textarea class="inp" id="rlPontosTxt" rows="7"></textarea>
-        <div class="acoes"><button class="btn" id="rlPontosSalvar">Salvar</button><button class="btn sec" id="rlPontosCopiar">Copiar da semana anterior</button><span class="muted" id="rlPontosMsg"></span></div>
-      </section>
       <div class="rl-vista" id="rlVista"><div id="rlFolhas"></div></div>
     </section>
 
@@ -293,6 +286,6 @@
   </div>
 </main>
 <div class="dica" id="dica" role="tooltip" hidden></div>
-<script type="module" src="js/iniciar.js?v=2026.12.16b"></script>
+<script type="module" src="js/iniciar.js?v=2026.12.16f"></script>
 </body>
 </html>

@@ -2,9 +2,9 @@
    tem. Segue a semana escolhida no topo. "Gerar PDF" usa a impressão do navegador (@page A3 landscape em
    css/app.css): escolha "Salvar como PDF".
    Sempre do contrato inteiro. Folha 1: cabeçalho, previsto × realizado (semana e acumulado), curva mensal (formato do Power BI) com a tabela das semanas,
-   principais marcos de contrato, avanço por EAP com faróis e pontos de atenção.
-   Folha 2: financeiro (BM × LB), histogramas MOI e MOD, programação da semana (PPC), visão de 4 meses e as
-   atividades que mais pesam no desvio.
+   principais marcos de contrato e avanço por EAP com faróis.
+   Folha 2: financeiro (curva previsto × medido), histogramas MOI e MOD, visão de 4 meses em Gantt, programação
+   da semana (PPC só quando apurado) e as atividades que mais pesam no desvio.
    As folhas têm cores próprias, sempre as do tema claro (é papel). */
 import { semanasHtml, desenharMensal } from "./curvas.js";
 import { desenharFinanceiro, histogramasEfetivo } from "./visoes2.js";
@@ -36,12 +36,13 @@ function kpisFisico(k) {
 }
 
 function tabEap(c) {
-  return `<table class="rl-tab"><thead><tr><th rowspan="2">Descrição</th><th rowspan="2" class="num">Peso</th><th colspan="2" class="c">Mês anterior (acum.)</th>
-      <th colspan="3" class="c">Semana até ${fDataC(c.kpis.fimSem)}</th><th colspan="3" class="c">Acumulado até ${fDataC(c.kpis.fimSem)}</th><th rowspan="2" class="num">Peso × desvio</th></tr>
-    <tr><th class="num">Realizado</th><th class="num">Desvio</th><th class="num">Previsto</th><th class="num">Realizado</th><th class="num">Desv. rel.</th><th class="num">Previsto</th><th class="num">Realizado</th><th class="num">Desv. rel.</th></tr></thead>
-    <tbody>${c.eap.map(({ nome, nivel, m }) => `<tr class="${nivel === 0 ? "total" : ""}"><td class="quebra" style="padding-left:${4 + nivel * 10}px">${esc(nome)}</td><td class="num">${fP(m.peso)}</td>
-      <td class="num">${fP(m.mesReal)}</td><td class="num">${fRel(m.mesDesv)}</td><td class="num">${fP(m.semPrev)}</td><td class="num">${fP(m.semReal)}</td><td class="num">${farol(m.semDesv)}${fRel(m.semDesv)}</td>
-      <td class="num">${fP(m.acPrev)}</td><td class="num">${fP(m.acReal)}</td><td class="num">${farol(m.acDesv)}${fRel(m.acDesv)}</td><td class="num">${fRel(m.pesoDesv)}</td></tr>`).join("")}</tbody></table>`;
+  const dv = (re, pr) => `<td class="num ${re < pr - 5e-5 ? "neg" : ""}">${fPP(re - pr)}</td>`;
+  return `<table class="rl-tab"><thead><tr><th rowspan="2">Descrição</th><th colspan="2" class="c">Mês anterior (acum.)</th>
+      <th colspan="4" class="c">Semana até ${fDataC(c.kpis.fimSem)}</th><th colspan="4" class="c">Acumulado até ${fDataC(c.kpis.fimSem)}</th><th rowspan="2" class="num">Peso × desvio</th></tr>
+    <tr><th class="num">Realizado</th><th class="num">Desv. rel.</th><th class="num">Previsto</th><th class="num">Realizado</th><th class="num">Desvio</th><th class="num">Desv. rel.</th><th class="num">Previsto</th><th class="num">Realizado</th><th class="num">Desvio</th><th class="num">Desv. rel.</th></tr></thead>
+    <tbody>${c.eap.map(({ nome, nivel, m }) => `<tr class="${nivel === 0 ? "total" : ""}"><td class="quebra" style="padding-left:${4 + nivel * 10}px">${esc(nome)}</td>
+      <td class="num">${fP(m.mesReal)}</td><td class="num">${fRel(m.mesDesv)}</td><td class="num">${fP(m.semPrev)}</td><td class="num">${fP(m.semReal)}</td>${dv(m.semReal, m.semPrev)}<td class="num">${farol(m.semDesv)}${fRel(m.semDesv)}</td>
+      <td class="num">${fP(m.acPrev)}</td><td class="num">${fP(m.acReal)}</td>${dv(m.acReal, m.acPrev)}<td class="num">${farol(m.acDesv)}${fRel(m.acDesv)}</td><td class="num">${fRel(m.pesoDesv)}</td></tr>`).join("")}</tbody></table>`;
 }
 
 function tabMarcos(c) {
@@ -60,30 +61,51 @@ function tabMarcos(c) {
 
 function tabProg(c) {
   const p = c.prog; if (!p?.semana) return `<p class="rl-vazio">Nenhuma programação publicada para a semana.</p>`;
-  const sem = p.semana, itens = sem.itens.filter((x) => x.ini || x.fim).slice(0, 16), ppc = p.ppc;
-  const conc = (x) => x.concl || "—";
-  return `<div class="rl-ppc"><b>${ppc?.ppc == null ? "PPC não apurado" : "PPC " + fP(ppc.ppc, 0)}</b><span>${ppc?.programadas ?? sem.itens.length} programadas${ppc?.ppc == null ? "" : ` · ${ppc.concluidas} concluídas · ${ppc.nao} não`}</span><span>${fBR(p.inicio)} a ${fBR(p.fim)}</span></div>
-    <table class="rl-tab"><thead><tr><th>Atividade</th><th>Responsável</th><th class="num">Início</th><th class="num">Término</th><th class="c">Concl.</th></tr></thead><tbody>`
-    + itens.map((x) => `<tr><td class="quebra">${esc(x.nome)}</td><td class="quebra">${esc(x.resp || "")}</td><td class="num">${x.ini ? fBR(x.ini).slice(0, 5) : ""}</td><td class="num">${x.fim ? fBR(x.fim).slice(0, 5) : ""}</td><td class="c">${conc(x)}</td></tr>`).join("")
+  const sem = p.semana, itens = sem.itens.filter((x) => x.ini || x.fim).slice(0, 9), ppc = p.ppc;
+  const temPpc = ppc?.ppc != null;
+  return `<div class="rl-ppc">${temPpc ? `<b>PPC ${fP(ppc.ppc, 0)}</b><span>${ppc.programadas} programadas · ${ppc.concluidas} concluídas · ${ppc.nao} não</span>` : `<span>${sem.itens.length} atividades programadas</span>`}<span>${fBR(p.inicio)} a ${fBR(p.fim)}</span></div>
+    <table class="rl-tab"><thead><tr><th>Atividade</th><th>Responsável</th><th class="num">Início</th><th class="num">Término</th>${temPpc ? '<th class="c">Concl.</th>' : ""}</tr></thead><tbody>`
+    + itens.map((x) => `<tr><td class="quebra">${esc(x.nome)}</td><td class="quebra">${esc(x.resp || "")}</td><td class="num">${x.ini ? fBR(x.ini).slice(0, 5) : ""}</td><td class="num">${x.fim ? fBR(x.fim).slice(0, 5) : ""}</td>${temPpc ? `<td class="c">${x.concl || "—"}</td>` : ""}</tr>`).join("")
     + `</tbody></table>${sem.itens.length > itens.length ? `<p class="rl-nota">+ ${sem.itens.length - itens.length} atividades na programação completa.</p>` : ""}`;
 }
 
-function tabJanela(c) {
-  const lista = c.janela; if (!lista.length) return `<p class="rl-vazio">Nada no período.</p>`;
-  return `<table class="rl-tab"><thead><tr><th>Atividade</th><th class="num">Início</th><th class="num">Término</th><th class="num">Δ LB</th></tr></thead><tbody>`
-    + lista.map((a) => `<tr><td class="quebra">${a.critica ? '<span class="rl-crit" title="caminho crítico">◆</span> ' : ""}${esc(a.nome)}</td><td class="num">${fDataC(a.ini)}</td><td class="num">${fDataC(a.fim)}</td><td class="num ${a.delta > 0 ? "neg" : ""}">${a.delta == null ? "—" : a.delta > 0 ? "+" + a.delta + " d" : a.delta + " d"}</td></tr>`).join("") + "</tbody></table>";
+/** Visão 4 meses em Gantt: marcos do período em cima (losangos com linha tracejada) e as atividades importantes
+    em barras (críticas em laranja), escala com o último dia de cada mês e a linha do corte. */
+function ganttJanela(c) {
+  const J = c.janela; if (!J || !J.ativ.length) return `<p class="rl-vazio">Nada no período.</p>`;
+  const N = J.fim + 1 - J.ini, x = (d) => Math.max(0, Math.min(100, ((d - J.ini) / N) * 100));
+  const fimMeses = [];
+  for (let d = J.ini; d <= J.fim; d++) if (new Date((d + 1) * 864e5).getUTCDate() === 1) fimMeses.push(d);
+  // rótulos dos marcos em até 4 alturas, sem se sobrepor (largura estimada: ~1,35 mm por letra numa trilha de ~310 mm)
+  const ocupado = [[], [], [], []];
+  const marcos = J.marcos.map((m) => {
+    const txt = `${m.nome} · ${fDataC(m.fim)}`, px = x(m.fim), w = (txt.length * 1.35 / 310) * 100 + 1, esq = px + w > 100;
+    const de = esq ? px - w : px - 0.5, ate = esq ? px + 0.5 : px + w;
+    const nv = ocupado.findIndex((l) => l.every(([a, b]) => ate < a || de > b));
+    if (nv < 0) return "";                                       // sem espaço: fica só a linha tracejada no corpo
+    ocupado[nv].push([de, ate]);
+    return `<div class="gm" style="left:${px}%;--nv:${nv}"><i></i><span class="${esq ? "esq" : ""}">${esc(txt)}</span></div>`;
+  }).join("");
+  const barras = J.ativ.map((a) => `<div class="gl"><span class="gn${a.critica ? " crit" : ""}" title="${esc(a.nome)}">${esc(a.nome)}</span><span class="gt">
+      <b style="left:${x(a.ini)}%;width:${Math.max(0.6, x(a.fim + 1) - x(a.ini))}%" title="${fDataC(a.ini)} a ${fData(a.fim)}"></b></span></div>`).join("");
+  return `<div class="rl-gantt">
+    <div class="gl gmarcos"><span class="gn"></span><span class="gt">${marcos}</span></div>
+    <div class="gl gesc"><span class="gn"></span><span class="gt">${fimMeses.map((d) => `<em style="left:${x(d + 1)}%">${fDataC(d)}</em>`).join("")}</span></div>
+    <div class="gcorpo">${barras}
+      <div class="gl gfundo"><span class="gn"></span><span class="gt">${fimMeses.map((d) => `<u style="left:${x(d + 1)}%"></u>`).join("")}
+        ${J.marcos.map((m) => `<u class="m" style="left:${x(m.fim)}%"></u>`).join("")}<u class="corte" style="left:${x(J.corte + 1)}%"></u></span></div></div>
+    <p class="rl-nota">Barras: início e término pela tendência · nome em negrito: caminho crítico · ◆ marco · linha vermelha: corte ${fDataC(J.corte)}</p>
+  </div>`;
 }
 
 function tabImpacto(c) {
   if (!c.impacto.length) return `<p class="rl-vazio">Nenhuma atividade atrás do previsto.</p>`;
   return `<table class="rl-tab"><thead><tr><th>Atividade</th><th class="num">Previsto</th><th class="num">Real</th><th class="num">Impacto</th></tr></thead><tbody>`
-    + c.impacto.map((x) => `<tr><td class="quebra">${esc(x.nome)}<div class="rl-nota">${esc(x.grupo)} · ${st[x.status]}</div></td><td class="num">${fP(x.acPrev, 0)}</td><td class="num">${fP(x.acReal, 0)}</td><td class="num neg">${fP(x.desvio, 3)}</td></tr>`).join("") + "</tbody></table>";
+    + c.impacto.map((x) => `<tr><td class="quebra">${esc(x.nome)}<div class="rl-nota">${esc(x.grupo)} · ${st[x.status]}</div></td><td class="num">${fP(x.acPrev, 0)}</td><td class="num">${fP(x.acReal, 0)}</td><td class="num neg">${fP(x.desvio, 2)}</td></tr>`).join("") + "</tbody></table>";
 }
 
 /** Monta as duas folhas em #rlFolhas e desenha os gráficos. c: contexto montado em app.js. */
 export function montarRelatorio(c) {
-  const pontos = c.pontos.length ? `<ul class="rl-pontos">${c.pontos.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>`
-    : `<p class="rl-vazio">Sem pontos de atenção registrados para esta semana. Use o botão “Pontos de atenção”.</p>`;
   $("#rlFolhas").innerHTML = `
   <article class="folha" id="rlF1">
     ${cabecalho(c, 1)}
@@ -92,16 +114,15 @@ export function montarRelatorio(c) {
       ${bloco("Curva de avanço", `<div class="legenda" id="rlLegCurva"></div><div class="rl-graf" id="rlCurva"></div>`, "a-curva", "acumulado mensal · LB × real × tendência")}
       ${bloco("Principais marcos de contrato", tabMarcos(c), "a-marcos")}
       ${bloco("Avanço por EAP", tabEap(c), "a-eap", "desvio relativo = realizado ÷ previsto − 1")}
-      ${bloco("Pontos de atenção", pontos, "a-pontos")}
     </div>
   </article>
   <article class="folha" id="rlF2">
     ${cabecalho(c, 2)}
     <div class="rl-grade g2">
-      ${bloco("Avanço financeiro", c.fin ? `<div class="rl-kpis" id="rlFinKpis"></div><div class="legenda" id="rlFinLeg"></div><div class="rl-graf" id="rlFin"></div>` : `<p class="rl-vazio">Nenhum boletim de medição publicado.</p>`, "b-fin", c.fin ? `BM até ${fMesC(c.fin.comp)} · contrato inteiro` : "")}
+      ${bloco("Avanço financeiro", c.fin ? `<div class="rl-kpis tres" id="rlFinKpis"></div><div class="legenda" id="rlFinLeg"></div><div class="rl-graf" id="rlFin"></div>` : `<p class="rl-vazio">Nenhum boletim de medição publicado.</p>`, "b-fin", c.fin ? `previsto (LB) × medido, acumulado em R$ · BM até ${fMesC(c.fin.comp)}` : "")}
       ${bloco("Histogramas de mão de obra", c.ef ? `<div class="rl-hist"><div><h4>MOI</h4><div class="legenda" id="rlMoiLeg"></div><div class="rl-graf" id="rlMoi"></div></div><div><h4>MOD</h4><div class="legenda" id="rlModLeg"></div><div class="rl-graf" id="rlMod"></div></div></div>` : `<p class="rl-vazio">Nenhuma apropriação publicada.</p>`, "b-hist", c.ef ? `contratados no fim do mês × proposta · contrato inteiro` : "")}
       ${bloco(`Programação de serviços${c.prog ? " · semana até " + fBR(c.prog.fim).slice(0, 5) : ""}`, tabProg(c), "b-prog")}
-      ${bloco("Visão 4 meses", tabJanela(c), "b-jan", "abertas no período: críticas e atrasadas primeiro")}
+      ${bloco("Visão 4 meses · atividades importantes", ganttJanela(c), "b-jan", c.janela ? `${fDataC(c.janela.ini)} a ${fData(c.janela.fim)}` : "")}
       ${bloco("Atividades que mais pesam no desvio", tabImpacto(c), "b-imp")}
     </div>
   </article>`;
@@ -110,7 +131,7 @@ export function montarRelatorio(c) {
   const cores = COR($("#rlF1"));
   if (c.mensal) legenda($("#rlLegCurva"), desenharMensal($("#rlCurva"), c.mensal, cores));
   else $("#rlCurva").innerHTML = `<p class="rl-vazio">A curva mensal precisa de uma publicação nova do cronograma com o fQuantidades_Previsto.</p>`;
-  if (c.fin) desenharFinanceiro({ retrato: c.r, bm: c.fin.bm, comp: c.fin.comp, alvo: { raiz: $("#rlF2"), kpis: $("#rlFinKpis"), legCurva: $("#rlFinLeg"), curva: $("#rlFin") } });
+  if (c.fin) desenharFinanceiro({ retrato: c.r, bm: c.fin.bm, comp: c.fin.comp, alvo: { resumo: true, raiz: $("#rlF2"), kpis: $("#rlFinKpis"), legCurva: $("#rlFinLeg"), curva: $("#rlFin") } });
   if (c.ef) histogramasEfetivo(c.ef.M, c.ef.ap, c.ef.hist, c.ef.ms, c.ef.mes, [$("#rlMoi"), $("#rlMod")], COR($("#rlF2")), [$("#rlMoiLeg"), $("#rlModLeg")]);
 }
 

@@ -42,3 +42,9 @@ export const esconderDica = () => { $("#dica").hidden = true; };
 export const cardDuplo = (titulo, a, b, rodape = "", cls = "") => `<div class="card kpi duplo ${cls}"><span class="l">${titulo}</span>
   <div class="par"><div><span class="l">${a[0]}</span><span class="v">${a[1]}</span></div><div><span class="l">${b[0]}</span><span class="v">${b[1]}</span></div></div>
   <span class="l">${rodape}</span></div>`;
+
+/** Curva acumulada só onde ela existe: null antes do primeiro valor > 0 e depois do primeiro que chega ao total. */
+export const aparar = (vals, total = 1) => {
+  const i0 = vals.findIndex((v) => v > 1e-9), i1 = vals.findIndex((v) => v != null && v >= total * (1 - 1e-6));
+  return vals.map((v, i) => (i0 < 0 || i < i0 || (i1 >= 0 && i > i1) ? null : v));
+};

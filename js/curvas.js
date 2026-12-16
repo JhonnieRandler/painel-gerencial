@@ -5,7 +5,7 @@
    Usadas pela aba Curvas (js/app.js) e pelo relatório A3. */
 import { RECURSO_PESO, domingo, mesNum } from "./p6.js";
 import { linhas } from "./graficos.js";
-import { fP, fDataC, MES } from "./util.js";
+import { fP, fDataC, MES, aparar } from "./util.js";
 
 const TIPOS = ["prev", "real", "tend"];
 const rotMes = (n) => `${MES[n % 12]}/${String(Math.floor(n / 12)).slice(2)}`;
@@ -109,9 +109,9 @@ export function semanasHtml(ws) {
 export function desenharMensal(cont, M, cores, { passoRot } = {}) {
   const W = cont.clientWidth || 900, passo = passoRot ?? (W / M.n >= 46 ? 1 : 2);
   const series = [
-    { nome: "LB % acum.", cor: cores.prev, vals: M.lb },
-    { nome: "Real % acum.", cor: cores.real, vals: M.real },
-    { nome: "Tendência % acum.", cor: cores.tend, vals: M.tend, tracejado: true },
+    { nome: "LB % acum.", cor: cores.prev, vals: aparar(M.lb) },
+    { nome: "Real % acum.", cor: cores.real, vals: aparar(M.real) },
+    { nome: "Tendência % acum.", cor: cores.tend, vals: aparar(M.tend), tracejado: true },
   ];
   const tk = Math.max(1, Math.ceil(M.n / Math.max(4, Math.floor(W / 52))));
   linhas(cont, { n: M.n, series, yMax: 1, fmtY: (v) => fP(v, v === 0 || v >= 0.9995 ? 0 : 2).replace(/^0%$/, "0%"),

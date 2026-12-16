@@ -51,8 +51,10 @@ Dá para enviar só a programação, o BM ou a apropriação (sem os CSV): o cro
 
 - **Relatório A3 (primeira aba):** duas folhas A3 deitadas no formato do OPR, sempre do contrato inteiro e sem
   nomes de arquivos ou de linha de base. Principais marcos de contrato (grupo "Principais Marcos de Contrato" da
-  EAP de marcos). "Gerar PDF" abre a impressão do navegador (Salvar como PDF, A3, paisagem, sem margens).
-  Pontos de atenção: um por linha, guardados por data de corte (`notas/{corte}`).
+  EAP de marcos). Folha 2: financeiro só com a curva previsto × medido e 3 cartões, histogramas, visão de
+  4 meses em Gantt (marcos do período em cima, atividades importantes em barras), programação (PPC só quando
+  apurado) e atividades que mais pesam no desvio. "Gerar PDF" abre a impressão do navegador (Salvar como PDF,
+  A3, paisagem, sem margens).
 - **Curvas:** indicadores (previsto e realizado no mesmo quadro), curva mensal no formato do BI ("Mês Fechado",
   valores em cada ponto, linha de corte na data do fim da semana) ou semanal, tabela LB/real/desvio das semanas,
   avanço semanal, tabela da EAP, marcos e atividades que mais pesam. O **recorte da EAP** (árvore com todos os
@@ -61,6 +63,8 @@ Dá para enviar só a programação, o BM ou a apropriação (sem os CSV): o cro
 - **Programação:** a coluna Concl. da semana tem S/N (e a causa do N); o PPC é recalculado na hora e "Salvar PPC"
   grava. Reenviar a planilha da mesma semana substitui as marcações pelas dela.
 - Datas-resumo (semana, mês, período) mostram sempre o **último dia** — nada de "S22". Desvios em "%".
+- Curvas acumuladas começam no primeiro valor e param ao chegar a 100% (`aparar` em js/util.js).
+- Avanço por EAP: sem a coluna de peso; semana e acumulado com desvio (realizado − previsto) e desvio relativo.
 
 ## Dados no Firestore
 

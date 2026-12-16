@@ -38,12 +38,11 @@ export function desenharProgramacao({ prog, indice, retrato, aoMarcar }) {
   $("#pKpis").innerHTML = [
     card("Programação da semana", `até ${fDataC(dFim)}`, `${fDataC(dIni)} a ${fBR(prog.fim)} · emitida em ${fBR(prog.emissao)}`),
     card("Atividades na semana", nf(0).format(itensSem.length), `${terminam} terminam no período`),
-    card("PPC da semana", ppc?.ppc == null ? "não apurado" : fP(ppc.ppc, 0),
-      ppc?.ppc == null ? "reenvie a planilha com “Concluída? (S/N)” preenchida" : `${ppc.concluidas} de ${ppc.programadas} concluídas · ${ppc.nao} não`, ppc?.ppc != null && ppc.ppc < 0.8 ? "neg" : ""),
-    card("PPC da semana anterior", ant?.ppc == null ? "—" : fP(ant.ppc, 0), ant ? (ant.ppc == null ? "não apurado" : `${ant.concluidas} de ${ant.programadas}`) : "sem programação publicada"),
+    ppc?.ppc != null && card("PPC da semana", fP(ppc.ppc, 0), `${ppc.concluidas} de ${ppc.programadas} concluídas · ${ppc.nao} não`, ppc.ppc < 0.8 ? "neg" : ""),
+    ant?.ppc != null && card("PPC da semana anterior", fP(ant.ppc, 0), `${ant.concluidas} de ${ant.programadas}`),
     card("Com restrição", nf(0).format(rest.length), Object.entries(porStatus).map(([s, n]) => `${n} ${esc(s.toLowerCase())}`).join(" · ") || "todas liberadas", rest.length ? "neg" : ""),
     card("Próximas 2 semanas", look ? nf(0).format(look.itens.length) : "—", look ? `${fDataC(isoParaDia(look.inicio))} a ${fDataC(isoParaDia(look.fim))} · ${lookCrit} no caminho crítico` : "sem aba W1-W2"),
-  ].join("");
+  ].filter(Boolean).join("");
 
   // histórico do PPC
   const hist = Object.entries(indice?.programacoes || {}).sort((a, b) => a[0].localeCompare(b[0])).slice(-16);

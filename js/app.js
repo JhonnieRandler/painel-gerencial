@@ -19,7 +19,7 @@ import { modeloEfetivo } from "./efetivo.js";
 import { mesesEfetivo } from "./visoes2.js";
 import { iniciarRecorte, aoMudar, fonteAtual, garantirFonte, efetivos, dentro, nomeRecorte, ativo as recorteAtivo } from "./recorte.js";
 
-import { $, DIA, esc, nf, fP, fPP, fRel, fData, fDataC, fMes, fBR, fMesC, fMi, COR, cardDuplo } from "./util.js";
+import { $, DIA, esc, nf, fP, fPP, fRel, fData, fDataC, fMes, fBR, fMesC, fMi, COR, cardDuplo, aparar } from "./util.js";
 
 const ST = { G: null, indice: null, retrato: null, cache: new Map(), grupo: "", abertos: new Set(), grupoMarcos: null,
   progs: new Map(), prog: null, aba: "relatorio", docs: new Map(), modoCurva: "mes" };
@@ -77,28 +77,12 @@ function abrirAba(id) {
 }
 
 /* ======================================================================= relatório A3 */
-const notaId = () => ST.retrato.corte;
-async function pontosDe(corte) { return (await lerDoc("notas", corte))?.pontos || []; }
 let rlLigado = false;
 async function abrirRelatorio() {
   const r = ST.retrato; if (!r) { $("#rlFolhas").innerHTML = `<div class="info">Nenhuma semana publicada.</div>`; return; }
   if (!rlLigado) {
     rlLigado = true;
     $("#rlPdf").onclick = imprimir;
-    $("#rlPontosBtn").onclick = () => { const p = $("#rlPontos"); p.hidden = !p.hidden; $("#rlPontosBtn").setAttribute("aria-expanded", String(!p.hidden)); };
-    $("#rlPontosSalvar").onclick = async () => {
-      const pontos = $("#rlPontosTxt").value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
-      $("#rlPontosMsg").textContent = "Salvando…";
-      try {
-        await ST.G.publicarDocumento("notas", notaId(), { versao: 1, pontos }, { chave: "notas", sub: notaId(), resumo: { pontos: pontos.length } });
-        ST.docs.set("notas/" + notaId(), { versao: 1, pontos }); $("#rlPontosMsg").textContent = "Salvo."; abrirRelatorio();
-      } catch (e) { $("#rlPontosMsg").textContent = "Não foi possível salvar: " + (e.message || e); }
-    };
-    $("#rlPontosCopiar").onclick = async () => {
-      const ant = Object.keys(ST.indice?.notas || {}).filter((c) => c < notaId()).sort().at(-1);
-      if (!ant) { $("#rlPontosMsg").textContent = "Nenhuma semana anterior com pontos."; return; }
-      $("#rlPontosTxt").value = (await pontosDe(ant)).join("\n"); $("#rlPontosMsg").textContent = `Copiados de ${fBR(ant)} — revise e salve.`;
-    };
     let t; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(ajustarEscala, 100); }).observe($("#rlVista"));
   }
   $("#rlFolhas").innerHTML = `<div class="info">Montando o relatório…</div>`;
@@ -111,11 +95,14 @@ async function abrirRelatorio() {
   // marcos: os "Principais Marcos de Contrato" (grupo da EAP de marcos); sem ele, todos
   const principais = r.marcos.filter((x) => /principa/i.test(x.grupo));
   const marcos = (principais.length ? principais : r.marcos).slice(0, 12);
-  // 4 meses: abertas; críticas e atrasadas primeiro
+  // 4 meses (Gantt): as abertas mais importantes (críticas e mais atrasadas), na ordem de início, e os marcos do período
   const jr = r.janela, JC = jr ? Object.fromEntries(jr.campos.map((c, i) => [c, i])) : {};
-  const janela = jr ? jr.ativ.filter((a) => a[JC.status] !== 2 && a[JC.ini] != null)
-    .map((a) => ({ nome: a[JC.nome], ini: a[JC.ini], fim: a[JC.fim], critica: a[JC.critica], delta: a[JC.fim] != null && a[JC.blFim] != null ? a[JC.fim] - a[JC.blFim] : null }))
-    .sort((x, y) => (y.critica - x.critica) || ((y.delta ?? -1e9) - (x.delta ?? -1e9))).slice(0, 14) : [];
+  const idsMarco = new Set(r.marcos.map((x) => x.id));
+  const janela = jr && { ini: isoParaDia(jr.ini), fim: isoParaDia(jr.fim), corte: isoParaDia(r.corte),
+    ativ: jr.ativ.filter((a) => a[JC.status] !== 2 && a[JC.ini] != null && a[JC.fim] > a[JC.ini] && !idsMarco.has(a[JC.id]))
+      .map((a) => ({ nome: a[JC.nome], ini: a[JC.ini], fim: a[JC.fim], critica: a[JC.critica], delta: a[JC.fim] != null && a[JC.blFim] != null ? a[JC.fim] - a[JC.blFim] : null }))
+      .sort((x, y) => (y.critica - x.critica) || ((y.delta ?? -1e9) - (x.delta ?? -1e9))).slice(0, 14).sort((x, y) => x.ini - y.ini),
+    marcos: r.marcos.filter((x) => x.status !== 2 && x.fim >= isoParaDia(jr.ini) && x.fim <= isoParaDia(jr.fim)).slice(0, 8) };
   // financeiro e efetivo (contrato inteiro)
   const ultComp = Object.keys(ST.indice?.medicoes || {}).sort().at(-1), bm = ultComp ? await lerDoc("medicoes", ultComp) : null;
   let fin = null;
@@ -129,13 +116,11 @@ async function abrirRelatorio() {
   const lista = Object.keys(ST.indice?.programacoes || {}).sort().reverse(), pi = lista.find((i) => i <= r.corte);
   let prog = null;
   if (pi) { prog = ST.progs.get(pi) ?? await ST.G.lerProgramacao(pi); if (prog) ST.progs.set(pi, prog); }
-  const pontos = await pontosDe(r.corte);
-  $("#rlPontosTxt").value = pontos.join("\n");
   montarRelatorio({
     r, periodo: `${fDataC(semIni(r, ref))} a ${fData(semFim(r, ref))}`,
     kpis: { semPrev: m.semPrev, semReal: m.semReal, acPrev: m.acPrev, acReal: m.acReal, spi: m.acPrev ? m.acReal / m.acPrev : null, fimSem: semFim(r, ref) },
     mensal: vigente ? serieMensal(F, somar(F, [])) : mensalDoRetrato(r), semanas: semanasDe(r, G),
-    eap, marcos, pontos, janela, fin, ef: efx, prog, impacto: r.impacto.filter((x) => x.desvio < 0).slice(0, 10),
+    eap, marcos, janela, fin, ef: efx, prog, impacto: r.impacto.filter((x) => x.desvio < 0).slice(0, 6),
   });
 }
 
@@ -433,8 +418,8 @@ function desenharCurvas() {
   if (M) legenda($("#legCurva"), desenharMensal($("#gCurva"), M, c));
   else {
     const ac = (a, ate) => { let s = 0; return Array.from({ length: r.nSem }, (_, i) => (i > ate ? null : (s += a[i] || 0) / P)); };
-    const prev = ac(g.prev, r.nSem), real = ac(g.real, ref);
-    const tendT = ac(g.tend, r.nSem).map((v, i) => (i < ref ? null : v));   // tendência a partir do corte
+    const prev = aparar(ac(g.prev, r.nSem)), real = aparar(ac(g.real, ref));
+    const tendT = aparar(ac(g.tend, r.nSem).map((v, i) => (i < ref ? null : v)));   // tendência a partir do corte
     const series = [
       { nome: "LB", cor: c.prev, vals: prev },
       { nome: "Realizado", cor: c.real, vals: real },
@@ -476,20 +461,20 @@ function desenharEap() {
     const fs = filhos ?? filhosEap(r, g.path), temFilhos = nivel > 0 && fs.length > 0, aberto = ST.abertos.has(g.path);
     const nome = `<span class="nivel" style="--n:${nivel}">${temFilhos ? `<b class="seta">${aberto ? "▾" : "▸"}</b>` : `<b class="seta"></b>`}${esc(g.nome)}</span>`;
     let h = `<tr class="${nivel === 0 ? "total" : ""}${temFilhos ? " click" : ""}" data-p="${esc(g.path)}">
-      <td>${nome}</td><td class="num">${fP(m.peso)}</td>
+      <td>${nome}</td>
       <td class="num">${fP(m.mesReal)}</td><td class="num">${fRel(m.mesDesv)}</td>
-      <td class="num sep">${fP(m.semPrev)}</td><td class="num">${fP(m.semReal)}</td><td class="num">${farol(m.semDesv)} ${fRel(m.semDesv)}</td>
-      <td class="num sep">${fP(m.acPrev)}</td><td class="num">${fP(m.acReal)}</td><td class="num">${farol(m.acDesv)} ${fRel(m.acDesv)}</td>
+      <td class="num sep">${fP(m.semPrev)}</td><td class="num">${fP(m.semReal)}</td><td class="num ${m.semReal < m.semPrev - 5e-5 ? "neg" : ""}">${fPP(m.semReal - m.semPrev)}</td><td class="num">${farol(m.semDesv)} ${fRel(m.semDesv)}</td>
+      <td class="num sep">${fP(m.acPrev)}</td><td class="num">${fP(m.acReal)}</td><td class="num ${m.acReal < m.acPrev - 5e-5 ? "neg" : ""}">${fPP(m.acReal - m.acPrev)}</td><td class="num">${farol(m.acDesv)} ${fRel(m.acDesv)}</td>
       <td class="num sep">${fRel(m.pesoDesv)}</td></tr>`;
     if (aberto || nivel === 0) for (const f of fs) { const gf = grupoDe(r, [f.path], f.nome); if (gf) h += linhaHtml({ ...gf, path: f.path, nome: f.nome }, nivel + 1); }
     return h;
   };
   const m0 = metricas(r, raiz);
   $("#tEap").innerHTML = `<thead>
-    <tr><th rowspan="2">EAP</th><th rowspan="2" class="num">Peso</th><th colspan="2" class="c">Mês anterior (acum.)${m0?.mesFim ? ` · até ${fDataC(m0.mesFim)}` : ""}</th>
-      <th colspan="3" class="c sep">Semana até ${fDataC(semFim(r, r.semana - 1))}</th><th colspan="3" class="c sep">Acumulado até ${fDataC(semFim(r, r.semana - 1))}</th><th rowspan="2" class="num sep" title="peso do grupo × desvio relativo acumulado">Peso × desvio</th></tr>
-    <tr><th class="num">Realizado</th><th class="num">Desvio</th><th class="num sep">Previsto</th><th class="num">Realizado</th><th class="num">Desv. rel.</th>
-      <th class="num sep">Previsto</th><th class="num">Realizado</th><th class="num">Desv. rel.</th></tr></thead><tbody>${linhaHtml({ ...raiz, nome: raiz.path ? raiz.nome : "Contrato" }, 0, filhosRaiz)}</tbody>`;
+    <tr><th rowspan="2">EAP</th><th colspan="2" class="c">Mês anterior (acum.)${m0?.mesFim ? ` · até ${fDataC(m0.mesFim)}` : ""}</th>
+      <th colspan="4" class="c sep">Semana até ${fDataC(semFim(r, r.semana - 1))}</th><th colspan="4" class="c sep">Acumulado até ${fDataC(semFim(r, r.semana - 1))}</th><th rowspan="2" class="num sep" title="peso do grupo × desvio relativo acumulado">Peso × desvio</th></tr>
+    <tr><th class="num">Realizado</th><th class="num">Desv. rel.</th><th class="num sep">Previsto</th><th class="num">Realizado</th><th class="num">Desvio</th><th class="num">Desv. rel.</th>
+      <th class="num sep">Previsto</th><th class="num">Realizado</th><th class="num">Desvio</th><th class="num">Desv. rel.</th></tr></thead><tbody>${linhaHtml({ ...raiz, nome: raiz.path ? raiz.nome : "Contrato" }, 0, filhosRaiz)}</tbody>`;
   $("#tEap").querySelectorAll("tr.click").forEach((tr) => tr.onclick = () => {
     const p = tr.dataset.p; if (!p) return;
     ST.abertos.has(p) ? ST.abertos.delete(p) : ST.abertos.add(p);
@@ -538,7 +523,7 @@ function desenharImpacto() {
     + neg.map((x) => `<tr title="${esc(x.grupo)} · ${st[x.status]} · peso ${fP(x.peso, 3)} do contrato · término ${fData(x.fim)} (LB ${fData(x.blFim)})">
       <td class="quebra"><span class="muted">${esc(x.id)}</span> ${esc(x.nome)}<div class="muted peq">${esc(x.grupo)} · ${st[x.status]}</div></td>
       <td class="num">${fP(x.acPrev, 0)}</td><td class="num">${fP(x.acReal, 0)}</td>
-      <td class="num"><span class="barrinha" style="--w:${(-x.desvio / max) * 100}%"></span>${fPP(x.desvio, 3)}</td></tr>`).join("") + "</tbody>"
+      <td class="num"><span class="barrinha" style="--w:${(-x.desvio / max) * 100}%"></span>${fPP(x.desvio, 2)}</td></tr>`).join("") + "</tbody>"
     : `<tbody><tr><td class="muted">Nenhuma atividade atrás do previsto.</td></tr></tbody>`;
 }
 
