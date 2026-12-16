@@ -10,28 +10,28 @@
 <!-- versão dos arquivos: ao publicar uma alteração, troque o número em todos os lugares desta página
      (força o navegador a baixar a versão nova em vez de usar a do cache) -->
 <script type="importmap">{"imports":{
-  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.16a",
-  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.16a",
-  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.16a",
-  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.16a",
-  "./js/p6.js":"./js/p6.js?v=2026.12.16a",
-  "./js/util.js":"./js/util.js?v=2026.12.16a",
-  "./js/programacao.js":"./js/programacao.js?v=2026.12.16a",
-  "./js/visoes.js":"./js/visoes.js?v=2026.12.16a",
-  "./js/visoes2.js":"./js/visoes2.js?v=2026.12.16a",
-  "./js/medicao.js":"./js/medicao.js?v=2026.12.16a",
-  "./js/efetivo.js":"./js/efetivo.js?v=2026.12.16a",
-  "./js/calculos.js":"./js/calculos.js?v=2026.12.16a",
-  "./js/graficos.js":"./js/graficos.js?v=2026.12.16a",
-  "./js/app.js":"./js/app.js?v=2026.12.16a",
-  "./js/conta.js":"./js/conta.js?v=2026.12.16a",
-  "./js/curvas.js":"./js/curvas.js?v=2026.12.16a",
-  "./js/recorte.js":"./js/recorte.js?v=2026.12.16a",
-  "./js/relatorio.js":"./js/relatorio.js?v=2026.12.16a"}}</script>
+  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.16b",
+  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.16b",
+  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.16b",
+  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.16b",
+  "./js/p6.js":"./js/p6.js?v=2026.12.16b",
+  "./js/util.js":"./js/util.js?v=2026.12.16b",
+  "./js/programacao.js":"./js/programacao.js?v=2026.12.16b",
+  "./js/visoes.js":"./js/visoes.js?v=2026.12.16b",
+  "./js/visoes2.js":"./js/visoes2.js?v=2026.12.16b",
+  "./js/medicao.js":"./js/medicao.js?v=2026.12.16b",
+  "./js/efetivo.js":"./js/efetivo.js?v=2026.12.16b",
+  "./js/calculos.js":"./js/calculos.js?v=2026.12.16b",
+  "./js/graficos.js":"./js/graficos.js?v=2026.12.16b",
+  "./js/app.js":"./js/app.js?v=2026.12.16b",
+  "./js/conta.js":"./js/conta.js?v=2026.12.16b",
+  "./js/curvas.js":"./js/curvas.js?v=2026.12.16b",
+  "./js/recorte.js":"./js/recorte.js?v=2026.12.16b",
+  "./js/relatorio.js":"./js/relatorio.js?v=2026.12.16b"}}</script>
 <!-- tema salvo aplicado já no carregamento (mesma chave dos outros controles) -->
 <script>try { const t = localStorage.getItem("dragagem.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="css/base.css?v=2026.12.16a">
-<link rel="stylesheet" href="css/app.css?v=2026.12.16a">
+<link rel="stylesheet" href="css/base.css?v=2026.12.16b">
+<link rel="stylesheet" href="css/app.css?v=2026.12.16b">
 </head>
 <!-- Painel restrito: só administradores (coleção acessos, a mesma dos outros controles). Sem login, a página
      não lê nada do banco; quem barra de verdade são as regras do Firestore (coleção "gerencial"). -->
@@ -46,21 +46,6 @@
     </div>
   </div>
   <div class="topo-acoes">
-    <div class="recorte so-adm">
-      <button class="btn recorte-btn" id="btnRecorte" aria-haspopup="dialog" aria-expanded="false" aria-controls="recPop">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-        <span class="rot">Recorte</span> <b id="recNome">Contrato</b> <span aria-hidden="true">▾</span></button>
-      <div class="recorte-pop" id="recPop" role="dialog" aria-label="Recorte da EAP" hidden>
-        <div class="rp-topo">
-          <input class="inp" id="recBusca" type="search" placeholder="Buscar na EAP…" aria-label="Buscar na EAP">
-          <button class="btn sec sm" id="recAbrir" title="Abrir ou fechar todos os níveis">Níveis</button>
-          <button class="btn sec sm" id="recLimpar">Limpar</button>
-          <button class="btn sec sm" id="recFechar" aria-label="Fechar">✕</button>
-        </div>
-        <div class="rp-arvore" id="recArvore"></div>
-        <div class="rp-pe muted" id="recInfo"></div>
-      </div>
-    </div>
     <label class="muted so-adm" id="selSemanaRot">Semana <select id="selSemana"></select></label>
     <button class="btn" id="btnTema" title="Alternar tema claro / escuro (vale também nos outros controles)">Tema</button>
     <span class="conta" id="conta"></span>
@@ -75,30 +60,49 @@
 
   <div class="so-adm" id="app" hidden>
     <nav class="abas" id="nav">
-      <button data-tab="painel" class="on">Painel</button>
-      <button data-tab="curvas">Curvas</button>
+      <button data-tab="relatorio" class="on">Relatório A3</button>
+      <button data-tab="painel">Curvas</button>
       <button data-tab="prog">Programação</button>
       <button data-tab="meses">4 meses</button>
       <button data-tab="fin">Financeiro</button>
       <button data-tab="efetivo">Efetivo</button>
-      <button data-tab="relatorio">Relatório A3</button>
       <button data-tab="fechar">Fechar semana</button>
     </nav>
 
     <!-- PAINEL -->
-    <section id="tab-painel" class="tab on">
+    <section id="tab-painel" class="tab">
       <div id="vazio" class="info" hidden>Nenhuma semana publicada ainda. Vá em <b>Fechar semana</b> e carregue os extratos do P6.</div>
       <div id="painel">
+        <div class="barra-rec">
+    <div class="recorte">
+      <button class="btn recorte-btn" id="btnRecorte" aria-haspopup="dialog" aria-expanded="false" aria-controls="recPop">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <span class="rot">Recorte</span> <b id="recNome">Contrato</b> <span aria-hidden="true">▾</span></button>
+      <div class="recorte-pop" id="recPop" role="dialog" aria-label="Recorte da EAP" hidden>
+        <div class="rp-topo">
+          <input class="inp" id="recBusca" type="search" placeholder="Buscar na EAP…" aria-label="Buscar na EAP">
+          <button class="btn sec sm" id="recAbrir" title="Abrir ou fechar todos os níveis">Níveis</button>
+          <button class="btn sec sm" id="recLimpar">Limpar</button>
+          <button class="btn sec sm" id="recFechar" aria-label="Fechar">✕</button>
+        </div>
+        <div class="rp-arvore" id="recArvore"></div>
+        <div class="rp-pe muted" id="recInfo"></div>
+      </div>
+    </div>
+          <span class="muted">O recorte vale só para esta aba: indicadores, curvas, tabela da EAP e atividades.</span>
+        </div>
         <div id="pAvisoRec" class="info" hidden>O recorte escolhido não tem linha de base nesta semana.</div>
-        <section class="grid kpis" id="kpis"></section>
+        <section class="grid kpis duplos" id="kpis"></section>
 
         <section class="card" style="margin-top:12px">
           <div class="topo-card">
-            <h2 id="tCurva">Curva S semanal</h2>
-            <span class="muted">acumulado semana a semana · a curva mensal do Power BI está em <b>Curvas</b></span>
+            <h2 id="tCurva">Curva de avanço</h2>
+            <div class="seg" id="cvModo" role="group" aria-label="Escala da curva"><button data-m="mes" aria-pressed="true">Mensal</button><button data-m="sem" aria-pressed="false">Semanal</button></div>
           </div>
+          <div class="cv-topo"><div class="scroll" id="cvSemanas"></div></div>
           <div class="legenda" id="legCurva"></div>
-          <div class="graf" id="gCurva" role="img" aria-label="Curva S: previsto, realizado e tendência acumulados"></div>
+          <div id="cvAvisoMes" class="info" hidden>A curva mensal desta semana ou deste recorte não está disponível (só existe para o cronograma vigente); mostre a semanal.</div>
+          <div class="graf alto" id="gCurva" role="img" aria-label="Curva S: previsto, realizado e tendência acumulados"></div>
           <h3 class="sub-graf">Avanço semanal <span class="muted" id="tSemanal"></span></h3>
           <div class="legenda" id="legSemanal"></div>
           <div class="graf baixo" id="gSemanal" role="img" aria-label="Avanço semanal previsto e realizado"></div>
@@ -125,27 +129,6 @@
       </div>
     </section>
 
-    <!-- CURVAS (formato do Power BI) -->
-    <section id="tab-curvas" class="tab">
-      <div id="cvCarregando" class="info" hidden>Carregando o cronograma…</div>
-      <div id="cvVazio" class="info" hidden>Nenhum cronograma publicado ainda.</div>
-      <div id="cvConteudo" hidden>
-        <div class="topo-card"><span class="muted" id="cvFonte"></span>
-          <div class="seg" id="cvModo" role="group" aria-label="Escala da curva"><button data-m="mes" aria-pressed="true">Mensal</button><button data-m="sem" aria-pressed="false">Semanal</button></div></div>
-        <div id="cvAvisoSemana" class="info" hidden>As curvas usam sempre o cronograma vigente (última publicação), não a semana escolhida no topo.</div>
-        <section class="card cv-card">
-          <div class="topo-card"><h2 id="cvTitulo">Curva de avanço</h2><span class="muted" id="cvPeso"></span></div>
-          <div class="cv-topo">
-            <div id="cvQuadro"></div>
-            <div><h3 class="sub-graf">Semanas em volta do corte</h3><div class="scroll" id="cvSemanas"></div></div>
-          </div>
-          <div class="legenda" id="cvLeg"></div>
-          <div id="cvAvisoMes" class="info" hidden>A curva mensal precisa de uma publicação nova do cronograma com o <b>fQuantidades_Previsto</b>.</div>
-          <div class="graf alto" id="cvCurva" role="img" aria-label="Curva de avanço acumulado: linha de base, realizado e tendência"></div>
-        </section>
-      </div>
-    </section>
-
     <!-- PROGRAMAÇÃO SEMANAL -->
     <section id="tab-prog" class="tab">
       <div id="pVazio" class="info" hidden>Nenhuma programação publicada ainda. Vá em <b>Fechar semana</b> e carregue a planilha
@@ -168,6 +151,8 @@
         <section class="card" style="margin-top:12px">
           <div class="topo-card"><h2>Programação da semana e das duas seguintes</h2>
             <span class="muted">Barras cheias: semana W0 · claras: W1–W2. Passe o mouse num dia para ver a meta.</span></div>
+          <div class="acoes ppc-barra"><span class="muted">Marque na coluna <b>Concl.</b> se cada atividade da semana foi concluída (S) ou não (N, com a causa); o PPC é recalculado na hora.</span>
+            <button class="btn" id="pSalvarPpc" hidden>Salvar PPC</button><span class="muted" id="pPpcMsg"></span></div>
           <div class="scroll alto"><table class="tab-prog" id="pGantt"></table></div>
         </section>
       </div>
@@ -252,9 +237,9 @@
     </section>
 
     <!-- RELATÓRIO A3 -->
-    <section id="tab-relatorio" class="tab">
+    <section id="tab-relatorio" class="tab on">
       <div class="rl-barra card">
-        <div><h2>Relatório gerencial A3</h2><span class="muted">Duas folhas A3 deitadas, no formato do relatório OPR. Segue a semana e o recorte escolhidos no topo.</span></div>
+        <div><h2>Relatório gerencial A3</h2><span class="muted">Duas folhas A3 deitadas, no formato do relatório OPR. Segue a semana escolhida no topo e mostra sempre o contrato inteiro.</span></div>
         <div class="acoes">
           <button class="btn sec" id="rlPontosBtn" aria-expanded="false" aria-controls="rlPontos">Pontos de atenção</button>
           <button class="btn" id="rlPdf">Gerar PDF</button>
@@ -308,6 +293,6 @@
   </div>
 </main>
 <div class="dica" id="dica" role="tooltip" hidden></div>
-<script type="module" src="js/iniciar.js?v=2026.12.16a"></script>
+<script type="module" src="js/iniciar.js?v=2026.12.16b"></script>
 </body>
 </html>

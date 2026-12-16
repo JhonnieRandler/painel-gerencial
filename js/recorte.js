@@ -1,9 +1,8 @@
-/* Recorte da EAP — filtro único, no cabeçalho, como o segmentador hierárquico do Power BI.
+/* Recorte da EAP da aba Curvas — como o segmentador hierárquico do Power BI.
    A árvore tem todos os níveis do cronograma vigente; marcar um grupo marca os subníveis, e dá para combinar
-   grupos soltos. "(Em branco)" = atividades ligadas direto a um grupo que também tem subgrupos (nome do BI).
-   Todas as telas que vêm do cronograma (painel, curvas, 4 meses, programação, relatório A3) usam o recorte;
-   financeiro e efetivo são do contrato inteiro (não se dividem por EAP).
-   A seleção fica guardada neste navegador. */
+   grupos soltos. "(Em branco)" (só quando pesa ao menos 0,01%) = atividades ligadas direto a um grupo que também
+   tem subgrupos. Vale só para a aba Curvas; o resto (relatório A3, 4 meses, programação, financeiro, efetivo) é
+   do contrato inteiro. A seleção fica guardada neste navegador. */
 import { fonte } from "./curvas.js";
 import { $, esc, fP } from "./util.js";
 

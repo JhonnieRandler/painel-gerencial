@@ -4,6 +4,7 @@
    4 meses: Gantt das atividades do cronograma vigente entre a semana de referência e corte + 4 meses
    (retrato.janela), agrupadas pela EAP nível 2: linha de base, realizado e tendência. */
 import { isoParaDia } from "./p6.js";
+import { apurarPPC } from "./programacao.js";
 import { colunas } from "./graficos.js";
 import { $, esc, nf, fP, fData, fDataC, fMes, fBR, COR, DSEM, diaSemana, dica, esconderDica } from "./util.js";
 
@@ -21,8 +22,8 @@ function pillStatus(s) {
 }
 const restrito = (x) => x.status && !LIBERADA.includes(norm(x.status));
 
-/** ctx: { prog, indice, retrato } */
-export function desenharProgramacao({ prog, indice, retrato }) {
+/** ctx: { prog, indice, retrato, aoMarcar() (opcional: a marcação S/N mudou) } */
+export function desenharProgramacao({ prog, indice, retrato, aoMarcar }) {
   const sem = prog.semana, look = prog.lookahead, ppc = prog.ppc;
   const crit = new Set((retrato?.janela?.ativ || []).filter((a) => a[8]).map((a) => a[0]));
   const dIni = isoParaDia(prog.inicio), dFim = isoParaDia(prog.fim);
@@ -35,7 +36,7 @@ export function desenharProgramacao({ prog, indice, retrato }) {
   const porStatus = {}; rest.forEach((x) => (porStatus[x.status] = (porStatus[x.status] || 0) + 1));
   const lookCrit = look ? look.itens.filter((x) => crit.has(x.idP6)).length : 0;
   $("#pKpis").innerHTML = [
-    card(`Programação${prog.numero ? " S" + prog.numero : ""}`, `${fDataC(dIni)}–${fDataC(dFim)}`, `emitida em ${fBR(prog.emissao)} · ${esc(prog.arquivo || "")}`),
+    card("Programação da semana", `até ${fDataC(dFim)}`, `${fDataC(dIni)} a ${fBR(prog.fim)} · emitida em ${fBR(prog.emissao)}`),
     card("Atividades na semana", nf(0).format(itensSem.length), `${terminam} terminam no período`),
     card("PPC da semana", ppc?.ppc == null ? "não apurado" : fP(ppc.ppc, 0),
       ppc?.ppc == null ? "reenvie a planilha com “Concluída? (S/N)” preenchida" : `${ppc.concluidas} de ${ppc.programadas} concluídas · ${ppc.nao} não`, ppc?.ppc != null && ppc.ppc < 0.8 ? "neg" : ""),
@@ -51,7 +52,7 @@ export function desenharProgramacao({ prog, indice, retrato }) {
     $("#pPpcVazio").hidden = true; $("#gPpc").hidden = false;
     const c = COR();
     colunas($("#gPpc"), {
-      cats: hist.map(([i, p]) => ({ rot: p.numero ? "S" + p.numero : fDataC(isoParaDia(p.fim)), sub: fDataC(isoParaDia(p.fim)), dica: `${p.numero ? "S" + p.numero + " · " : ""}${fBR(i)} a ${fBR(p.fim)} · ${p.concluidas}/${p.programadas}` })),
+      cats: hist.map(([i, p]) => ({ rot: fDataC(isoParaDia(p.fim)), dica: `${fBR(i)} a ${fBR(p.fim)} · ${p.concluidas}/${p.programadas}` })),
       series: [{ nome: "PPC", cor: c.prev, vals: hist.map(([, p]) => p.ppc), barra: true }],
       fmtY: (v) => fP(v, 0), yMax: 1, marcaCat: hist.findIndex(([i]) => i === prog.inicio),
     });
@@ -75,7 +76,11 @@ export function desenharProgramacao({ prog, indice, retrato }) {
       const tit = on ? `${fData(d)}${typeof meta === "number" && meta !== 1 ? ` · meta ${nf(2).format(meta)} ${x.un || ""}` : ""}` : "";
       return `<td class="dia${w === 0 || w === 6 ? " fds" : ""}${d === dFim + 1 ? " corte-col" : ""}${on ? (w0 ? " on" : " on prox") : ""}"${tit ? ` title="${esc(tit)}"` : ""}></td>`;
     }).join("");
-    const concl = x.concl === "S" ? '<span class="pill ok">✓ S</span>' : x.concl === "N" ? `<span class="pill bad" title="${esc(x.causa || "sem causa informada")}">✕ N</span>` : w0 ? '<span class="muted">—</span>' : "";
+    // semana W0: marcação S/N (e a causa do N) direto aqui — o PPC é apurado de novo a cada mudança
+    const k = w0 ? sem.itens.indexOf(x) : -1;
+    const concl = k >= 0 ? `<select class="concl ${x.concl === "S" ? "s" : x.concl === "N" ? "n" : ""}" data-k="${k}" aria-label="Concluída: ${esc(x.nome)}">
+        <option value=""${!x.concl ? " selected" : ""}>—</option><option${x.concl === "S" ? " selected" : ""}>S</option><option${x.concl === "N" ? " selected" : ""}>N</option></select>${x.concl === "N"
+        ? `<input class="inp causa" data-c="${k}" value="${esc(x.causa || "")}" placeholder="causa" aria-label="Causa: ${esc(x.nome)}">` : ""}` : "";
     const meta = x.metaSem != null ? `${nf(x.metaSem % 1 ? 1 : 0).format(x.metaSem)} ${esc(x.un || "")}` : "";
     return `<tr><td class="quebra"><span class="muted">${esc(x.id6)}</span> ${esc(x.nome)}${crit.has(x.idP6) ? ' <span class="pill run" title="caminho crítico no P6">crítica</span>' : ""}
         <div class="muted peq">${x.pacote ? esc(x.pacote) + " · " : ""}${esc(x.resp || "")}${x.idP6 ? " · P6 " + esc(x.idP6) : ""}${x.obs ? " · " + esc(x.obs) : ""}</div></td>
@@ -89,8 +94,13 @@ export function desenharProgramacao({ prog, indice, retrato }) {
     return h;
   };
   $("#pGantt").innerHTML = `<thead><tr><th>Atividade</th><th>Make-ready</th><th class="num">Período</th><th class="num">Meta sem.</th><th class="c">Concl.</th>${cab}</tr></thead><tbody>
-    ${bloco(`Semana${prog.numero ? " S" + prog.numero : ""} (W0) · ${fDataC(dIni)} a ${fDataC(dFim)}`, sem?.itens, true)}
+    ${bloco(`Semana de ${fDataC(dIni)} a ${fDataC(dFim)}`, sem?.itens, true)}
     ${look ? bloco(`Próximas duas semanas (W1–W2) · ${fDataC(isoParaDia(look.inicio))} a ${fDataC(isoParaDia(look.fim))}`, look.itens, false) : ""}</tbody>`;
+  const mudou = () => { prog.ppc = apurarPPC(sem); aoMarcar?.(); };
+  $("#pGantt").querySelectorAll("select.concl").forEach((el) => (el.onchange = () => {
+    const x = sem.itens[+el.dataset.k]; x.concl = el.value || null; if (x.concl !== "N") delete x.causa; mudou();
+  }));
+  $("#pGantt").querySelectorAll("input.causa").forEach((el) => (el.onchange = () => { sem.itens[+el.dataset.c].causa = el.value.trim(); mudou(); }));
 }
 
 /* ======================================================================= 4 meses */
@@ -117,7 +127,7 @@ export function desenharJanela({ retrato }) {
   const iniciam = naoConc.filter((a) => a[C.status] === 0 && a[C.ini] >= dd && a[C.ini] < fim);
   const terminam = naoConc.filter((a) => a[C.fim] >= dd && a[C.fim] < fim);
   $("#jKpis").innerHTML = [
-    card("Período", "4 meses", `${fData(ini)} a ${fData(fim - 1)} · da semana S${retrato.semana} em diante`),
+    card("Período", "4 meses", `${fData(ini)} a ${fData(fim - 1)} · da semana que terminou em ${fData(isoParaDia(retrato.corte))} em diante`),
     card("Atividades abertas", nf(0).format(naoConc.length), `${jan.ativ.length - naoConc.length} já concluídas no período`),
     card("No caminho crítico", nf(0).format(naoConc.filter((a) => a[C.critica]).length), "abertas, folga total ≤ 0"),
     card("Iniciam no período", nf(0).format(iniciam.length), "ainda não iniciadas"),
@@ -134,10 +144,10 @@ export function desenharJanela({ retrato }) {
   // cabeçalho do tempo: meses e semanas
   const meses = [], sems = [];
   for (let d = ini; d < fim; d++) { const t = new Date(d * 864e5); if (d === ini || t.getUTCDate() === 1) meses.push(d); }
-  for (let d = ini; d < fim; d += 7) sems.push(d);
+  for (let d = ini + 1; d < fim; d += 7) sems.push(d);   // semanas de segunda a domingo (calendário do BI)
   const s0 = isoParaDia(retrato.s0);
   const escala = `<div class="gt-escala">${meses.map((d, i) => { const w = x(meses[i + 1] ?? fim) - x(d); return `<span class="gt-mes" style="left:${x(d)}%;width:${w}%">${w > 5 ? fMes(d) : ""}</span>`; }).join("")}</div>
-    <div class="gt-escala sem">${sems.map((d) => `<span style="left:${x(d)}%;width:${(7 / N) * 100}%" title="S${(d - s0) / 7 + 1} · ${fDataC(d)} a ${fData(d + 6)}">${(d - s0) / 7 + 1}</span>`).join("")}</div>`;
+    <div class="gt-escala sem">${sems.map((d) => `<span style="left:${x(d)}%;width:${(7 / N) * 100}%" title="${fDataC(d)} a ${fData(d + 6)}">${fDataC(d + 6)}</span>`).join("")}</div>`;
   const fundo = `style="--sem:${(7 / N) * 100}%;--corte:${x(dd)}%"`;
 
   const barra = (a) => {

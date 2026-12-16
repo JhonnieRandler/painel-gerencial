@@ -180,7 +180,9 @@ table thead th{background:var(--th)}
 .recorte-btn svg{width:15px;height:15px;flex:none}
 .recorte-btn .rot{opacity:.8}
 .recorte-btn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-header .recorte-btn.ativo,header button.btn.recorte-btn.ativo:hover{background:var(--acento);border-color:var(--acento);color:#fff}
+button.btn.recorte-btn{background:var(--card);color:var(--ink);border-color:var(--line)}
+button.btn.recorte-btn:hover{border-color:var(--brand)}
+button.btn.recorte-btn.ativo,button.btn.recorte-btn.ativo:hover{background:var(--acento);border-color:var(--acento);color:#fff}
 .recorte-pop{position:absolute;left:0;top:calc(100% + 8px);z-index:60;width:min(560px,92vw);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 48px rgba(10,20,40,.28);display:flex;flex-direction:column;max-height:min(70vh,640px)}
 .recorte-pop[hidden]{display:none}
 .rp-topo{display:flex;gap:6px;padding:10px;border-bottom:1px solid var(--line)}
@@ -206,15 +208,19 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .seg button{border:0;background:var(--card);color:var(--muted);font:inherit;font-size:12px;font-weight:600;padding:6px 12px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink)}
 
-/* página Curvas: quadro do BI + tabela das semanas */
-.cv-topo{display:grid;grid-template-columns:minmax(280px,380px) minmax(0,1fr);gap:18px;align-items:start;margin:4px 0 14px}
-@media (max-width:820px){.cv-topo{grid-template-columns:1fr}}
-.quadro-av{width:100%;border-collapse:collapse;background:#95b3d7;color:#000;font-weight:700;font-size:13px;border-radius:6px;overflow:hidden}
-.quadro-av th{background:#b8cce4;color:#000;text-align:center;font-size:13px;padding:7px 10px;position:static;border:0}
-.quadro-av td{padding:5px 10px;border:0;white-space:normal}
-.quadro-av td.num{text-align:right;white-space:nowrap}
-.quadro-av tr.desv.neg td{color:#c00000}
-.quadro-av tr.desv.pos td{color:#365e2e}
+/* aba Curvas: barra do recorte, tabela das semanas */
+.barra-rec{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-bottom:12px}
+.barra-rec .muted{font-size:12px}
+.cv-topo{display:flex;justify-content:flex-start;margin:2px 0 10px}
+/* cartões previsto × realizado */
+.kpis.duplos{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.kpi.duplo .par{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 2px}
+.kpi.duplo .par>div{display:flex;flex-direction:column}
+.kpi.duplo .par>div+div{border-left:1px solid var(--line);padding-left:10px}
+.kpi.duplo .v{font-size:22px}
+.kpi.duplo.pos .v,.kpi.duplo.neg .v{color:var(--ink)}
+.kpi b.neg{color:var(--bad)}
+.kpi b.pos{color:var(--bom)}
 .tab-sem{width:auto;min-width:340px;font-size:13px}
 .tab-sem thead th{background:var(--brand);color:var(--brand-ink);text-align:center;padding:6px 12px}
 .tab-sem thead th:first-child{background:transparent}
@@ -268,8 +274,6 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .rl-hist>div{display:flex;flex-direction:column;min-height:0}
 .rl-hist h4{margin:0;font-size:8.5pt}
 .folha .legenda{font-size:8pt;margin:0}
-.folha .quadro-av{font-size:9.5pt}
-.folha .quadro-av th{font-size:9.5pt}
 .rl-sem-tab .tab-sem{min-width:0;width:100%;font-size:8.5pt}
 .rl-sem-tab .tab-sem th,.rl-sem-tab .tab-sem td{padding:1.2mm 1.5mm}
 .rl-tab{width:100%;border-collapse:collapse;font-size:8pt}
@@ -294,6 +298,9 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .rl-kpis .card{padding:1.5mm 2.5mm;border-radius:2mm;box-shadow:none;border-top-width:2px}
 .rl-kpis .kpi .v{font-size:11pt}
 .rl-kpis .kpi .l{font-size:7pt}
+.rl-kpis.dois{grid-template-columns:1fr}
+.rl-kpis .kpi.duplo .v{font-size:13pt}
+.rl-kpis .kpi.duplo .par{gap:2mm}
 .folha .svg-graf{font-size:8pt}
 
 @page{size:A3 landscape;margin:0}
@@ -307,3 +314,9 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
   html.imprimindo-a3 .folha:last-child{break-after:auto;page-break-after:auto}
   html.imprimindo-a3 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+/* programação: marcação S/N da semana */
+.tab-prog select.concl{padding:2px 4px;font-size:12px;font-weight:700}
+.tab-prog select.concl.s{color:var(--bom);border-color:var(--bom)}
+.tab-prog select.concl.n{color:var(--bad);border-color:var(--bad)}
+.tab-prog input.causa{display:block;margin-top:4px;width:150px;padding:3px 6px;font-size:12px}
+.ppc-barra{margin:0 0 8px}

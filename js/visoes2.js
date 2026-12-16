@@ -6,7 +6,7 @@
    com a classe MOI/MOD definida pelo usuário (js/efetivo.js: modeloEfetivo). */
 import { linhas, colunas, legenda } from "./graficos.js";
 import { modeloEfetivo } from "./efetivo.js";
-import { $, esc, nf, fP, fBR, fMesC, fMi } from "./util.js";
+import { $, esc, nf, fP, fBR, fMesC, fMi, cardDuplo } from "./util.js";
 
 const card = (l, v, sub, cls = "") => `<div class="card kpi ${cls}"><span class="l">${l}</span><span class="v">${v}</span><span class="l">${sub}</span></div>`;
 const cores = (el = document.documentElement) => { const cs = getComputedStyle(el), v = (k) => cs.getPropertyValue(k).trim();
@@ -44,9 +44,8 @@ export function desenharFinanceiro({ retrato, bm, comp: compSel, alvo }) {
 
   if (E.kpis) E.kpis.innerHTML = [
     card(`BM ${ult?.[I.n] ?? bm.numero} · ${fMesC(comp)}`, fMi(ult?.[I.servicos]), `medição de serviços no mês · ${fP((ult?.[I.servicos] || 0) / C)} do contrato`),
-    card("Medido acumulado", fMi(med), `${fP(med / C)} do contrato de ${fMi(C, 1)}`),
-    card(`Medido × LB até ${fMesC(comp)}`, temP6 ? `${med - lbAte >= 0 ? "+" : "−"}${fMi(Math.abs(med - lbAte))}` : "—",
-      temP6 ? `LB ${fMi(lbAte)} · medido = ${fP(lbAte ? med / lbAte : null, 0)} da LB` : "publique o P6 da semana", temP6 && med < lbAte ? "neg" : ""),
+    cardDuplo(`Acumulado até ${fMesC(comp)}`, ["Previsto (LB)", temP6 ? fMi(lbAte) : "—"], ["Medido", fMi(med)],
+      temP6 ? `<b class="${med < lbAte ? "neg" : "pos"}">desvio ${med - lbAte >= 0 ? "+" : "−"}${fMi(Math.abs(med - lbAte))}</b> · ${fP(med / C)} do contrato` : "publique o P6 da semana", temP6 && med < lbAte ? "neg" : "pos"),
     card("Físico realizado (P6)", temP6 ? fMi(fisAte) : "—", temP6 ? `avanço valorizado · ${fisAte - med >= 0 ? "a medir " + fMi(fisAte - med) : "medido acima do físico " + fMi(med - fisAte)}` : ""),
     card("Faturamento direto", fMi(somaQ("fd")), `acumulado · ${fP(somaQ("fd") / C)} do contrato`),
     card("Líquido do BM", fMi(ult?.[I.liquido]), `pago acumulado ${fMi(pago)} (com o adiantamento)`),
@@ -119,7 +118,7 @@ export function desenharFinanceiro({ retrato, bm, comp: compSel, alvo }) {
   E.quadro.innerHTML = `<thead><tr><th>BM</th><th>Competência</th><th class="num">Medição de serviços</th><th class="num">Fat. direto</th><th class="num">Valor bruto (NF)</th>
     <th class="num">Retenção</th><th class="num">Desc. adiant.</th><th class="num">ISS + INSS</th><th class="num">Glosa</th><th class="num">Líquido</th></tr></thead><tbody>`
     + bm.quadro.map((l) => lin(l).replace("<tr class=\"\"", l[I.comp] === comp && l[I.n] > 0 ? '<tr class="sel"' : "<tr")).join("") + (A ? lin(A, true) : "") + "</tbody>";
-  E.fonte.textContent = `${bm.arquivo} · BM ${bm.numero} · período ${bm.periodo} · valores em R$ milhões`;
+  E.fonte.textContent = `BM ${bm.numero} · período ${bm.periodo} · valores em R$ milhões`;
 }
 
 /* ======================================================================= efetivo */
@@ -152,9 +151,9 @@ export function desenharEfetivo({ ap, hist, mes, cfg }) {
   $("#efKpis").innerHTML = [
     card(`Presentes em ${fBR(u[0])}`, nf0(u[1] + u[2] + u[3]), `${nf0(u[1])} MOI · ${nf0(u[2])} MOD · ${nf0(u[3])} terceirizados · ${nf0(u[4])} afastados (resumo da planilha)`),
     card("HH no último dia", u[5] == null ? "—" : nf0((u[5] || 0) + (u[6] || 0) + (u[7] || 0)), u[5] == null ? "" : `${nf0(u[5])} MOI · ${nf0((u[6] || 0) + (u[7] || 0))} MOD + terceiros`),
-    card(`Contratados ${fMesC(mes)}`, nf0(tot(R)), `em ${dSel ? fBR(dSel) : "—"}${P ? ` · previsto ${nf0(tot(P))}${dif(tot(R), tot(P))}` : " · sem previsto para o mês"}`, P && tot(R) < tot(P) * 0.9 ? "neg" : ""),
-    card(`MOI ${fMesC(mes)}`, nf0(R?.MOI), P ? `previsto ${nf0(P.MOI)}${dif(R?.MOI, P.MOI)}` : ""),
-    card(`MOD ${fMesC(mes)}`, nf0(R?.MOD), `${nf0((R?.MOD ?? 0) - (R?.TER ?? 0))} próprios + ${nf0(R?.TER)} terceirizados${P ? ` · previsto ${nf0(P.MOD)}${dif(R?.MOD, P.MOD)}` : ""}`),
+    cardDuplo(`Efetivo total · ${fMesC(mes)}`, ["Previsto", P ? nf0(tot(P)) : "—"], ["Contratados", nf0(tot(R))], `em ${dSel ? fBR(dSel) : "—"}${P ? ` · diferença ${dif(tot(R), tot(P)).slice(3)}` : " · sem previsto para o mês"}`, P && tot(R) < tot(P) * 0.9 ? "neg" : ""),
+    cardDuplo(`MOI · ${fMesC(mes)}`, ["Previsto", P ? nf0(P.MOI) : "—"], ["Contratados", nf0(R?.MOI)], P ? `diferença ${dif(R?.MOI, P.MOI).slice(3)}` : ""),
+    cardDuplo(`MOD · ${fMesC(mes)}`, ["Previsto", P ? nf0(P.MOD) : "—"], ["Contratados", nf0(R?.MOD)], `${nf0((R?.MOD ?? 0) - (R?.TER ?? 0))} próprios + ${nf0(R?.TER)} terceirizados${P ? ` · diferença ${dif(R?.MOD, P.MOD).slice(3)}` : ""}`),
     card("Pico previsto", picoPrev == null ? "—" : nf0(picoPrev), hist ? `proposta · ${hist.funcoes.length} funções` : "envie o histograma previsto"),
   ].join("");
 

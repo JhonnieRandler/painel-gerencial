@@ -37,3 +37,8 @@ export function dica(e, titulo, linhas) {
   d.style.top = (e.clientY + h + 20 > H ? e.clientY - h - 12 : e.clientY + 14) + "px";
 }
 export const esconderDica = () => { $("#dica").hidden = true; };
+
+/** Cartão com previsto e realizado lado a lado (a, b = [rótulo, valor]) e uma linha de rodapé (HTML). */
+export const cardDuplo = (titulo, a, b, rodape = "", cls = "") => `<div class="card kpi duplo ${cls}"><span class="l">${titulo}</span>
+  <div class="par"><div><span class="l">${a[0]}</span><span class="v">${a[1]}</span></div><div><span class="l">${b[0]}</span><span class="v">${b[1]}</span></div></div>
+  <span class="l">${rodape}</span></div>`;

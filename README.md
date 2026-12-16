@@ -47,20 +47,20 @@ Dá para enviar só a programação, o BM ou a apropriação (sem os CSV): o cro
   (documento `efetivo/config`). Do resumo diário fica só o último dia enviado (presentes, afastados e HH). Nomes de pessoas nunca são guardados. A comparação por função casa os nomes sem acento e sem
   "noturno".
 
-### Recorte da EAP, Curvas e Relatório A3
+### Relatório A3, Curvas e programação
 
-- **Recorte (cabeçalho):** árvore da EAP com todos os níveis do cronograma vigente, como o segmentador do BI.
-  Marcar um grupo marca os subníveis; dá para combinar grupos. Painel, Curvas, 4 meses, Programação (pelas
-  linhas com ID P6) e Relatório A3 seguem o recorte; Financeiro e Efetivo são do contrato inteiro; os marcos
-  têm EAP própria. A seleção fica guardada no navegador. Em semanas antigas, grupos até o nível 3 saem do
-  retrato; os mais fundos, do cronograma vigente.
-- **Curvas:** curva acumulada mensal no formato do BI ("Mês Fechado", com os valores em cada ponto), o quadro
-  "Percentual de avanço semanal" e a tabela LB/real/desvio das semanas em volta do corte. Usa as quantidades
-  mensais por atividade do recurso de peso (`qm` no cronograma vigente).
-- **Relatório A3:** duas folhas A3 deitadas no formato do OPR; "Gerar PDF" abre a impressão do navegador
-  (escolha "Salvar como PDF", tamanho A3, paisagem, sem margens). Pontos de atenção: um por linha, guardados
-  por data de corte (`notas/{corte}`).
-- Datas-resumo (semana, mês, período) mostram sempre o **último dia**. Desvios são escritos em "%".
+- **Relatório A3 (primeira aba):** duas folhas A3 deitadas no formato do OPR, sempre do contrato inteiro e sem
+  nomes de arquivos ou de linha de base. Principais marcos de contrato (grupo "Principais Marcos de Contrato" da
+  EAP de marcos). "Gerar PDF" abre a impressão do navegador (Salvar como PDF, A3, paisagem, sem margens).
+  Pontos de atenção: um por linha, guardados por data de corte (`notas/{corte}`).
+- **Curvas:** indicadores (previsto e realizado no mesmo quadro), curva mensal no formato do BI ("Mês Fechado",
+  valores em cada ponto, linha de corte na data do fim da semana) ou semanal, tabela LB/real/desvio das semanas,
+  avanço semanal, tabela da EAP, marcos e atividades que mais pesam. O **recorte da EAP** (árvore com todos os
+  níveis, combinando grupos) vale só para esta aba. A curva mensal sai do cronograma vigente (`qm`); em semanas
+  antigas, do retrato (só o contrato).
+- **Programação:** a coluna Concl. da semana tem S/N (e a causa do N); o PPC é recalculado na hora e "Salvar PPC"
+  grava. Reenviar a planilha da mesma semana substitui as marcações pelas dela.
+- Datas-resumo (semana, mês, período) mostram sempre o **último dia** — nada de "S22". Desvios em "%".
 
 ## Dados no Firestore
 
@@ -104,8 +104,8 @@ js/programacao.js       leitura da planilha de programação semanal (SheetJS, c
 js/medicao.js           leitura da Medição Cliente (RESUMO e CAPEX)
 js/efetivo.js           leitura da apropriação diária e do histograma previsto (CSV)
 js/visoes2.js           telas: Financeiro e Efetivo (e o editor de funções/MOI/MOD)
-js/recorte.js           recorte da EAP no cabeçalho (árvore, seleção, "está no recorte?")
-js/curvas.js            aba Curvas e os cálculos do recorte (somar, curva mensal, semanas)
+js/recorte.js           recorte da EAP da aba Curvas (árvore, seleção, "está no recorte?")
+js/curvas.js            cálculos do recorte (somar, curva mensal) e a tabela das semanas
 js/relatorio.js         relatório A3 (2 folhas) e o PDF pela impressão
 js/util.js              formatação comum
 js/graficos.js          gráficos SVG (curva S e colunas semanais)

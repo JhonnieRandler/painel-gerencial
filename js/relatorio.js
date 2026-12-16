@@ -1,15 +1,15 @@
 /* Relatório gerencial A3 — duas folhas A3 deitadas no formato do relatório OPR, montadas com o que o painel já
-   tem. Segue a semana e o recorte do topo. "Gerar PDF" usa a impressão do navegador (@page A3 landscape em
+   tem. Segue a semana escolhida no topo. "Gerar PDF" usa a impressão do navegador (@page A3 landscape em
    css/app.css): escolha "Salvar como PDF".
-   Folha 1: cabeçalho, quadro de avanço semanal, curva mensal (formato do Power BI) com a tabela das semanas,
-   marcos, avanço por EAP com faróis e pontos de atenção.
+   Sempre do contrato inteiro. Folha 1: cabeçalho, previsto × realizado (semana e acumulado), curva mensal (formato do Power BI) com a tabela das semanas,
+   principais marcos de contrato, avanço por EAP com faróis e pontos de atenção.
    Folha 2: financeiro (BM × LB), histogramas MOI e MOD, programação da semana (PPC), visão de 4 meses e as
    atividades que mais pesam no desvio.
    As folhas têm cores próprias, sempre as do tema claro (é papel). */
-import { quadroHtml, semanasHtml, desenharMensal } from "./curvas.js";
+import { semanasHtml, desenharMensal } from "./curvas.js";
 import { desenharFinanceiro, histogramasEfetivo } from "./visoes2.js";
 import { legenda } from "./graficos.js";
-import { $, esc, nf, fP, fRel, fData, fDataC, fBR, fMesC, COR } from "./util.js";
+import { $, esc, nf, fP, fPP, fRel, fData, fDataC, fBR, fMesC, COR, cardDuplo } from "./util.js";
 import { isoParaDia } from "./p6.js";
 
 const st = ["não iniciada", "em andamento", "concluída"];
@@ -20,15 +20,24 @@ const bloco = (titulo, corpo, cls = "", extra = "") => `<section class="rl-bloco
 function cabecalho(c, folha) {
   return `<header class="rl-cab">
     <div class="rl-marca"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1e3a6e"/><path d="M12 50 C24 49 28 44 33 34 S44 16 54 14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M12 50 C22 49.5 28 47 33 40" fill="none" stroke="#e06a17" stroke-width="4" stroke-linecap="round"/></svg>
-      <div><b>RELATÓRIO GERENCIAL SEMANAL</b><span>Consórcio Santa Dulce · ${esc(c.projeto)}</span></div></div>
-    <div class="rl-rec"><span>Recorte</span><b>${esc(c.recorte)}</b></div>
-    <div class="rl-sem"><b>Semana ${c.r.semana}</b><span>${esc(c.periodo)} · corte ${fBR(c.r.corte)}</span><span>LB: ${esc(c.r.projeto.baseline || "—")} · folha ${folha}/2</span></div>
+      <div><b>RELATÓRIO GERENCIAL SEMANAL</b><span>Consórcio Santa Dulce</span></div></div>
+    <div class="rl-rec"><span>Avanço até</span><b>${fBR(c.r.corte)}</b></div>
+    <div class="rl-sem"><b>Semana de ${esc(c.periodo)}</b><span>folha ${folha}/2</span></div>
   </header>`;
+}
+
+/** Previsto × realizado da semana e do acumulado, lado a lado, com o desvio. */
+function kpisFisico(k) {
+  const dv = (v) => `<b class="${v < -5e-5 ? "neg" : "pos"}">desvio ${fPP(v)}</b>`;
+  return `<div class="rl-kpis dois">
+    ${cardDuplo(`Semana até ${fDataC(k.fimSem)}`, ["Previsto", fP(k.semPrev)], ["Realizado", fP(k.semReal)], dv(k.semReal - k.semPrev), k.semReal < k.semPrev ? "neg" : "pos")}
+    ${cardDuplo(`Acumulado até ${fDataC(k.fimSem)}`, ["Previsto", fP(k.acPrev)], ["Realizado", fP(k.acReal)], `${dv(k.acReal - k.acPrev)} · SPI ${k.spi == null ? "—" : nf(2).format(k.spi)}`, k.acReal < k.acPrev ? "neg" : "pos")}
+  </div>`;
 }
 
 function tabEap(c) {
   return `<table class="rl-tab"><thead><tr><th rowspan="2">Descrição</th><th rowspan="2" class="num">Peso</th><th colspan="2" class="c">Mês anterior (acum.)</th>
-      <th colspan="3" class="c">Semana S${c.r.semana}</th><th colspan="3" class="c">Acumulado até a semana</th><th rowspan="2" class="num">Peso × desvio</th></tr>
+      <th colspan="3" class="c">Semana até ${fDataC(c.kpis.fimSem)}</th><th colspan="3" class="c">Acumulado até ${fDataC(c.kpis.fimSem)}</th><th rowspan="2" class="num">Peso × desvio</th></tr>
     <tr><th class="num">Realizado</th><th class="num">Desvio</th><th class="num">Previsto</th><th class="num">Realizado</th><th class="num">Desv. rel.</th><th class="num">Previsto</th><th class="num">Realizado</th><th class="num">Desv. rel.</th></tr></thead>
     <tbody>${c.eap.map(({ nome, nivel, m }) => `<tr class="${nivel === 0 ? "total" : ""}"><td class="quebra" style="padding-left:${4 + nivel * 10}px">${esc(nome)}</td><td class="num">${fP(m.peso)}</td>
       <td class="num">${fP(m.mesReal)}</td><td class="num">${fRel(m.mesDesv)}</td><td class="num">${fP(m.semPrev)}</td><td class="num">${fP(m.semReal)}</td><td class="num">${farol(m.semDesv)}${fRel(m.semDesv)}</td>
@@ -79,9 +88,9 @@ export function montarRelatorio(c) {
   <article class="folha" id="rlF1">
     ${cabecalho(c, 1)}
     <div class="rl-grade g1">
-      ${bloco("Avanço físico semanal", `${quadroHtml(`Percentual de avanço semanal – ${c.recorte}`, c.quadro)}${c.semanas ? `<div class="rl-sem-tab">${semanasHtml(c.semanas)}</div>` : ""}`, "a-quadro")}
+      ${bloco("Avanço físico", `${kpisFisico(c.kpis)}<div class="rl-sem-tab">${semanasHtml(c.semanas)}</div>`, "a-quadro")}
       ${bloco("Curva de avanço", `<div class="legenda" id="rlLegCurva"></div><div class="rl-graf" id="rlCurva"></div>`, "a-curva", "acumulado mensal · LB × real × tendência")}
-      ${bloco("Marcos críticos", tabMarcos(c), "a-marcos")}
+      ${bloco("Principais marcos de contrato", tabMarcos(c), "a-marcos")}
       ${bloco("Avanço por EAP", tabEap(c), "a-eap", "desvio relativo = realizado ÷ previsto − 1")}
       ${bloco("Pontos de atenção", pontos, "a-pontos")}
     </div>
@@ -91,7 +100,7 @@ export function montarRelatorio(c) {
     <div class="rl-grade g2">
       ${bloco("Avanço financeiro", c.fin ? `<div class="rl-kpis" id="rlFinKpis"></div><div class="legenda" id="rlFinLeg"></div><div class="rl-graf" id="rlFin"></div>` : `<p class="rl-vazio">Nenhum boletim de medição publicado.</p>`, "b-fin", c.fin ? `BM até ${fMesC(c.fin.comp)} · contrato inteiro` : "")}
       ${bloco("Histogramas de mão de obra", c.ef ? `<div class="rl-hist"><div><h4>MOI</h4><div class="legenda" id="rlMoiLeg"></div><div class="rl-graf" id="rlMoi"></div></div><div><h4>MOD</h4><div class="legenda" id="rlModLeg"></div><div class="rl-graf" id="rlMod"></div></div></div>` : `<p class="rl-vazio">Nenhuma apropriação publicada.</p>`, "b-hist", c.ef ? `contratados no fim do mês × proposta · contrato inteiro` : "")}
-      ${bloco(`Programação de serviços${c.prog?.numero ? " (semana " + c.prog.numero + ")" : ""}`, tabProg(c), "b-prog")}
+      ${bloco(`Programação de serviços${c.prog ? " · semana até " + fBR(c.prog.fim).slice(0, 5) : ""}`, tabProg(c), "b-prog")}
       ${bloco("Visão 4 meses", tabJanela(c), "b-jan", "abertas no período: críticas e atrasadas primeiro")}
       ${bloco("Atividades que mais pesam no desvio", tabImpacto(c), "b-imp")}
     </div>
