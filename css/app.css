@@ -1,10 +1,13 @@
 /* Painel Gerencial — estilos próprios (o resto vem de css/base.css, igual aos outros controles). */
 
-/* cores das séries (guia de visualização: categóricas 1-3, validadas no claro e no escuro) */
-:root{ --s-prev:#257de0; --s-real:#f47230; --s-tend:#00b894;
-  --st-bom:#0aac23; --st-atencao:#fbb315; --st-critico:#dc3c3d; }
-@media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])){ --s-prev:#338ced; --s-real:#e76624; --s-tend:#00a888; } }
-:root[data-theme="dark"]{ --s-prev:#338ced; --s-real:#e76624; --s-tend:#00a888; }
+/* cores das séries — as do Power BI do contrato: LB azul-marinho, realizado verde, tendência laranja; medido roxo.
+   Validadas (CVD e contraste) no claro e no escuro; o marinho é escuro de propósito (pedido), por isso toda curva
+   tem legenda e rótulos diretos. */
+:root{ --s-prev:#1e3a6e; --s-real:#0e9a6b; --s-tend:#e06a17;
+  --st-bom:#0aac23; --st-atencao:#fbb315; --st-critico:#dc3c3d;
+  --brand:#1e3a6e; --brand-ink:#fff; --acento:#e06a17; --bad:#d62f2f; --bom:#2e7d32; }
+@media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])){ --s-prev:#7fa3e6; --s-real:#22b37d; --s-tend:#ee8132; --brand:#7fa3e6; --brand-ink:#0d1626; --bad:#ff6b6b; --bom:#5cc46a; } }
+:root[data-theme="dark"]{ --s-prev:#7fa3e6; --s-real:#22b37d; --s-tend:#ee8132; --brand:#7fa3e6; --brand-ink:#0d1626; --bad:#ff6b6b; --bom:#5cc46a; }
 
 /* cabeçalho */
 header .marca{display:flex;align-items:center;gap:12px;min-width:0}
@@ -12,7 +15,7 @@ header .logo{width:40px;height:40px;flex:none}
 header .logo .lf{fill:var(--brand)}
 header .logo .ll{stroke:var(--brand-ink)}
 header .logo .li-s{stroke:var(--brand-ink)}
-header .logo .li-t{stroke:#f6b26b}
+header .logo .li-t{stroke:var(--acento)}
 @media (max-width:600px){header .logo{width:34px;height:34px}}
 header label select{margin-left:4px}
 
@@ -134,9 +137,173 @@ td.quebra{white-space:normal;min-width:220px}
 .gt-escala.sem span{font-weight:400;font-size:10px;color:var(--muted);text-align:center;padding-left:0;border-left-color:var(--grid)}
 
 /* fase 3: série "medido" (slot 4) e categorias do efetivo (slots 5-7), validadas no claro e no escuro */
-:root{ --s-med:#f2a600; --s-5:#ee7fac; --s-6:#008a17; --s-7:#6a4ce2; }
-@media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])){ --s-med:#d28e05; --s-5:#e24d8b; --s-6:#0aac23; --s-7:#9887ef; } }
-:root[data-theme="dark"]{ --s-med:#d28e05; --s-5:#e24d8b; --s-6:#0aac23; --s-7:#9887ef; }
+:root{ --s-med:#7048e8; --s-5:#ee7fac; --s-6:#008a17; --s-7:#6a4ce2; }
+@media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])){ --s-med:#a48bf2; --s-5:#e24d8b; --s-6:#0aac23; --s-7:#9887ef; } }
+:root[data-theme="dark"]{ --s-med:#a48bf2; --s-5:#e24d8b; --s-6:#0aac23; --s-7:#9887ef; }
 .tab-eap tr.sub td{font-weight:600}
 
 #fiQuadro tr.sel td{background:var(--sel, color-mix(in srgb, var(--s-prev) 10%, transparent));font-weight:600}
+
+
+/* ======================================================================= identidade visual (v. 2026-12) */
+/* cabeçalho em faixa marinho, como o cabeçalho dos quadros do BI; abas em cartão logo abaixo */
+header{background:linear-gradient(100deg,#14284d 0%,#1e3a6e 60%,#24467f 100%);border-bottom:0;color:#fff;box-shadow:0 2px 10px rgba(10,20,40,.18)}
+header h1{color:#fff;letter-spacing:.2px}
+header .src{color:#c9d6ee}
+header .muted{color:#c9d6ee}
+header .logo .lf{fill:#fff}
+header .logo .ll,header .logo .li-s{stroke:#1e3a6e}
+header button.btn,header select{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.28)}
+header button.btn:hover{border-color:#fff;background:rgba(255,255,255,.18)}
+header select option{color:#191919}
+header #conta .lnk{color:#fff;border-color:rgba(255,255,255,.28)}
+.abas{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 6px;box-shadow:none}
+.abas button{padding:11px 12px 9px}
+.abas button.on{color:var(--brand);border-bottom-color:var(--acento)}
+:root[data-theme="dark"] .abas button.on{color:var(--ink)}
+.card{box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.card h2{color:var(--ink)}
+.kpi{border-top:3px solid var(--brand);padding-top:10px}
+.kpi.neg{border-top-color:var(--bad)}
+.kpi.pos{border-top-color:var(--bom)}
+.kpi .v{font-size:24px}
+.kpi.pos .v{color:var(--bom)}
+th{text-transform:none}
+table thead th{background:var(--th)}
+.graf.alto{height:clamp(320px,52vh,520px)}
+.svg-graf .rot-pt{font-size:11px;font-weight:600;paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round}
+
+/* botão do recorte (cabeçalho) e a árvore da EAP */
+.topo-acoes{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.recorte{position:relative}
+.recorte-btn{display:inline-flex;align-items:center;gap:6px;max-width:340px}
+.recorte-btn svg{width:15px;height:15px;flex:none}
+.recorte-btn .rot{opacity:.8}
+.recorte-btn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header .recorte-btn.ativo,header button.btn.recorte-btn.ativo:hover{background:var(--acento);border-color:var(--acento);color:#fff}
+.recorte-pop{position:absolute;left:0;top:calc(100% + 8px);z-index:60;width:min(560px,92vw);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 48px rgba(10,20,40,.28);display:flex;flex-direction:column;max-height:min(70vh,640px)}
+.recorte-pop[hidden]{display:none}
+.rp-topo{display:flex;gap:6px;padding:10px;border-bottom:1px solid var(--line)}
+.rp-topo .inp{flex:1;min-width:0}
+.rp-arvore{overflow:auto;padding:6px 4px;flex:1}
+.rp-pe{padding:8px 12px;border-top:1px solid var(--line);font-size:12px}
+.no{display:flex;align-items:center;gap:2px;padding:2px 8px 2px calc(4px + var(--n) * 18px);border-radius:6px;font-size:13px}
+.no:hover{background:var(--hover)}
+.no.on{background:color-mix(in srgb,var(--brand) 9%,transparent)}
+.no .seta{width:22px;height:22px;border:0;background:none;color:var(--muted);cursor:pointer;font-size:12px;flex:none;border-radius:4px}
+.no .seta:disabled{cursor:default}
+.no .seta:not(:disabled):hover{background:var(--grid);color:var(--ink)}
+.no label{display:flex;align-items:center;gap:7px;flex:1;min-width:0;cursor:pointer;padding:3px 0}
+.no input{accent-color:var(--brand);width:15px;height:15px;flex:none;margin:0}
+.no .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.no .nm.branco{font-style:italic;color:var(--muted)}
+.no .pc{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;flex:none}
+.inp{font:inherit;font-size:13px;padding:6px 9px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
+
+/* botões de escolha (Mensal / Semanal) */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--card);color:var(--muted);font:inherit;font-size:12px;font-weight:600;padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink)}
+
+/* página Curvas: quadro do BI + tabela das semanas */
+.cv-topo{display:grid;grid-template-columns:minmax(280px,380px) minmax(0,1fr);gap:18px;align-items:start;margin:4px 0 14px}
+@media (max-width:820px){.cv-topo{grid-template-columns:1fr}}
+.quadro-av{width:100%;border-collapse:collapse;background:#95b3d7;color:#000;font-weight:700;font-size:13px;border-radius:6px;overflow:hidden}
+.quadro-av th{background:#b8cce4;color:#000;text-align:center;font-size:13px;padding:7px 10px;position:static;border:0}
+.quadro-av td{padding:5px 10px;border:0;white-space:normal}
+.quadro-av td.num{text-align:right;white-space:nowrap}
+.quadro-av tr.desv.neg td{color:#c00000}
+.quadro-av tr.desv.pos td{color:#365e2e}
+.tab-sem{width:auto;min-width:340px;font-size:13px}
+.tab-sem thead th{background:var(--brand);color:var(--brand-ink);text-align:center;padding:6px 12px}
+.tab-sem thead th:first-child{background:transparent}
+.tab-sem tbody th{background:transparent;font-weight:700;position:static}
+.tab-sem td{text-align:center;font-variant-numeric:tabular-nums}
+.tab-sem td.neg{color:var(--bad);font-weight:700}
+.tab-sem td.pos{color:var(--bom);font-weight:700}
+
+/* efetivo: configuração das funções */
+.cfg-ef summary{cursor:pointer;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;list-style:none}
+.cfg-ef summary::-webkit-details-marker{display:none}
+.cfg-ef summary h2{margin:0}
+.cfg-ef summary h2::before{content:"▸ ";color:var(--muted)}
+.cfg-ef[open] summary h2::before{content:"▾ "}
+.cfg-ef table{margin-top:10px}
+.cfg-ef .inp{width:100%;min-width:200px;box-sizing:border-box}
+.acoes{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+
+/* ======================================================================= relatório A3 (2 folhas deitadas) */
+.rl-barra{display:flex;justify-content:space-between;align-items:center;gap:10px 20px;flex-wrap:wrap;margin-bottom:12px}
+.rl-barra h2{margin:0 0 2px}
+.rl-barra .acoes{margin:0}
+#rlPontos{margin-bottom:12px}
+.rl-vista{position:relative;overflow:hidden}
+#rlFolhas{transform-origin:0 0;width:max-content}
+/* a folha é papel: tema claro sempre, com as cores das séries do claro */
+.folha{--bg:#fff;--card:#fff;--ink:#16202e;--muted:#5b6472;--line:#cfd6df;--grid:#e9edf2;--th:#e8eef7;--soft:#f3f6fa;--hover:#f3f6fa;
+  --s-prev:#1e3a6e;--s-real:#0e9a6b;--s-tend:#e06a17;--s-med:#7048e8;--brand:#1e3a6e;--brand-ink:#fff;--bad:#c62828;--bom:#2e7d32;
+  color-scheme:light;width:420mm;height:297mm;box-sizing:border-box;padding:7mm 8mm;background:#fff;color:var(--ink);
+  display:flex;flex-direction:column;gap:4mm;margin-bottom:8mm;box-shadow:0 4px 18px rgba(0,0,0,.18);font:9pt/1.3 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+.rl-cab{display:grid;grid-template-columns:1.2fr 1fr 1fr;align-items:center;gap:6mm;background:linear-gradient(100deg,#14284d,#1e3a6e 65%,#24467f);color:#fff;border-radius:3mm;padding:3mm 5mm;position:static;box-shadow:none}
+.rl-marca{display:flex;align-items:center;gap:3mm}
+.rl-marca svg{width:11mm;height:11mm;flex:none;background:#fff;border-radius:2.5mm}
+.rl-marca b{display:block;font-size:13pt;letter-spacing:.4px}
+.rl-marca span,.rl-sem span,.rl-rec span{display:block;color:#c9d6ee;font-size:8.5pt}
+.rl-rec{text-align:center}
+.rl-rec b{font-size:11pt;color:#fff}
+.rl-sem{text-align:right}
+.rl-sem b{font-size:13pt}
+.rl-grade{flex:1;display:grid;gap:4mm;min-height:0}
+.g1{grid-template-columns:88mm 1fr 98mm;grid-template-rows:112mm 1fr;grid-template-areas:"quadro curva marcos" "eap eap pontos"}
+.g2{grid-template-columns:1fr 1fr 1fr;grid-template-rows:105mm 1fr;grid-template-areas:"fin fin hist" "prog jan imp"}
+.a-quadro{grid-area:quadro}.a-curva{grid-area:curva}.a-marcos{grid-area:marcos}.a-eap{grid-area:eap}.a-pontos{grid-area:pontos}
+.b-fin{grid-area:fin}.b-hist{grid-area:hist}.b-prog{grid-area:prog}.b-jan{grid-area:jan}.b-imp{grid-area:imp}
+.rl-bloco{border:1px solid var(--line);border-radius:2.5mm;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.rl-bloco h3{margin:0;padding:1.6mm 3mm;background:var(--th);border-bottom:2px solid var(--s-tend);font-size:9.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.3px;color:#14284d}
+.rl-bloco h3 span{font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted);font-size:8pt}
+.rl-corpo{padding:2.5mm 3mm;flex:1;min-height:0;display:flex;flex-direction:column;gap:2mm;overflow:hidden}
+.rl-graf{flex:1;min-height:0;position:relative}
+.rl-hist{display:grid;grid-template-rows:1fr 1fr;gap:2mm;flex:1;min-height:0}
+.rl-hist>div{display:flex;flex-direction:column;min-height:0}
+.rl-hist h4{margin:0;font-size:8.5pt}
+.folha .legenda{font-size:8pt;margin:0}
+.folha .quadro-av{font-size:9.5pt}
+.folha .quadro-av th{font-size:9.5pt}
+.rl-sem-tab .tab-sem{min-width:0;width:100%;font-size:8.5pt}
+.rl-sem-tab .tab-sem th,.rl-sem-tab .tab-sem td{padding:1.2mm 1.5mm}
+.rl-tab{width:100%;border-collapse:collapse;font-size:8pt}
+.rl-tab th,.rl-tab td{padding:1mm 1.5mm;border-bottom:1px solid var(--grid);white-space:nowrap}
+.rl-tab th{background:var(--th);position:static;font-size:7.5pt}
+.rl-tab th.c,.rl-tab td.c{text-align:center}
+.rl-tab td.num,.rl-tab th.num{text-align:right;font-variant-numeric:tabular-nums}
+.rl-tab td.quebra{white-space:normal;min-width:0}
+.rl-tab tr.total td{font-weight:700;background:var(--soft)}
+.rl-tab .farol{width:3.2mm;height:3.2mm;font-size:6pt;margin-right:1mm}
+.rl-tab .neg,.folha .neg{color:var(--bad);font-weight:600}
+.rl-pill{display:inline-block;padding:.3mm 2mm;border-radius:3mm;font-size:7.5pt;font-weight:600}
+.rl-pill.ok{background:#e3f3e5;color:#1d6b2a}.rl-pill.bad{background:#fde5e5;color:#b3261e}.rl-pill.todo{background:#eef1f5;color:#3d4757}
+.rl-crit{color:var(--st-critico);font-size:7pt}
+.rl-nota{color:var(--muted);font-size:7.5pt;margin:0}
+.rl-vazio{color:var(--muted);font-style:italic;margin:0}
+.rl-pontos{margin:0;padding-left:5mm;display:flex;flex-direction:column;gap:1.5mm;font-size:9pt}
+.rl-ppc{display:flex;gap:4mm;align-items:baseline;flex-wrap:wrap}
+.rl-ppc b{font-size:12pt;color:#14284d}
+.rl-ppc span{color:var(--muted);font-size:8pt}
+.rl-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:2mm}
+.rl-kpis .card{padding:1.5mm 2.5mm;border-radius:2mm;box-shadow:none;border-top-width:2px}
+.rl-kpis .kpi .v{font-size:11pt}
+.rl-kpis .kpi .l{font-size:7pt}
+.folha .svg-graf{font-size:8pt}
+
+@page{size:A3 landscape;margin:0}
+@media print{
+  html.imprimindo-a3 body{background:#fff}
+  html.imprimindo-a3 header,html.imprimindo-a3 .abas,html.imprimindo-a3 .rl-barra,html.imprimindo-a3 #rlPontos,
+  html.imprimindo-a3 .tab:not(#tab-relatorio),html.imprimindo-a3 #dica,html.imprimindo-a3 .carregando{display:none !important}
+  html.imprimindo-a3 main{padding:0;max-width:none}
+  html.imprimindo-a3 .rl-vista{height:auto !important;overflow:visible}
+  html.imprimindo-a3 .folha{margin:0;box-shadow:none;break-after:page;page-break-after:always}
+  html.imprimindo-a3 .folha:last-child{break-after:auto;page-break-after:auto}
+  html.imprimindo-a3 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

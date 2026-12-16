@@ -53,11 +53,11 @@ function teto(max) {
 
 /**
  * Linhas. opts: { n, rotX(i) -> texto da dica, ticks: [{i, rot}], series: [{nome, cor, vals, tracejado}],
- *   yMax, fmtY, marcaI (linha vertical do corte), marcaRot }
+ *   yMax, fmtY, marcaI (linha vertical do corte), marcaRot, rotulos: [i] (valores escritos nesses pontos), margemD }
  */
 export function linhas(cont, opts) {
   const W = Math.max(320, cont.clientWidth), H = cont.clientHeight || 320;
-  const m = { l: 46, r: 92, t: 12, b: 26 };
+  const m = { l: 46, r: opts.margemD ?? (opts.rotulos ? 24 : 92), t: opts.rotulos ? 18 : 12, b: 26 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
   const { n, series, fmtY } = opts;
   const yMax = opts.yMax ?? teto(Math.max(...series.flatMap((s) => s.vals.filter((v) => v != null))));
@@ -84,6 +84,21 @@ export function linhas(cont, opts) {
     if (!d) continue;
     el("path", { d, fill: "none", stroke: s.cor, "stroke-width": 2, "stroke-dasharray": s.tracejado ? "6 4" : null, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
     fins.push({ s, i: ultimo, y: Y(s.vals[ultimo]) });
+  }
+  // rótulos em pontos escolhidos (ex.: fim de cada mês, como no Power BI): o maior valor acima do ponto, os outros
+  // abaixo — no lugar dos rótulos de fim de linha
+  if (opts.rotulos) {
+    for (const i of opts.rotulos) {
+      const vs = series.filter((s) => s.vals[i] != null).sort((a, b) => b.vals[i] - a.vals[i]);
+      let abaixo = 0;
+      vs.forEach((s, k) => {
+        const y = Y(s.vals[i]);
+        el("circle", { cx: X(i), cy: y, r: 3, fill: s.cor, class: "ponto" }, svg);
+        const ty = k === 0 ? y - 8 : y + 15 + 12 * abaixo++;
+        txt(svg, X(i), ty, fmtY(s.vals[i]), { "text-anchor": "middle", class: "rot-pt", fill: s.cor });
+      });
+    }
+    fins.length = 0;
   }
   // rótulos diretos no fim (afasta os que colidem)
   fins.sort((a, b) => a.y - b.y);

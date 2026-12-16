@@ -12,13 +12,19 @@ import { lerProgramacao } from "./programacao.js";
 import { ehMedicao, ABAS_MEDICAO, lerMedicao, resumoMedicao } from "./medicao.js";
 import { ehApropriacao, lerApropriacao, lerHistograma } from "./efetivo.js";
 import { desenharProgramacao, desenharJanela, ligarJanela } from "./visoes.js";
-import { desenharFinanceiro, desenharEfetivo } from "./visoes2.js";
+import { desenharFinanceiro, desenharEfetivo, desenharConfigEfetivo } from "./visoes2.js";
+import { abrirCurvas, desenharCurvas as desenharPaginaCurvas, somar, serieMensal, tabelaSemanas } from "./curvas.js";
+import { montarRelatorio, ajustarEscala, imprimir } from "./relatorio.js";
+import { modeloEfetivo } from "./efetivo.js";
+import { mesesEfetivo } from "./visoes2.js";
+import { iniciarRecorte, aoMudar, fonteAtual, efetivos, dentro, nomeRecorte, ativo as recorteAtivo, esquecerFonte } from "./recorte.js";
+import { apurarPPC } from "./programacao.js";
 
 import { $, DIA, esc, nf, fP, fPP, fRel, fData, fDataC, fMes, fBR, fMesC, fMi, COR } from "./util.js";
 
 const ST = { G: null, indice: null, retrato: null, cache: new Map(), grupo: "", abertos: new Set(), grupoMarcos: null,
   progs: new Map(), prog: null, aba: "painel", docs: new Map() };
-const ABAS = ["painel", "prog", "meses", "fin", "efetivo", "fechar"];
+const ABAS = ["painel", "curvas", "prog", "meses", "fin", "efetivo", "relatorio", "fechar"];
 
 /* ======================================================================= início */
 export async function iniciar({ G, indice }) {
@@ -27,19 +33,20 @@ export async function iniciar({ G, indice }) {
   document.querySelectorAll("#nav button").forEach((b) => b.onclick = () => abrirAba(b.dataset.tab));
   $("#selSemana").onchange = (e) => carregarSemana(e.target.value);
   $("#selProg").onchange = (e) => carregarProgramacao(e.target.value);
-  ligarJanela(() => ST.retrato && desenharJanela({ retrato: ST.retrato }));
+  ligarJanela(() => ST.retrato && desenharJanela({ retrato: janelaRecorte() }));
   $("#selBm").onchange = (e) => abrirFinanceiro(e.target.value);
   $("#selEfMes").onchange = (e) => abrirEfetivo(e.target.value);
   const redesenhar = () => { if (ST.aba === "fin") abrirFinanceiro(); if (ST.aba === "efetivo") abrirEfetivo(); };
   let t3; new ResizeObserver(() => { clearTimeout(t3); t3 = setTimeout(redesenhar, 150); }).observe($("#main"));
   addEventListener("tema", redesenhar);
-  $("#selGrupo").onchange = (e) => { ST.grupo = e.target.value; desenharCurvas(); };
   $("#selMarcos").onchange = (e) => { ST.grupoMarcos = e.target.value; desenharMarcos(); };
   let t; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(desenharCurvas, 120); }).observe($("#gCurva"));
   let t2; new ResizeObserver(() => { clearTimeout(t2); t2 = setTimeout(() => ST.aba === "prog" && ST.prog && desenharProg(), 120); }).observe($("#gPpc"));
   addEventListener("tema", () => desenharCurvas());
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => desenharCurvas());
   montarFechar();
+  await iniciarRecorte(() => ST.G.lerCronograma());
+  aoMudar(redesenharRecorte);
   preencherSemanas();
   if (indice?.ultimo) await carregarSemana(indice.ultimo);
   else { $("#vazio").hidden = false; $("#painel").hidden = true; $("#fonte").textContent = "Nenhuma semana publicada"; }
@@ -47,16 +54,112 @@ export async function iniciar({ G, indice }) {
   if (ABAS.includes(aba) && aba !== "painel") abrirAba(aba);
 }
 
+/** O recorte mudou: redesenha o que vem do cronograma. */
+function redesenharRecorte() {
+  if (!ST.retrato) return;
+  ST.abertos.clear();
+  desenharPainel();
+  if (ST.aba === "curvas") desenharPaginaCurvas();
+  if (ST.aba === "meses") desenharJanela({ retrato: janelaRecorte() });
+  if (ST.aba === "prog" && ST.prog) desenharProg();
+  if (ST.aba === "relatorio") abrirRelatorio();
+}
+/** Retrato com a janela de 4 meses só com as atividades do recorte. */
+const janelaRecorte = () => (recorteAtivo() && ST.retrato.janela ? { ...ST.retrato, janela: { ...ST.retrato.janela, ativ: ST.retrato.janela.ativ.filter((a) => dentro(a[2])) } } : ST.retrato);
+
 function abrirAba(id) {
   document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === id));
   document.querySelectorAll(".tab").forEach((s) => s.classList.toggle("on", s.id === "tab-" + id));
   history.replaceState(null, "", location.pathname + location.search + (id === "painel" ? "" : "#" + id));
   ST.aba = id;
   if (id === "painel") desenharCurvas();
+  if (id === "curvas") abrirCurvas(ST.retrato?.corte);
   if (id === "prog") abrirProgramacao();
-  if (id === "meses") ST.retrato ? desenharJanela({ retrato: ST.retrato }) : ($("#jAviso").hidden = false);
+  if (id === "meses") ST.retrato ? desenharJanela({ retrato: janelaRecorte() }) : ($("#jAviso").hidden = false);
+  if (id === "relatorio") abrirRelatorio();
   if (id === "fin") abrirFinanceiro();
   if (id === "efetivo") abrirEfetivo();
+}
+
+/* ======================================================================= relatório A3 */
+const notaId = () => ST.retrato.corte;
+async function pontosDe(corte) { return (await lerDoc("notas", corte))?.pontos || []; }
+let rlLigado = false;
+async function abrirRelatorio() {
+  const r = ST.retrato; if (!r) { $("#rlFolhas").innerHTML = `<div class="info">Nenhuma semana publicada.</div>`; return; }
+  if (!rlLigado) {
+    rlLigado = true;
+    $("#rlPdf").onclick = imprimir;
+    $("#rlPontosBtn").onclick = () => { const p = $("#rlPontos"); p.hidden = !p.hidden; $("#rlPontosBtn").setAttribute("aria-expanded", String(!p.hidden)); };
+    $("#rlPontosSalvar").onclick = async () => {
+      const pontos = $("#rlPontosTxt").value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+      $("#rlPontosMsg").textContent = "Salvando…";
+      try {
+        await ST.G.publicarDocumento("notas", notaId(), { versao: 1, pontos }, { chave: "notas", sub: notaId(), resumo: { pontos: pontos.length } });
+        ST.docs.set("notas/" + notaId(), { versao: 1, pontos }); $("#rlPontosMsg").textContent = "Salvo."; abrirRelatorio();
+      } catch (e) { $("#rlPontosMsg").textContent = "Não foi possível salvar: " + (e.message || e); }
+    };
+    $("#rlPontosCopiar").onclick = async () => {
+      const ant = Object.keys(ST.indice?.notas || {}).filter((c) => c < notaId()).sort().at(-1);
+      if (!ant) { $("#rlPontosMsg").textContent = "Nenhuma semana anterior com pontos."; return; }
+      $("#rlPontosTxt").value = (await pontosDe(ant)).join("\n"); $("#rlPontosMsg").textContent = `Copiados de ${fBR(ant)} — revise e salve.`;
+    };
+    let t; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(ajustarEscala, 100); }).observe($("#rlVista"));
+  }
+  $("#rlFolhas").innerHTML = `<div class="info">Montando o relatório…</div>`;
+  const ref = r.semana - 1, F = fonteAtual(), ef = efetivos(), rec = recorteAtivo();
+  const G = recorteG(r), m = G && metricas(r, G);
+  if (!m) { $("#rlFolhas").innerHTML = `<div class="info">O recorte escolhido não tem linha de base nesta semana.</div>`; return; }
+  // curva mensal e semanas: do cronograma vigente, só quando é a semana dele
+  const vigente = F && Math.round((isoParaDia(r.corte) - F.corte)) === 0;
+  const S = vigente ? somar(F, ef) : null;
+  // EAP: o recorte e o nível de baixo
+  const filhos = !ef.length ? filhosEap(r, "") : ef.length === 1 ? filhosEap(r, ef[0]) : ef.map((p) => ({ path: p, nome: F.nos.get(p).nome }));
+  const eap = [{ nome: G.path ? G.nome : "Total do contrato", nivel: 0, m }];
+  for (const f of filhos) { const g = grupoDe(r, [f.path], f.nome), mf = g && metricas(r, g); if (mf) eap.push({ nome: f.nome, nivel: 1, m: mf }); }
+  // marcos: os ainda abertos mais próximos + os concluídos recentes (até 12)
+  const abertos = r.marcos.filter((x) => x.status !== 2), feitos = r.marcos.filter((x) => x.status === 2).slice(-3);
+  const marcos = [...feitos, ...abertos].slice(0, 12);
+  // 4 meses: abertas do recorte; críticas e atrasadas primeiro
+  const jr = janelaRecorte().janela, JC = jr ? Object.fromEntries(jr.campos.map((c, i) => [c, i])) : {};
+  const janela = jr ? jr.ativ.filter((a) => a[JC.status] !== 2 && a[JC.ini] != null)
+    .map((a) => ({ nome: a[JC.nome], ini: a[JC.ini], fim: a[JC.fim], critica: a[JC.critica], delta: a[JC.fim] != null && a[JC.blFim] != null ? a[JC.fim] - a[JC.blFim] : null }))
+    .sort((x, y) => (y.critica - x.critica) || ((y.delta ?? -1e9) - (x.delta ?? -1e9))).slice(0, 14) : [];
+  // financeiro e efetivo (contrato inteiro)
+  const ultComp = Object.keys(ST.indice?.medicoes || {}).sort().at(-1), bm = ultComp ? await lerDoc("medicoes", ultComp) : null;
+  let fin = null;
+  if (bm) { const I = Object.fromEntries(bm.campos.map((c, i) => [c, i])); const bms = bm.quadro.filter((l) => l[I.n] > 0).map((l) => l[I.comp]);
+    fin = { bm, comp: [...bms].reverse().find((c) => c <= r.corte.slice(0, 7)) ?? bms.at(-1) }; }
+  const { ap, hist, cfg } = await dadosEfetivo();
+  let efx = null;
+  if (ap) { const ms = mesesEfetivo(ap, hist), mes = Object.keys(ap.meses).sort().reverse().find((x) => x <= r.corte.slice(0, 7)) ?? Object.keys(ap.meses).sort().at(-1);
+    efx = { M: modeloEfetivo(ap, hist, cfg), ap, hist, ms, mes }; }
+  // programação da semana que se abre no corte (como na aba)
+  const lista = Object.keys(ST.indice?.programacoes || {}).sort().reverse(), pi = lista.find((i) => i <= r.corte);
+  let prog = null;
+  if (pi) { prog = ST.progs.get(pi) ?? await ST.G.lerProgramacao(pi); if (prog) ST.progs.set(pi, prog); }
+  const pontos = await pontosDe(r.corte);
+  $("#rlPontosTxt").value = pontos.join("\n");
+  montarRelatorio({
+    r, projeto: r.projeto.nome, recorte: rec ? nomeRecorte() : "Contrato inteiro",
+    periodo: `${fDataC(semIni(r, ref))} a ${fData(semFim(r, ref))}`,
+    quadro: { semPrev: m.semPrev, semReal: m.semReal, semDesv: m.semReal - m.semPrev, acPrev: m.acPrev, acReal: m.acReal, acDesv: m.acReal - m.acPrev },
+    mensal: S ? serieMensal(F, S) : !rec ? mensalDoRetrato(r) : null, semanas: S ? tabelaSemanas(F, S) : null,
+    eap, marcos, pontos, janela, fin, ef: efx, prog: progRecorte(prog),
+    impacto: (rec && F ? impactoRecorte(r) : r.impacto.filter((x) => x.desvio < 0)).slice(0, 10),
+  });
+}
+
+/** Curva mensal do contrato pelos valores mensais guardados no retrato (semanas antigas). */
+function mensalDoRetrato(r) {
+  const M = r.mensal; if (!M?.meses?.length) return null;
+  const T = M.prev.reduce((a, b) => a + b, 0) || 1, mc = r.corte.slice(0, 7);
+  const fimMes = new Date(Date.UTC(+mc.slice(0, 4), +mc.slice(5, 7), 0)).toISOString().slice(0, 10);
+  const ultF = M.meses.findLastIndex((m) => (r.corte >= fimMes ? m <= mc : m < mc));
+  let ap = 0, ar = 0, at = 0; const lb = [], real = [], tend = [];
+  M.meses.forEach((m, i) => { ap += M.prev[i]; ar += M.real[i]; at += M.tend[i];
+    lb.push(ap / T); real.push(i <= ultF ? ar / T : null); tend.push(i >= ultF ? at / T : null); });
+  return { n: M.meses.length, rot: M.meses.map(fMesC), lb, real, tend, ultF };
 }
 
 /* ======================================================================= financeiro e efetivo */
@@ -79,14 +182,29 @@ async function abrirFinanceiro(comp) {
   ST.compBm = alvo; $("#selBm").value = alvo;
   desenharFinanceiro({ retrato: ST.retrato, bm, comp: alvo });
 }
+/** Apropriação, histograma previsto e a configuração de funções (grupos e MOI/MOD). */
+async function dadosEfetivo() {
+  const e = ST.indice?.efetivo || {};
+  const [ap, hist, cfg] = await Promise.all([e.apropriacao ? lerDoc("efetivo", "apropriacao") : null, e.histograma ? lerDoc("efetivo", "histograma") : null,
+    e.config ? lerDoc("efetivo", "config") : null]);
+  return { ap, hist, cfg: cfg || {} };
+}
+async function salvarConfigEfetivo(cfg) {
+  await ST.G.publicarDocumento("efetivo", "config", cfg, { chave: "efetivo", sub: "config",
+    resumo: { grupos: new Set(Object.values(cfg.grupos)).size, funcoesAgrupadas: Object.keys(cfg.grupos).length, classes: Object.keys(cfg.classe).length } });
+  ST.docs.set("efetivo/config", cfg);
+  ST.indice = await ST.G.lerIndice();
+  abrirEfetivo(ST.mesEf);
+}
 async function abrirEfetivo(mes) {
-  const [ap, hist] = await Promise.all([ST.indice?.efetivo?.apropriacao ? lerDoc("efetivo", "apropriacao") : null, ST.indice?.efetivo?.histograma ? lerDoc("efetivo", "histograma") : null]);
+  const { ap, hist, cfg } = await dadosEfetivo();
   const ms = ap ? Object.keys(ap.meses).sort().reverse() : [];
   $("#selEfMes").innerHTML = ms.map((m) => `<option value="${m}">${fMesC(m)}</option>`).join("");
   $("#selEfRot").hidden = !ms.length;
   const alvo = mes ?? (ms.includes(ST.mesEf) ? ST.mesEf : ms.find((m) => !ST.retrato || m <= ST.retrato.corte.slice(0, 7)) ?? ms[0]);
   ST.mesEf = alvo; if (alvo) $("#selEfMes").value = alvo;
-  desenharEfetivo({ ap, hist, mes: alvo });
+  desenharEfetivo({ ap, hist, mes: alvo, cfg });
+  if (ap || hist) desenharConfigEfetivo({ ap, hist, cfg, salvar: salvarConfigEfetivo });
 }
 
 function preencherSemanas() {
@@ -117,7 +235,9 @@ async function carregarSemana(corte) {
   $("#selSemana").value = corte;
   $("#vazio").hidden = true; $("#painel").hidden = false;
   desenharPainel();
-  if (ST.aba === "meses") desenharJanela({ retrato: r });
+  if (ST.aba === "meses") desenharJanela({ retrato: janelaRecorte() });
+  if (ST.aba === "curvas") abrirCurvas(r.corte);
+  if (ST.aba === "relatorio") abrirRelatorio();
   if (ST.aba === "prog") { ST.prog = null; abrirProgramacao(); }
   if (ST.aba === "fin") { ST.compBm = null; abrirFinanceiro(); }
   if (ST.aba === "efetivo") { ST.mesEf = null; abrirEfetivo(); }
@@ -142,7 +262,16 @@ async function carregarProgramacao(inicio) {
   ST.prog = p;
   desenharProg();
 }
-const desenharProg = () => desenharProgramacao({ prog: ST.prog, indice: ST.indice, retrato: ST.retrato });
+const desenharProg = () => desenharProgramacao({ prog: progRecorte(ST.prog), indice: ST.indice, retrato: ST.retrato, recorte: recorteAtivo() ? nomeRecorte() : null });
+/** Programação só com as linhas cujo ID P6 está no recorte (o PPC é apurado de novo sobre elas). */
+function progRecorte(p) {
+  const F = fonteAtual();
+  if (!p || !recorteAtivo() || !F) return p;
+  const eapDe = new Map(F.ativ.map((a) => [a[F.C.id], a[F.C.eap]]));
+  const ok = (x) => eapDe.has(x.idP6) && dentro(eapDe.get(x.idP6));
+  const sem = p.semana && { ...p.semana, itens: p.semana.itens.filter(ok) };
+  return { ...p, semana: sem, lookahead: p.lookahead && { ...p.lookahead, itens: p.lookahead.itens.filter(ok) }, ppc: sem ? apurarPPC(sem) : p.ppc };
+}
 
 function listarDocumentos() {
   const ms = Object.entries(ST.indice?.medicoes || {}).sort((a, b) => b[0].localeCompare(a[0]));
@@ -214,34 +343,72 @@ function farol(v) {
   return `<span class="farol critico" title="mais de 10% abaixo do previsto">✕</span>`;
 }
 
-function desenharPainel() {
-  const r = ST.retrato, k = r.kpis, ref = r.semana - 1;
-  $("#fonte").textContent = `${r.projeto.nome} · corte ${fBR(r.corte)} · semana ${r.semana} (${fDataC(semIni(r, ref))} a ${fData(semFim(r, ref))}) · LB: ${r.projeto.baseline || "—"}`;
+/* séries de um conjunto de grupos da EAP nos índices de semana do retrato. Do próprio retrato quando todos os
+   grupos estão nele (níveis 1 a 3); senão, do cronograma vigente (qualquer nível), com o realizado cortado na
+   semana do retrato. */
+function grupoDe(r, paths, nome) {
+  if (!paths.length) return r.grupos[0];
+  const gm = r._mapa ??= new Map(r.grupos.map((g) => [g.path, g]));
+  const ref = r.semana - 1;
+  if (paths.every((p) => gm.has(p))) {
+    if (paths.length === 1) return gm.get(paths[0]);
+    const so = (k) => { const out = []; for (const p of paths) gm.get(p)[k].forEach((v, i) => (out[i] = (out[i] || 0) + v)); return Array.from(out, (v) => v || 0); };
+    return { path: paths.join("|"), nome, nivel: 0, prev: so("prev"), real: so("real"), tend: so("tend") };
+  }
+  const F = fonteAtual(); if (!F) return null;
+  const S = somar(F, paths), off = Math.round((isoParaDia(r.s0) - F.s0) / 7);
+  const v = (a, i) => a[i + off] || 0;
+  return { path: paths.join("|"), nome, nivel: 0,
+    prev: Array.from({ length: r.nSem }, (_, i) => v(S.sem.prev, i)),
+    real: Array.from({ length: ref + 1 }, (_, i) => v(S.sem.real, i)),
+    tend: Array.from({ length: r.nSem }, (_, i) => (i <= ref || i + off <= F.ref ? v(S.sem.real, i) : v(S.sem.tend, i))) };
+}
+const recorteG = (r) => grupoDe(r, efetivos(), nomeRecorte());
+/** Filhos de um grupo na tabela da EAP: do cronograma vigente (todos os níveis) ou do retrato (até o nível 3). */
+function filhosEap(r, p) {
+  const F = fonteAtual();
+  if (F?.nos.has(p)) return F.nos.get(p).filhos.filter((f) => F.nos.get(f).peso > 0).map((f) => ({ path: f, nome: F.nos.get(f).nome }));
+  const nv = p ? p.split(",").length + 1 : 1;
+  return nv > 3 ? [] : r.grupos.filter((g) => g.nivel === nv && (p === "" || g.path.startsWith(p + ",")) && soma(g.prev) > 0);
+}
+/** Atividades do cronograma vigente no recorte (para término e contagens). */
+const ativRecorte = () => { const F = fonteAtual(); return F ? F.ativ.filter((a) => dentro(a[F.C.eap])) : null; };
 
-  // KPIs
-  const atraso = Number.isFinite(k.terminoTend) && Number.isFinite(k.terminoBL) ? k.terminoTend - k.terminoBL : null;
+function desenharPainel() {
+  const r = ST.retrato, k = r.kpis, ref = r.semana - 1, rec = recorteAtivo();
+  $("#fonte").textContent = `${r.projeto.nome} · corte ${fBR(r.corte)} · semana ${r.semana} (${fDataC(semIni(r, ref))} a ${fData(semFim(r, ref))}) · LB: ${r.projeto.baseline || "—"}`;
+  const G = recorteG(r), m = G && metricas(r, G);
+  $("#pAvisoRec").hidden = !rec || !!m;
+  if (!G || !m) return;
+
+  // KPIs (do recorte: percentuais do próprio recorte, como o Power BI filtrado)
+  let terminoBL = k.terminoBL, terminoTend = k.terminoTend, ct = k.contagem;
+  if (rec) {
+    const A = ativRecorte(), F = fonteAtual(), C = F.C, dd = isoParaDia(r.corte);
+    const mx = (i) => A.reduce((x, a) => Math.max(x, a[i] ?? -Infinity), -Infinity);
+    terminoBL = mx(C.blFim); terminoTend = mx(C.fim);
+    ct = { total: A.length, concluidas: 0, andamento: 0, atrasadasFim: 0 };
+    for (const a of A) { if (a[C.status] === 2) ct.concluidas++; else if (a[C.status] === 1) ct.andamento++;
+      if (a[C.status] !== 2 && a[C.blFim] != null && a[C.blFim] < dd) ct.atrasadasFim++; }
+  }
+  const desv = m.acReal - m.acPrev, desvS = m.semReal - m.semPrev, spi = m.acPrev ? m.acReal / m.acPrev : null;
+  const atraso = Number.isFinite(terminoTend) && Number.isFinite(terminoBL) ? terminoTend - terminoBL : null;
   const card = (l, v, sub, cls = "") => `<div class="card kpi ${cls}"><span class="l">${l}</span><span class="v">${v}</span><span class="l">${sub}</span></div>`;
   const sinal = (v) => (v == null ? "" : v < -1e-9 ? "neg" : "pos");
   $("#kpis").innerHTML = [
-    card(`LB acumulada até S${r.semana}`, fP(k.lbAcum), "linha de base"),
-    card(`Realizado acumulado até S${r.semana}`, fP(k.realAcum), `SPI ${k.spi == null ? "—" : nf(2).format(k.spi)}`),
-    card("Desvio acumulado", fPP(k.desvAcum), `${fRel(k.lbAcum ? k.realAcum / k.lbAcum - 1 : null)} relativo`, sinal(k.desvAcum)),
-    card(`LB semanal (S${r.semana})`, fP(k.lbSem), "previsto na semana"),
-    card(`Realizado semanal (S${r.semana})`, fP(k.realSem), `desvio ${fPP(k.desvSem)}`, sinal(k.desvSem)),
-    card("Término (tendência)", fData(k.terminoTend), atraso == null ? "" : `LB ${fData(k.terminoBL)} · ${atraso > 0 ? "+" + atraso + " dias" : atraso < 0 ? atraso + " dias" : "no prazo"}`, atraso > 0 ? "neg" : ""),
-    card("Atividades", `${nf(0).format(k.contagem.concluidas)} / ${nf(0).format(k.contagem.total)}`,
-      `${k.contagem.andamento} em andamento · ${k.contagem.atrasadasFim} com término da LB vencido`),
+    card(`LB acumulada até S${r.semana}`, fP(m.acPrev), rec ? `peso ${fP(m.peso)} do contrato` : "linha de base"),
+    card(`Realizado acumulado até S${r.semana}`, fP(m.acReal), `SPI ${spi == null ? "—" : nf(2).format(spi)}`),
+    card("Desvio acumulado", fPP(desv), `${fRel(m.acDesv)} relativo`, sinal(desv)),
+    card(`LB semanal (S${r.semana})`, fP(m.semPrev), "previsto na semana"),
+    card(`Realizado semanal (S${r.semana})`, fP(m.semReal), `desvio ${fPP(desvS)}`, sinal(desvS)),
+    card("Término (tendência)", fData(terminoTend), atraso == null ? "" : `LB ${fData(terminoBL)} · ${atraso > 0 ? "+" + atraso + " dias" : atraso < 0 ? atraso + " dias" : "no prazo"}`, atraso > 0 ? "neg" : ""),
+    card("Atividades", `${nf(0).format(ct.concluidas)} / ${nf(0).format(ct.total)}`,
+      `${ct.andamento} em andamento · ${ct.atrasadasFim} com término da LB vencido${rec ? " · do cronograma vigente" : ""}`),
   ].join("");
-
-  // recorte da curva: contrato + EAP nível 1 e 2
-  const opts = r.grupos.filter((g) => g.nivel <= 2 && soma(g.prev) > 0);
-  if (!opts.some((g) => g.path === ST.grupo)) ST.grupo = "";
-  $("#selGrupo").innerHTML = opts.map((g) => `<option value="${esc(g.path)}">${g.nivel === 2 ? "  └ " : ""}${esc(g.nome)}</option>`).join("");
-  $("#selGrupo").value = ST.grupo;
 
   desenharCurvas();
   desenharEap();
-  // grupos de marcos
+  // grupos de marcos (os marcos têm EAP própria: não se dividem pelo recorte)
   const gm = [...new Set(r.marcos.map((m) => m.grupo))];
   if (!gm.includes(ST.grupoMarcos)) ST.grupoMarcos = gm[0] ?? null;
   $("#selMarcos").innerHTML = gm.map((g) => `<option>${esc(g)}</option>`).join("") + `<option value="*">Todos</option>`;
@@ -253,14 +420,14 @@ function desenharPainel() {
 function desenharCurvas() {
   const r = ST.retrato;
   if (!r || $("#tab-painel").classList.contains("on") === false) return;
-  const g = r.grupos.find((x) => x.path === ST.grupo) || r.grupos[0];
+  const g = recorteG(r); if (!g) return;
   const P = soma(g.prev), ref = r.semana - 1, c = COR();
-  $("#tCurva").textContent = `Curva de avanço físico — ${g.nome}`;
+  $("#tCurva").textContent = `Curva S semanal — ${g.nome}`;
   const ac = (a, ate) => { let s = 0; return Array.from({ length: r.nSem }, (_, i) => (i > ate ? null : (s += a[i] || 0) / P)); };
   const prev = ac(g.prev, r.nSem), real = ac(g.real, ref);
   const tendT = ac(g.tend, r.nSem).map((v, i) => (i < ref ? null : v));   // tendência a partir do corte
   const series = [
-    { nome: "Previsto (LB)", cor: c.prev, vals: prev },
+    { nome: "LB", cor: c.prev, vals: prev },
     { nome: "Realizado", cor: c.real, vals: real },
     { nome: "Tendência", cor: c.tend, vals: tendT, tracejado: true },
   ];
@@ -271,7 +438,7 @@ function desenharCurvas() {
   const passo = Math.max(1, Math.ceil(meses.length / Math.max(4, Math.floor(W / 70))));
   linhas($("#gCurva"), {
     n: r.nSem, series, yMax: 1, fmtY: (v) => fP(v, v >= 0.995 || v === 0 ? 0 : 1),
-    ticks: meses.filter((_, j) => j % passo === 0).map((i) => ({ i, rot: fMes(semIni(r, i)) })),
+    ticks: meses.filter((_, j) => j % passo === 0).map((i) => ({ i, rot: fMes(semFim(r, i)) })),
     rotX: (i) => `S${i + 1} · ${fDataC(semIni(r, i))} a ${fData(semFim(r, i))}`,
     marcaI: ref, marcaRot: `S${r.semana}`,
   });
@@ -280,38 +447,39 @@ function desenharCurvas() {
   const i0 = Math.max(0, ref - 11), i1 = Math.min(r.nSem - 1, ref + 4);
   const cats = [], vp = [], vr = [];
   for (let i = i0; i <= i1; i++) {
-    cats.push({ rot: `S${i + 1}`, sub: fDataC(semIni(r, i)), dica: `S${i + 1} · ${fDataC(semIni(r, i))} a ${fData(semFim(r, i))}` });
+    cats.push({ rot: `S${i + 1}`, sub: fDataC(semFim(r, i)), dica: `S${i + 1} · ${fDataC(semIni(r, i))} a ${fData(semFim(r, i))}` });
     vp.push((g.prev[i] || 0) / P); vr.push(i <= ref ? (g.real[i] || 0) / P : null);
   }
-  const sS = [{ nome: "Previsto (LB)", cor: c.prev, vals: vp, barra: true }, { nome: "Realizado", cor: c.real, vals: vr, barra: true }];
-  $("#tSemanal").textContent = `S${i0 + 1} a S${i1 + 1} · % do ${g.path ? "grupo" : "contrato"} por semana`;
+  const sS = [{ nome: "LB", cor: c.prev, vals: vp, barra: true }, { nome: "Realizado", cor: c.real, vals: vr, barra: true }];
+  $("#tSemanal").textContent = `S${i0 + 1} a S${i1 + 1} · % do ${recorteAtivo() ? "recorte" : "contrato"} por semana`;
   legenda($("#legSemanal"), sS);
   colunas($("#gSemanal"), { cats, series: sS, fmtY: (v) => fP(v, v === 0 ? 0 : 2), marcaCat: ref - i0 });
 }
 
 function desenharEap() {
-  const r = ST.retrato;
-  const gs = r.grupos.filter((g) => soma(g.prev) > 0);
-  const filhos = (p) => gs.filter((g) => g.nivel === (p ? p.split(",").length + 1 : 1) && (p === "" || g.path.startsWith(p + ",")));
-  const linhaHtml = (g) => {
+  const r = ST.retrato, ef = efetivos();
+  const raiz = recorteG(r); if (!raiz) return;
+  // filhos da raiz: sem recorte, o nível 1; com 1 grupo, os filhos dele; com vários, os próprios grupos
+  const filhosRaiz = !ef.length ? filhosEap(r, "") : ef.length === 1 ? filhosEap(r, ef[0]) : ef.map((p) => ({ path: p, nome: fonteAtual().nos.get(p).nome }));
+  const linhaHtml = (g, nivel, filhos) => {
     const m = metricas(r, g); if (!m) return "";
-    const temFilhos = g.nivel > 0 && g.nivel < 3 && filhos(g.path).length > 0, aberto = ST.abertos.has(g.path);
-    const nome = `<span class="nivel" style="--n:${g.nivel}">${temFilhos ? `<b class="seta">${aberto ? "▾" : "▸"}</b>` : `<b class="seta"></b>`}${esc(g.nome)}</span>`;
-    let h = `<tr class="${g.nivel === 0 ? "total" : ""}${temFilhos ? " click" : ""}" data-p="${esc(g.path)}">
+    const fs = filhos ?? filhosEap(r, g.path), temFilhos = nivel > 0 && fs.length > 0, aberto = ST.abertos.has(g.path);
+    const nome = `<span class="nivel" style="--n:${nivel}">${temFilhos ? `<b class="seta">${aberto ? "▾" : "▸"}</b>` : `<b class="seta"></b>`}${esc(g.nome)}</span>`;
+    let h = `<tr class="${nivel === 0 ? "total" : ""}${temFilhos ? " click" : ""}" data-p="${esc(g.path)}">
       <td>${nome}</td><td class="num">${fP(m.peso)}</td>
       <td class="num">${fP(m.mesReal)}</td><td class="num">${fRel(m.mesDesv)}</td>
       <td class="num sep">${fP(m.semPrev)}</td><td class="num">${fP(m.semReal)}</td><td class="num">${farol(m.semDesv)} ${fRel(m.semDesv)}</td>
       <td class="num sep">${fP(m.acPrev)}</td><td class="num">${fP(m.acReal)}</td><td class="num">${farol(m.acDesv)} ${fRel(m.acDesv)}</td>
       <td class="num sep">${fRel(m.pesoDesv)}</td></tr>`;
-    if (aberto || g.nivel === 0) for (const f of filhos(g.path)) h += linhaHtml(f);
+    if (aberto || nivel === 0) for (const f of fs) { const gf = grupoDe(r, [f.path], f.nome); if (gf) h += linhaHtml({ ...gf, path: f.path, nome: f.nome }, nivel + 1); }
     return h;
   };
-  const m0 = metricas(r, r.grupos[0]);
+  const m0 = metricas(r, raiz);
   $("#tEap").innerHTML = `<thead>
     <tr><th rowspan="2">EAP</th><th rowspan="2" class="num">Peso</th><th colspan="2" class="c">Mês anterior (acum.)${m0?.mesFim ? ` · até ${fDataC(m0.mesFim)}` : ""}</th>
       <th colspan="3" class="c sep">Semana S${r.semana}</th><th colspan="3" class="c sep">Acumulado até S${r.semana}</th><th rowspan="2" class="num sep" title="peso do grupo × desvio relativo acumulado">Peso × desvio</th></tr>
     <tr><th class="num">Realizado</th><th class="num">Desvio</th><th class="num sep">Previsto</th><th class="num">Realizado</th><th class="num">Desv. rel.</th>
-      <th class="num sep">Previsto</th><th class="num">Realizado</th><th class="num">Desv. rel.</th></tr></thead><tbody>${linhaHtml(r.grupos[0])}</tbody>`;
+      <th class="num sep">Previsto</th><th class="num">Realizado</th><th class="num">Desv. rel.</th></tr></thead><tbody>${linhaHtml({ ...raiz, nome: raiz.path ? raiz.nome : "Contrato" }, 0, filhosRaiz)}</tbody>`;
   $("#tEap").querySelectorAll("tr.click").forEach((tr) => tr.onclick = () => {
     const p = tr.dataset.p; if (!p) return;
     ST.abertos.has(p) ? ST.abertos.delete(p) : ST.abertos.add(p);
@@ -336,9 +504,24 @@ function desenharMarcos() {
     : `<tbody><tr><td class="muted">Sem marcos neste grupo.</td></tr></tbody>`;
 }
 
+/** Impacto no desvio. Com recorte, recalculado pelo cronograma vigente só com as atividades do recorte. */
+function impactoRecorte(r) {
+  const F = fonteAtual(), C = F.C, off = Math.round((isoParaDia(r.s0) - F.s0) / 7), ref = r.semana - 1 + off, T = F.total;
+  const ac = new Map(), dd = (ia) => ac.get(ia) ?? (ac.set(ia, { p: 0, r: 0, P: 0 }), ac.get(ia));
+  for (const t of ["prev", "real"]) for (const l of F.sem[t]) {
+    if (!dentro(F.ativPath[l[0]])) continue;
+    const o = dd(l[0]);
+    for (let j = 3; j < l.length; j++) { const i = l[2] + j - 3; if (t === "prev") o.P += l[j]; if (i <= ref) o[t === "prev" ? "p" : "r"] += l[j]; }
+  }
+  const nomeG = (p) => { const pp = String(p).split(",").slice(0, 2).join(","); return F.nos.get(pp)?.nome ?? ""; };
+  return [...ac].map(([ia, o]) => { const a = F.ativ[ia];
+    return { id: a[C.id], nome: a[C.nome], grupo: nomeG(a[C.eap]), status: a[C.status], desvio: (o.r - o.p) / T, peso: o.P / T,
+      acPrev: o.P ? o.p / o.P : 0, acReal: o.P ? o.r / o.P : 0, fim: a[C.fim], blFim: a[C.blFim] }; })
+    .filter((x) => x.desvio < -1e-6).sort((a, b) => a.desvio - b.desvio);
+}
 function desenharImpacto() {
   const r = ST.retrato;
-  const neg = r.impacto.filter((x) => x.desvio < 0).slice(0, 12);
+  const neg = (recorteAtivo() && fonteAtual() ? impactoRecorte(r) : r.impacto.filter((x) => x.desvio < 0)).slice(0, 12);
   const max = Math.max(...neg.map((x) => -x.desvio), 1e-9);
   const st = ["não iniciada", "em andamento", "concluída"];
   $("#tImpacto").innerHTML = neg.length ? `<thead><tr><th>Atividade</th><th class="num">Previsto</th><th class="num">Real</th><th class="num">Impacto</th></tr></thead><tbody>`

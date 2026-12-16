@@ -10,25 +10,28 @@
 <!-- versão dos arquivos: ao publicar uma alteração, troque o número em todos os lugares desta página
      (força o navegador a baixar a versão nova em vez de usar a do cache) -->
 <script type="importmap">{"imports":{
-  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.15a",
-  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.15a",
-  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.15a",
-  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.15a",
-  "./js/p6.js":"./js/p6.js?v=2026.12.15a",
-  "./js/util.js":"./js/util.js?v=2026.12.15a",
-  "./js/programacao.js":"./js/programacao.js?v=2026.12.15a",
-  "./js/visoes.js":"./js/visoes.js?v=2026.12.15a",
-  "./js/visoes2.js":"./js/visoes2.js?v=2026.12.15a",
-  "./js/medicao.js":"./js/medicao.js?v=2026.12.15a",
-  "./js/efetivo.js":"./js/efetivo.js?v=2026.12.15a",
-  "./js/calculos.js":"./js/calculos.js?v=2026.12.15a",
-  "./js/graficos.js":"./js/graficos.js?v=2026.12.15a",
-  "./js/app.js":"./js/app.js?v=2026.12.15a",
-  "./js/conta.js":"./js/conta.js?v=2026.12.15a"}}</script>
+  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.16a",
+  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.16a",
+  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.16a",
+  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.16a",
+  "./js/p6.js":"./js/p6.js?v=2026.12.16a",
+  "./js/util.js":"./js/util.js?v=2026.12.16a",
+  "./js/programacao.js":"./js/programacao.js?v=2026.12.16a",
+  "./js/visoes.js":"./js/visoes.js?v=2026.12.16a",
+  "./js/visoes2.js":"./js/visoes2.js?v=2026.12.16a",
+  "./js/medicao.js":"./js/medicao.js?v=2026.12.16a",
+  "./js/efetivo.js":"./js/efetivo.js?v=2026.12.16a",
+  "./js/calculos.js":"./js/calculos.js?v=2026.12.16a",
+  "./js/graficos.js":"./js/graficos.js?v=2026.12.16a",
+  "./js/app.js":"./js/app.js?v=2026.12.16a",
+  "./js/conta.js":"./js/conta.js?v=2026.12.16a",
+  "./js/curvas.js":"./js/curvas.js?v=2026.12.16a",
+  "./js/recorte.js":"./js/recorte.js?v=2026.12.16a",
+  "./js/relatorio.js":"./js/relatorio.js?v=2026.12.16a"}}</script>
 <!-- tema salvo aplicado já no carregamento (mesma chave dos outros controles) -->
 <script>try { const t = localStorage.getItem("dragagem.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="css/base.css?v=2026.12.15a">
-<link rel="stylesheet" href="css/app.css?v=2026.12.15a">
+<link rel="stylesheet" href="css/base.css?v=2026.12.16a">
+<link rel="stylesheet" href="css/app.css?v=2026.12.16a">
 </head>
 <!-- Painel restrito: só administradores (coleção acessos, a mesma dos outros controles). Sem login, a página
      não lê nada do banco; quem barra de verdade são as regras do Firestore (coleção "gerencial"). -->
@@ -43,6 +46,21 @@
     </div>
   </div>
   <div class="topo-acoes">
+    <div class="recorte so-adm">
+      <button class="btn recorte-btn" id="btnRecorte" aria-haspopup="dialog" aria-expanded="false" aria-controls="recPop">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <span class="rot">Recorte</span> <b id="recNome">Contrato</b> <span aria-hidden="true">▾</span></button>
+      <div class="recorte-pop" id="recPop" role="dialog" aria-label="Recorte da EAP" hidden>
+        <div class="rp-topo">
+          <input class="inp" id="recBusca" type="search" placeholder="Buscar na EAP…" aria-label="Buscar na EAP">
+          <button class="btn sec sm" id="recAbrir" title="Abrir ou fechar todos os níveis">Níveis</button>
+          <button class="btn sec sm" id="recLimpar">Limpar</button>
+          <button class="btn sec sm" id="recFechar" aria-label="Fechar">✕</button>
+        </div>
+        <div class="rp-arvore" id="recArvore"></div>
+        <div class="rp-pe muted" id="recInfo"></div>
+      </div>
+    </div>
     <label class="muted so-adm" id="selSemanaRot">Semana <select id="selSemana"></select></label>
     <button class="btn" id="btnTema" title="Alternar tema claro / escuro (vale também nos outros controles)">Tema</button>
     <span class="conta" id="conta"></span>
@@ -58,10 +76,12 @@
   <div class="so-adm" id="app" hidden>
     <nav class="abas" id="nav">
       <button data-tab="painel" class="on">Painel</button>
+      <button data-tab="curvas">Curvas</button>
       <button data-tab="prog">Programação</button>
       <button data-tab="meses">4 meses</button>
       <button data-tab="fin">Financeiro</button>
       <button data-tab="efetivo">Efetivo</button>
+      <button data-tab="relatorio">Relatório A3</button>
       <button data-tab="fechar">Fechar semana</button>
     </nav>
 
@@ -69,12 +89,13 @@
     <section id="tab-painel" class="tab on">
       <div id="vazio" class="info" hidden>Nenhuma semana publicada ainda. Vá em <b>Fechar semana</b> e carregue os extratos do P6.</div>
       <div id="painel">
+        <div id="pAvisoRec" class="info" hidden>O recorte escolhido não tem linha de base nesta semana.</div>
         <section class="grid kpis" id="kpis"></section>
 
         <section class="card" style="margin-top:12px">
           <div class="topo-card">
-            <h2 id="tCurva">Curva de avanço físico</h2>
-            <label class="muted">Recorte <select id="selGrupo"></select></label>
+            <h2 id="tCurva">Curva S semanal</h2>
+            <span class="muted">acumulado semana a semana · a curva mensal do Power BI está em <b>Curvas</b></span>
           </div>
           <div class="legenda" id="legCurva"></div>
           <div class="graf" id="gCurva" role="img" aria-label="Curva S: previsto, realizado e tendência acumulados"></div>
@@ -100,6 +121,27 @@
             <div class="topo-card"><h2>Atividades que mais pesam no desvio</h2><span class="muted">acumulado até o corte, em pontos do contrato</span></div>
             <div class="scroll"><table id="tImpacto"></table></div>
           </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- CURVAS (formato do Power BI) -->
+    <section id="tab-curvas" class="tab">
+      <div id="cvCarregando" class="info" hidden>Carregando o cronograma…</div>
+      <div id="cvVazio" class="info" hidden>Nenhum cronograma publicado ainda.</div>
+      <div id="cvConteudo" hidden>
+        <div class="topo-card"><span class="muted" id="cvFonte"></span>
+          <div class="seg" id="cvModo" role="group" aria-label="Escala da curva"><button data-m="mes" aria-pressed="true">Mensal</button><button data-m="sem" aria-pressed="false">Semanal</button></div></div>
+        <div id="cvAvisoSemana" class="info" hidden>As curvas usam sempre o cronograma vigente (última publicação), não a semana escolhida no topo.</div>
+        <section class="card cv-card">
+          <div class="topo-card"><h2 id="cvTitulo">Curva de avanço</h2><span class="muted" id="cvPeso"></span></div>
+          <div class="cv-topo">
+            <div id="cvQuadro"></div>
+            <div><h3 class="sub-graf">Semanas em volta do corte</h3><div class="scroll" id="cvSemanas"></div></div>
+          </div>
+          <div class="legenda" id="cvLeg"></div>
+          <div id="cvAvisoMes" class="info" hidden>A curva mensal precisa de uma publicação nova do cronograma com o <b>fQuantidades_Previsto</b>.</div>
+          <div class="graf alto" id="cvCurva" role="img" aria-label="Curva de avanço acumulado: linha de base, realizado e tendência"></div>
         </section>
       </div>
     </section>
@@ -196,11 +238,35 @@
           <div class="card"><div class="topo-card"><h2>Histograma MOD</h2><span class="muted">contratados no fim de cada mês · direto + terceirizados</span></div>
             <div class="legenda" id="efModLeg"></div><div class="graf baixo" id="efMod" role="img" aria-label="Histograma de mão de obra direta"></div></div>
         </section>
+        <details class="card cfg-ef" style="margin-top:12px">
+          <summary><h2>Funções: agrupar e classificar</h2><span class="muted">junte cargos parecidos numa linha só e defina o que é MOI e MOD (vale sobre a planilha)</span></summary>
+          <datalist id="efGruposLista"></datalist>
+          <div class="scroll alto"><table id="efCfg"></table></div>
+          <div class="acoes"><button class="btn" id="efCfgSalvar">Salvar configuração</button><span class="muted" id="efCfgMsg"></span></div>
+        </details>
         <section class="card" style="margin-top:12px">
           <div class="topo-card"><h2>Por função no mês</h2><span class="muted">previsto da proposta × contratados no último dia apropriado do mês</span></div>
           <div class="scroll alto"><table id="efFuncoes"></table></div>
         </section>
       </div>
+    </section>
+
+    <!-- RELATÓRIO A3 -->
+    <section id="tab-relatorio" class="tab">
+      <div class="rl-barra card">
+        <div><h2>Relatório gerencial A3</h2><span class="muted">Duas folhas A3 deitadas, no formato do relatório OPR. Segue a semana e o recorte escolhidos no topo.</span></div>
+        <div class="acoes">
+          <button class="btn sec" id="rlPontosBtn" aria-expanded="false" aria-controls="rlPontos">Pontos de atenção</button>
+          <button class="btn" id="rlPdf">Gerar PDF</button>
+        </div>
+      </div>
+      <section class="card" id="rlPontos" hidden>
+        <h2>Pontos de atenção da semana</h2>
+        <p class="muted">Um ponto por linha. Ficam guardados com a semana (data de corte).</p>
+        <textarea class="inp" id="rlPontosTxt" rows="7"></textarea>
+        <div class="acoes"><button class="btn" id="rlPontosSalvar">Salvar</button><button class="btn sec" id="rlPontosCopiar">Copiar da semana anterior</button><span class="muted" id="rlPontosMsg"></span></div>
+      </section>
+      <div class="rl-vista" id="rlVista"><div id="rlFolhas"></div></div>
     </section>
 
     <!-- FECHAR SEMANA -->
@@ -242,6 +308,6 @@
   </div>
 </main>
 <div class="dica" id="dica" role="tooltip" hidden></div>
-<script type="module" src="js/iniciar.js?v=2026.12.15a"></script>
+<script type="module" src="js/iniciar.js?v=2026.12.16a"></script>
 </body>
 </html>

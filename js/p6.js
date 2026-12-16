@@ -44,6 +44,8 @@ export const diaParaISO = (d) => (d == null ? null : new Date(d * DIA).toISOStri
 export const isoParaDia = (s) => (s ? Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / DIA : null);
 /** Domingo da semana do dia (dia 0 = 01/01/1970, quinta-feira). */
 export const domingo = (d) => d - ((d + 4) % 7);
+/** Número do mês (ano × 12 + mês 0-11) de um dia. */
+export const mesNum = (d) => { const x = new Date(d * DIA); return x.getUTCFullYear() * 12 + x.getUTCMonth(); };
 /* Semana da obra como a coluna "Semana Obra" do Power BI: domingo a sábado até 21/11/2026; 22/11 a 29/11 é
    uma semana de 8 dias; de 30/11/2026 em diante, segunda a domingo (o domingo da data de corte fecha a semana).
    Devolve o domingo que rotula a semana do dia d (índice = (rótulo - s0) / 7). */
@@ -187,7 +189,7 @@ function lerQuantidades(texto, corte = null) {
     const r = L[k];
     const a = (r[iA] || "").trim(), rec = (r[iR] || "").trim();
     if (!a || !rec) continue;
-    let sem = null;
+    let sem = null, mesL = null;                 // mesL: por mês, só o recurso de peso (e, com corte, só depois dele)
     for (let i = 0; i < r.length; i++) {
       const s = colDom[i];
       if (s == null) continue;
@@ -200,9 +202,10 @@ function lerQuantidades(texto, corte = null) {
       if (rec === RECURSO_PESO) {
         const m = colMes[i]; mes[m] = (mes[m] || 0) + v;
         if (corte != null && colDia[i] > corte) mesApos[m] = (mesApos[m] || 0) + v;
+        if (corte == null || colDia[i] > corte) (mesL || (mesL = new Map())).set(m, (mesL.get(m) || 0) + v);
       }
     }
-    if (sem) out.push({ a, r: rec, sem });
+    if (sem) out.push({ a, r: rec, sem, mesL });
   }
   return { linhas: out, dMin, dMax, mes, mesApos };
 }
@@ -258,6 +261,27 @@ export function montarCronograma(arqs, { prevAnterior = null } = {}) {
     return out;
   };
   const q = { real: compactar(Q.real), tend: compactar(Q.tend) };
+  // por mês e por atividade, só o recurso de peso: [atividade, mêsInicial, v0, v1, ...] (mês 0 = o de s0).
+  // Dá a curva mensal exata ("Mês Fechado" do BI) de qualquer recorte da EAP. tend = só depois do corte.
+  const mesBase = mesNum(s0);
+  const compactarMes = (qq) => {
+    const out = [];
+    for (const { a, mesL } of qq.linhas) {
+      const ia = idxAtiv.get(a); if (ia == null || !mesL) continue;
+      const ms = [...mesL.keys()].map((m) => +m.slice(0, 4) * 12 + +m.slice(5, 7) - 1 - mesBase).sort((x, y) => x - y);
+      const vals = new Array(ms.at(-1) - ms[0] + 1).fill(0);
+      for (const [m, v] of mesL) vals[+m.slice(0, 4) * 12 + +m.slice(5, 7) - 1 - mesBase - ms[0]] += v;
+      out.push([ia, ms[0], ...vals.map((v) => Math.round(v * 100) / 100)]);
+    }
+    return out;
+  };
+  const qm = { real: compactarMes(Q.real), tend: compactarMes(Q.tend) };
+  if (Q.prev) qm.prev = compactarMes(Q.prev);
+  else if (prevAnterior.qm?.prev) {
+    const desl = mesNum(prevAnterior.s0) - mesBase;
+    qm.prev = [];
+    for (const [ia, m0, ...vals] of prevAnterior.qm.prev) { const nIa = idxAtiv.get(prevAnterior.ativ[ia][0]); if (nIa != null) qm.prev.push([nIa, m0 + desl, ...vals]); }
+  }
   if (Q.prev) q.prev = compactar(Q.prev);
   else {
     // reaproveita o previsto salvo: remapeia atividade/recurso/semana para os índices novos
@@ -295,6 +319,7 @@ export function montarCronograma(arqs, { prevAnterior = null } = {}) {
     ativ: A.ativ,
     recursos,                                 // [[id, nome, tipo, unidade]]
     q,                                        // {prev, real, tend}: linhas compactas
+    qm: qm.prev ? qm : null,                  // {prev, real, tend}: por mês, recurso de peso (null = previsto antigo, sem meses)
     prevDe: arqs.prev ? "arquivo" : "cronograma anterior",
     avisos: faltando.size ? [`${faltando.size} atividade(s) dos fQuantidades não estão no Activities (ignoradas): ${[...faltando].slice(0, 8).join(", ")}${faltando.size > 8 ? "…" : ""}`] : [],
   };

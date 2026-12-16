@@ -51,7 +51,7 @@ export function desenharProgramacao({ prog, indice, retrato }) {
     $("#pPpcVazio").hidden = true; $("#gPpc").hidden = false;
     const c = COR();
     colunas($("#gPpc"), {
-      cats: hist.map(([i, p]) => ({ rot: p.numero ? "S" + p.numero : fDataC(isoParaDia(i)), sub: fDataC(isoParaDia(i)), dica: `${p.numero ? "S" + p.numero + " · " : ""}${fBR(i)} a ${fBR(p.fim)} · ${p.concluidas}/${p.programadas}` })),
+      cats: hist.map(([i, p]) => ({ rot: p.numero ? "S" + p.numero : fDataC(isoParaDia(p.fim)), sub: fDataC(isoParaDia(p.fim)), dica: `${p.numero ? "S" + p.numero + " · " : ""}${fBR(i)} a ${fBR(p.fim)} · ${p.concluidas}/${p.programadas}` })),
       series: [{ nome: "PPC", cor: c.prev, vals: hist.map(([, p]) => p.ppc), barra: true }],
       fmtY: (v) => fP(v, 0), yMax: 1, marcaCat: hist.findIndex(([i]) => i === prog.inicio),
     });

@@ -42,8 +42,25 @@ Dá para enviar só a programação, o BM ou a apropriação (sem os CSV): o cro
   contando os afastados (o mês corrente vai até o último dia enviado). A classe sai da seção: Gerência,
   Engenharia, Administração e Integração = MOI; Terceirizados, Lancha e Rebocadores = terceirizados; o resto = MOD.
   Afastados do consórcio herdam a classe da função; afastados terceirizados contam como terceirizados.
-  MOD = próprio + terceirizados. Do resumo diário fica só o último dia enviado (presentes, afastados e HH). Nomes de pessoas nunca são guardados. A comparação por função casa os nomes sem acento e sem
+  MOD = próprio + terceirizados. Em **Funções: agrupar e classificar** (aba Efetivo) o usuário junta cargos
+  parecidos numa linha só e define MOI ou MOD de cada linha; isso vale sobre a planilha e sobre a proposta
+  (documento `efetivo/config`). Do resumo diário fica só o último dia enviado (presentes, afastados e HH). Nomes de pessoas nunca são guardados. A comparação por função casa os nomes sem acento e sem
   "noturno".
+
+### Recorte da EAP, Curvas e Relatório A3
+
+- **Recorte (cabeçalho):** árvore da EAP com todos os níveis do cronograma vigente, como o segmentador do BI.
+  Marcar um grupo marca os subníveis; dá para combinar grupos. Painel, Curvas, 4 meses, Programação (pelas
+  linhas com ID P6) e Relatório A3 seguem o recorte; Financeiro e Efetivo são do contrato inteiro; os marcos
+  têm EAP própria. A seleção fica guardada no navegador. Em semanas antigas, grupos até o nível 3 saem do
+  retrato; os mais fundos, do cronograma vigente.
+- **Curvas:** curva acumulada mensal no formato do BI ("Mês Fechado", com os valores em cada ponto), o quadro
+  "Percentual de avanço semanal" e a tabela LB/real/desvio das semanas em volta do corte. Usa as quantidades
+  mensais por atividade do recurso de peso (`qm` no cronograma vigente).
+- **Relatório A3:** duas folhas A3 deitadas no formato do OPR; "Gerar PDF" abre a impressão do navegador
+  (escolha "Salvar como PDF", tamanho A3, paisagem, sem margens). Pontos de atenção: um por linha, guardados
+  por data de corte (`notas/{corte}`).
+- Datas-resumo (semana, mês, período) mostram sempre o **último dia**. Desvios são escritos em "%".
 
 ## Dados no Firestore
 
@@ -52,11 +69,13 @@ gerencial/painel                 índice: última semana e resumo de cada semana
   retratos/{aaaa-mm-dd}          retrato da data de corte (KPIs, curvas por EAP até o nível 3, marcos, impacto e a
                                  janela de 4 meses: atividades da semana de referência até corte + 122 dias)     ~220 KB
   cronograma/meta + partes       cronograma vigente completo: atividades e quantidades SEMANAIS de todos os
-                                 recursos (previsto, real, tendência)                                            ~1 MB
+                                 recursos (previsto, real, tendência) e, do recurso de peso, por MÊS (qm) ~1,1 MB
   programacoes/{aaaa-mm-dd}      programação semanal (início do período): W0, W1–W2, S/N, causas    ~30 KB
   medicoes/{aaaa-mm}             BM da competência: quadro de faturamento, resumo e CAPEX por pacote    ~9 KB
   efetivo/apropriacao            último dia + quadro do último dia de cada mês (sem nomes)              ~21 KB
   efetivo/histograma             histograma previsto da proposta (MO por função e mês)                  ~8 KB
+  efetivo/config                 funções agrupadas e classe MOI/MOD definida pelo usuário               ~2 KB
+  notas/{aaaa-mm-dd}             pontos de atenção da semana (relatório A3)                              <1 KB
   publicacoes/{auto}             histórico de publicações (quem, quando, quais arquivos)
 ```
 
@@ -84,7 +103,10 @@ js/calculos.js          cronograma -> retrato da semana (inclui a janela de 4 me
 js/programacao.js       leitura da planilha de programação semanal (SheetJS, carregada só quando precisa) e PPC
 js/medicao.js           leitura da Medição Cliente (RESUMO e CAPEX)
 js/efetivo.js           leitura da apropriação diária e do histograma previsto (CSV)
-js/visoes2.js           telas: Financeiro e Efetivo
+js/visoes2.js           telas: Financeiro e Efetivo (e o editor de funções/MOI/MOD)
+js/recorte.js           recorte da EAP no cabeçalho (árvore, seleção, "está no recorte?")
+js/curvas.js            aba Curvas e os cálculos do recorte (somar, curva mensal, semanas)
+js/relatorio.js         relatório A3 (2 folhas) e o PDF pela impressão
 js/util.js              formatação comum
 js/graficos.js          gráficos SVG (curva S e colunas semanais)
 js/app.js               telas: Painel e Fechar semana

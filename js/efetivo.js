@@ -60,15 +60,64 @@ export function lerApropriacao(wb, XLSX, nomeArquivo = "") {
     const cont = { MOI: 0, MOD: 0, TER: 0 }, funcoes = {};
     for (const [k, c0] of u.pessoas) {
       const cl = c0 === "AFA" ? daFuncao(k) : c0;
-      cont[cl]++; const f = funcoes[k] ??= [0, cl]; f[0]++;
+      cont[cl]++; const f = funcoes[k] ??= [0, 0, 0]; f[cl === "MOI" ? 0 : cl === "MOD" ? 1 : 2]++;
     }
     meses[mes] = { dia: u.dia, cont, afastados: u.afastados, funcoes };
   }
   const usados = new Set(Object.values(meses).flatMap((m) => Object.keys(m.funcoes)));
   for (const k of Object.keys(nomesFuncao)) if (!usados.has(k)) delete nomesFuncao[k];
-  return { versao: 3, arquivo: nomeArquivo, primeiroDia: dias[0][0], ultimoDia: dias[dias.length - 1][0], nDias: dias.length,
+  return { versao: 4, arquivo: nomeArquivo, primeiroDia: dias[0][0], ultimoDia: dias[dias.length - 1][0], nDias: dias.length,
     ultimo: dias[dias.length - 1], meses, nomesFuncao,
     camposUltimo: ["data", "moi", "mod", "ter", "afastados", "hhMoi", "hhMod", "hhTer", "hhAfastados"] };
+}
+
+/* ----------------------------------------------------------------------- funções agrupadas e classe MOI/MOD
+   Configuração do usuário (documento efetivo/config): {grupos: {funçãoNormalizada: "NOME DO GRUPO"},
+   classe: {linha: "MOI" | "MOD"}}. "linha" = nome do grupo (se a função estiver num) ou a função normalizada.
+   A classe do usuário vale sobre a da planilha; sem ela: a do histograma da proposta, senão a da apropriação
+   (MOI se a maioria das pessoas da função estava em seções de MOI; terceirizados contam como MOD). */
+/** Contagens [MOI, MOD, terceirizados] de uma função no quadro do mês (aceita o formato antigo [n, classe]). */
+export const contagensFuncao = (f) => (f.length === 3 ? f : f[1] === "MOI" ? [f[0], 0, 0] : f[1] === "TER" ? [0, 0, f[0]] : [0, f[0], 0]);
+
+/** Modelo do efetivo com a configuração aplicada: linhas (função ou grupo), previsto e contratados por mês. */
+export function modeloEfetivo(ap, hist, cfg = {}) {
+  const grupos = cfg.grupos || {}, classeU = cfg.classe || {};
+  const linhaDe = (k) => grupos[k] || k;
+  const L = new Map();                     // linha -> {chave, nome, funcoes:Set, tipoHist, cont:[moi,mod,ter] total}
+  const lin = (k, nome) => {
+    const c = linhaDe(k);
+    let o = L.get(c);
+    if (!o) L.set(c, (o = { chave: c, nome: grupos[k] ? c : nome, funcoes: new Set(), tipoHist: null, ap: [0, 0, 0], prev: false }));
+    o.funcoes.add(k); return o;
+  };
+  if (hist) for (const f of hist.funcoes) { const o = lin(normFuncao(f.funcao), f.funcao); o.tipoHist ??= f.tipo; o.prev = true; }
+  if (ap) for (const m of Object.values(ap.meses)) for (const [k, f] of Object.entries(m.funcoes)) {
+    const o = lin(k, ap.nomesFuncao[k] || k), c = contagensFuncao(f); for (let i = 0; i < 3; i++) o.ap[i] += c[i];
+  }
+  for (const o of L.values()) {
+    o.classePlanilha = o.tipoHist ?? (o.ap[0] > o.ap[1] + o.ap[2] ? "MOI" : "MOD");
+    o.classe = classeU[o.chave] === "MOI" || classeU[o.chave] === "MOD" ? classeU[o.chave] : o.classePlanilha;
+  }
+  const classeF = (k) => L.get(linhaDe(k))?.classe ?? "MOD";
+  /** contratados de um mês: {MOI, MOD, TER (terceirizados dentro do MOD), linhas: Map(linha -> n)} */
+  const real = (mes) => {
+    const q = ap?.meses[mes]; if (!q) return null;
+    const r = { MOI: 0, MOD: 0, TER: 0, linhas: new Map() };
+    for (const [k, f] of Object.entries(q.funcoes)) {
+      const c = contagensFuncao(f), n = c[0] + c[1] + c[2], cl = classeF(k);
+      r[cl] += n; if (cl === "MOD") r.TER += c[2];
+      const l = linhaDe(k); r.linhas.set(l, (r.linhas.get(l) || 0) + n);
+    }
+    return r;
+  };
+  /** previsto da proposta num mês: {MOI, MOD, linhas: Map} */
+  const prev = (mes) => {
+    if (!hist) return null; const i = hist.meses.indexOf(mes); if (i < 0) return null;
+    const r = { MOI: 0, MOD: 0, linhas: new Map() };
+    for (const f of hist.funcoes) { const k = normFuncao(f.funcao), l = linhaDe(k); r[classeF(k)] += f.v[i]; r.linhas.set(l, (r.linhas.get(l) || 0) + f.v[i]); }
+    return r;
+  };
+  return { linhas: L, real, prev, linhaDe };
 }
 
 /** Histograma previsto (CSV ; ) ou null se o texto não for um. */

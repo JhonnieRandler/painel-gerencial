@@ -56,6 +56,7 @@ export async function lerCronograma() {
   meta.partes.forEach((p, i) => { txt[p.campo] = (txt[p.campo] || "") + partes[i].data().dados; });
   const cron = { ...meta.cron, ativ: JSON.parse(txt.ativ), q: {} };
   for (const k of ["prev", "real", "tend"]) cron.q[k] = JSON.parse(txt["q." + k]);
+  if (txt["qm.prev"]) { cron.qm = {}; for (const k of ["prev", "real", "tend"]) cron.qm[k] = JSON.parse(txt["qm." + k] || "[]"); }
   return cron;
 }
 
@@ -68,8 +69,9 @@ const fatiar = (s) => { const out = []; for (let i = 0; i < s.length; i += TAM_P
  */
 export async function publicarSemana({ cron, retrato, arquivos }, progresso = () => {}) {
   const corte = retrato.corte;
-  const { ativ, q, ...resto } = cron;
+  const { ativ, q, qm, ...resto } = cron;
   const blocos = [["ativ", JSON.stringify(ativ)], ["q.prev", JSON.stringify(q.prev)], ["q.real", JSON.stringify(q.real)], ["q.tend", JSON.stringify(q.tend)]];
+  if (qm) for (const k of ["prev", "real", "tend"]) blocos.push(["qm." + k, JSON.stringify(qm[k])]);
   const partes = [];
   for (const [campo, s] of blocos) fatiar(s).forEach((txt, i) => partes.push({ id: `${campo.replace(".", "-")}-${i}`, campo, txt }));
 
