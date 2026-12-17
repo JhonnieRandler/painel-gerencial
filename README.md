@@ -23,7 +23,8 @@ login Google e mesma lista de acessos (`acessos/{e-mail}`). Não aparece na pág
    semana que terminou com "Concluída? (S/N)" e a causa preenchidas: é ela que dá o PPC.
 3. Se o BM do mês fechou, junte a **Medição Cliente.xlsm** (só as abas RESUMO e CAPEX são lidas). Junte também a
    **apropriação diária** mais recente (`APROPRIACAO_DIARIA_CSD_aaaammdd.xlsx`, que já é acumulada). O
-   `HISTOGRAMA_PREVISTO_MO_rev2.csv` (proposta, transcrita do PDF) vai só uma vez, ou quando a proposta mudar.
+   `HISTOGRAMA_PREVISTO_MO_rev2.csv` (proposta, transcrita do PDF) vai só uma vez, ou quando a proposta mudar. Quando o plano de suprimentos
+   (`WS-F3-CON-ENG-PLC-SUP-PLS-…xlsm`) for atualizado, junte ele também: substitui o anterior.
 4. Arraste todos de uma vez. Cada arquivo é reconhecido pelo conteúdo (a planilha só é aberta no navegador).
 5. **Processar** mostra data de corte, semana, LB, realizado, a programação e o PPC, com avisos. Confira.
 6. **Publicar** grava o cronograma vigente (substitui o anterior), o retrato da semana (fica para sempre) e a
@@ -106,6 +107,7 @@ js/p6.js                leitura dos CSV do P6 -> cronograma compacto (semanal)
 js/calculos.js          cronograma -> retrato da semana (inclui a janela de 4 meses)
 js/programacao.js       leitura da planilha de programação semanal (SheetJS, carregada só quando precisa) e PPC
 js/medicao.js           leitura da Medição Cliente (RESUMO e CAPEX)
+js/suprimentos.js       leitura do plano de suprimentos (aba "PLC RevN" de maior revisão): etapas e necessidades
 js/efetivo.js           leitura da apropriação diária e do histograma previsto (CSV)
 js/visoes2.js           telas: Financeiro e Efetivo (e o editor de funções/MOI/MOD)
 js/esqueleto.js         skeleton loader da primeira aba enquanto o acesso e os dados carregam

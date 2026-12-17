@@ -10,6 +10,7 @@ import { calcularRetrato, acumAte } from "./calculos.js";
 import { linhas, colunas, legenda } from "./graficos.js";
 import { lerProgramacao } from "./programacao.js";
 import { ehMedicao, ABAS_MEDICAO, lerMedicao, resumoMedicao } from "./medicao.js";
+import { abaSuprimentos, lerSuprimentos, resumoSuprimentos, situacaoSuprimentos, ETAPAS } from "./suprimentos.js";
 import { ehApropriacao, lerApropriacao, lerHistograma } from "./efetivo.js";
 import { desenharProgramacao, desenharJanela, ligarJanela } from "./visoes.js";
 import { desenharFinanceiro, desenharEfetivo, desenharConfigEfetivo } from "./visoes2.js";
@@ -119,11 +120,15 @@ async function abrirRelatorio() {
   const lista = Object.keys(ST.indice?.programacoes || {}).sort().reverse(), pi = lista.find((i) => i <= r.corte);
   let prog = null;
   if (pi) { prog = ST.progs.get(pi) ?? await ST.G.lerProgramacao(pi); if (prog) ST.progs.set(pi, prog); }
+  // fornecimentos: o que precisa chegar nos próximos 30 dias e ainda não está contratado
+  const supDoc = ST.indice?.suprimentos ? await lerDoc("suprimentos", "plano") : null;
+  const ate30 = new Date(Date.parse(r.corte) + 30 * 864e5).toISOString().slice(0, 10);
+  const sup = supDoc && { ...situacaoSuprimentos(supDoc, r.corte, ate30), atualizado: supDoc.atualizado, ate: ate30, corte: r.corte, etapas: ETAPAS };
   montarRelatorio({
     r, periodo: `${fDataC(semIni(r, ref))} a ${fData(semFim(r, ref))}`,
     kpis: { semPrev: m.semPrev, semReal: m.semReal, acPrev: m.acPrev, acReal: m.acReal, spi: m.acPrev ? m.acReal / m.acPrev : null, fimSem: semFim(r, ref) },
     mensal: vigente ? serieMensal(F, somar(F, [])) : mensalDoRetrato(r), semanas: semanasDe(r, G),
-    eap, marcos, janela, fin, ef: efx, prog, impacto: r.impacto.filter((x) => x.desvio < 0).slice(0, 12),
+    eap, marcos, janela, fin, ef: efx, prog, sup, impacto: r.impacto.filter((x) => x.desvio < 0).slice(0, 12),
   });
 }
 
@@ -574,6 +579,9 @@ async function adicionar(files) {
         const nomes = XLSX.read(buf, { type: "array", bookSheets: true }).SheetNames;
         if (ehMedicao(nomes)) {
           a.doc = lerMedicao(XLSX.read(buf, { type: "array", cellDates: true, sheets: ABAS_MEDICAO }), XLSX, f.name); a.tipo = "medicao";
+        } else if (abaSuprimentos(nomes)) {
+          const aba = abaSuprimentos(nomes);
+          a.doc = lerSuprimentos(XLSX.read(buf, { type: "array", cellDates: true, sheets: [aba] }), XLSX, aba, f.name); a.tipo = "suprimentos";
         } else if (ehApropriacao(nomes)) {
           a.doc = lerApropriacao(XLSX.read(buf, { type: "array", cellDates: true }), XLSX, f.name); a.tipo = a.doc ? "apropriacao" : null;
         } else {
@@ -595,6 +603,7 @@ function listarArquivos() {
   const tipos = Object.keys(NOMES_TIPO).filter((k) => k !== "quantidades?");
   const rotDoc = (a) => a.tipo === "programacao" ? `<b>Programação semanal</b> <span class="muted">${a.prog.numero ? "S" + a.prog.numero + " · " : ""}${fBR(a.prog.inicio)} a ${fBR(a.prog.fim)}</span>`
     : a.tipo === "medicao" ? `<b>Boletim de medição</b> <span class="muted">BM ${a.doc.numero} · competência ${fMesC(a.doc.competencia)}</span>`
+    : a.tipo === "suprimentos" ? `<b>Plano de suprimentos</b> <span class="muted">${a.doc.itens.length} itens · aba ${esc(a.doc.aba)}${a.doc.atualizado ? " · atualizado em " + fBR(a.doc.atualizado) : ""}</span>`
     : a.tipo === "apropriacao" ? `<b>Apropriação diária</b> <span class="muted">${a.doc.nDias} dias · até ${fBR(a.doc.ultimoDia)}</span>`
     : a.tipo === "histograma" ? `<b>Histograma previsto</b> <span class="muted">${a.doc.funcoes.length} funções · ${esc(a.doc.fonte)}</span>`
     : `<span class="erro">${esc(a.erro || "não reconhecido")}</span>`;
@@ -693,6 +702,14 @@ function previaDocs(tam) {
         ${kpi("Espaço no banco", tam(d), "uma por competência")}</div>
         ${ja ? `<div class="info aviso">Já existe o BM da competência ${fMesC(d.competencia)}: ele será substituído.</div>` : ""}`;
     }
+    if (tipo === "suprimentos") {
+      const hoje = new Date().toISOString().slice(0, 10), s = situacaoSuprimentos(d, hoje, hoje);
+      return `<h3 class="sub-graf">Plano de suprimentos <span class="muted">${esc(d.arquivo)} · aba ${esc(d.aba)}</span></h3><div class="grid kpis">
+        ${kpi("Itens no plano", nf(0).format(s.total), d.atualizado ? `atualizado em ${fBR(d.atualizado)}` : "sem data de atualização")}
+        ${kpi("Entregues", nf(0).format(s.porEtapa[6]), `${nf(0).format(s.porEtapa[4] + s.porEtapa[5])} contratados ou em fabricação`)}
+        ${kpi("Ainda sem contrato", nf(0).format(s.porEtapa.slice(0, 4).reduce((a, b) => a + b, 0)), `${nf(0).format(s.porEtapa[3])} em contratação`)}
+        ${kpi("Espaço no banco", tam(d), "substitui o plano anterior")}</div>`;
+    }
     if (tipo === "apropriacao") {
       const u = d.ultimo, nf0 = (v) => nf(0).format(v ?? 0);
       return `<h3 class="sub-graf">Apropriação diária <span class="muted">${esc(d.arquivo)} · só contagens, sem nomes</span></h3><div class="grid kpis">
@@ -752,14 +769,15 @@ async function publicar() {
       $("#fProg").textContent = `Gravando ${a.nome}…`;
       if (a.tipo === "medicao") { await ST.G.publicarDocumento("medicoes", d.competencia, d, { chave: "medicoes", sub: d.competencia, resumo: resumoMedicao(d) }, info(a)); feito.push(`BM ${d.numero}`); }
       if (a.tipo === "apropriacao") { await ST.G.publicarDocumento("efetivo", "apropriacao", d, { chave: "efetivo", sub: "apropriacao", resumo: { arquivo: d.arquivo, ultimoDia: d.ultimoDia, dias: d.nDias } }, info(a)); feito.push("apropriação"); }
+      if (a.tipo === "suprimentos") { await ST.G.publicarDocumento("suprimentos", "plano", d, { chave: "suprimentos", resumo: resumoSuprimentos(d) }, info(a)); feito.push("plano de suprimentos"); }
       if (a.tipo === "histograma") { await ST.G.publicarDocumento("efetivo", "histograma", d, { chave: "efetivo", sub: "histograma", resumo: { arquivo: d.arquivo, fonte: d.fonte } }, info(a)); feito.push("histograma previsto"); }
-      ST.docs.set(a.tipo === "medicao" ? "medicoes/" + d.competencia : "efetivo/" + a.tipo, d);
+      ST.docs.set(a.tipo === "medicao" ? "medicoes/" + d.competencia : a.tipo === "suprimentos" ? "suprimentos/plano" : "efetivo/" + a.tipo, d);
     }
     ST.indice = await ST.G.lerIndice();
     preencherSemanas();
     if (FX.retrato) await carregarSemana(FX.retrato.corte);
     $("#fProg").innerHTML = `<span class="ok">Publicado: ${esc(feito.join(" e "))}.</span> <a href="#" id="verPainel">Ver no painel</a>`;
-    const destino = FX.cron ? "painel" : FX.progs?.length ? "prog" : FX.docs?.some((a) => a.tipo === "medicao") ? "fin" : "efetivo";
+    const destino = FX.cron ? "painel" : FX.progs?.length ? "prog" : FX.docs?.some((a) => a.tipo === "medicao") ? "fin" : FX.docs?.some((a) => a.tipo === "suprimentos") ? "relatorio" : "efetivo";
     $("#verPainel").onclick = (e) => { e.preventDefault(); abrirAba(destino); };
   } catch (e) {
     console.error(e); $("#fProg").innerHTML = `<span class="erro">Falhou: ${esc(e.code === "permission-denied" ? "sem permissão (as regras do Firestore com a coleção gerencial já foram publicadas?)" : e.message || e)}</span>`;

@@ -97,6 +97,22 @@ function tabProg(c) {
     <div class="legenda rl-pleg"><span><i class="pq on"></i>dia programado</span>${temPpc ? '<span><i class="pq on s"></i>concluída</span><span><i class="pq on n"></i>não concluída</span>' : ""}<span><i class="pq on g"></i>disciplina com frente no dia</span></div>`;
 }
 
+/** Fornecimentos: itens do plano de suprimentos por etapa (barra empilhada) e o que precisa chegar nos próximos
+    30 dias e ainda não tem contrato (vermelho = necessidade já vencida no corte). */
+function tabSup(c) {
+  const S = c.sup; if (!S) return `<p class="rl-vazio">Nenhum plano de suprimentos publicado.</p>`;
+  const cores = ["#d5dbe6", "#b4c2da", "#8ea3c7", "#5f7fb3", "#1e3a6e", "#4d9e85", "#0e9a6b"];
+  const barra = S.porEtapa.map((n, i) => n ? `<i style="flex:${n};background:${cores[i]}" title="${S.etapas[i]}: ${n}"></i>` : "").join("");
+  const leg = S.porEtapa.map((n, i) => `<li><i style="background:${cores[i]}"></i>${S.etapas[i]}<b>${nf(0).format(n)}</b></li>`).join("");
+  const MAX = 9, lista = S.atencao.slice(0, MAX);
+  return `<div class="rl-sup-tot"><b>${nf(0).format(S.total)}</b> itens no plano · <b>${nf(0).format(S.porEtapa[6])}</b> entregues</div>
+    <div class="rl-sup-barra">${barra}</div><ul class="rl-sup-leg">${leg}</ul>
+    <h4 class="rl-sub">Necessários até ${fDataC(isoParaDia(S.ate))} e ainda sem contrato${S.vencidos ? ` · <span class="neg">${S.vencidos} já ${S.vencidos > 1 ? "vencidos" : "vencido"}</span>` : ""}</h4>
+    ${lista.length ? `<table class="rl-tab rl-sup-tab"><tbody>${lista.map((g) => `<tr><td class="num ${g.nec <= S.corte ? "neg" : ""}">${fBR(g.nec).slice(0, 5)}</td><td><div class="el" title="${esc(g.desc)}">${esc(g.desc)}</div><div class="rl-nota">${S.etapas[g.etapa]}${g.n > 1 ? ` · ${g.n} atividades` : ""}</div></td></tr>`).join("")}</tbody></table>`
+      : `<p class="rl-vazio">Nada pendente nos próximos 30 dias.</p>`}
+    ${S.atencao.length > MAX ? `<p class="rl-nota">+ ${S.atencao.length - MAX} itens na lista completa.</p>` : ""}`;
+}
+
 /** Visão 4 meses em Gantt: atividades importantes em barras com o nome à esquerda (cores do Primavera), marcos
     do período embaixo (losangos com linha tracejada), escala com o último dia de cada mês e a linha do corte. */
 function ganttJanela(c) {
@@ -150,7 +166,7 @@ export function montarRelatorio(c) {
       ${bloco("Avanço físico", kpisFisico(c.kpis), "a-quadro")}
       ${bloco("Avanço por semana", `<div class="legenda" id="rlLegSem"></div><div class="rl-graf" id="rlSem"></div>`, "a-sem", "LB × real")}
       ${bloco("Registro fotográfico", `<div class="rl-fotos">${"<figure><div></div><figcaption>foto da semana</figcaption></figure>".repeat(3)}</div>`, "a-fotos", "espaço reservado · envio das fotos ainda não disponível")}
-      ${bloco("Fornecimentos", `<p class="rl-vazio">Espaço reservado para o mapa de suprimentos (arquivo ainda não enviado).</p>`, "a-sup")}
+      ${bloco("Fornecimentos", tabSup(c), "a-sup", c.sup?.atualizado ? `plano atualizado em ${fBR(c.sup.atualizado)}` : "")}
       <div class="rl-baixo">
       ${bloco("Avanço por EAP", tabEap(c), "a-eap")}
       ${bloco("Avanço financeiro", c.fin ? `<div class="rl-kpis tres" id="rlFinKpis"></div><div class="legenda" id="rlFinLeg"></div><div class="rl-graf" id="rlFin"></div>` : `<p class="rl-vazio">Nenhum boletim de medição publicado.</p>`, "b-fin", c.fin ? `previsto (LB) × medido, acumulado em R$ · BM até ${fMesC(c.fin.comp)}` : "")}
