@@ -13,7 +13,7 @@
       <div class="card sk-abas">${b("72px", 14)}${b("50px", 14)}${b("84px", 14)}${b("56px", 14)}${b("70px", 14)}${b("52px", 14)}${b("92px", 14)}</div>
       <section class="card sk-rel">${b("min(220px,50%)", 16)}${b("min(560px,90%)", 12)}${b("72px", 34)}</section>
       <section class="card sk-a3">
-        ${["cab", "sup", "curva", "marcos", "quadro", "fotos", "sem", "eap"].map((a) => b("100%", 0, `height:100%;grid-area:${a}`)).join("")}
+        ${["cab", "sup", "curva", "marcos", "quadro", "fotos", "sem", "eap", "fin"].map((a) => b("100%", 0, `height:100%;grid-area:${a}`)).join("")}
       </section>
       <p class="sk-texto" id="sk-texto">Carregando…</p>
     </main>

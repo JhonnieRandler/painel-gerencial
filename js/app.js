@@ -123,7 +123,7 @@ async function abrirRelatorio() {
     r, periodo: `${fDataC(semIni(r, ref))} a ${fData(semFim(r, ref))}`,
     kpis: { semPrev: m.semPrev, semReal: m.semReal, acPrev: m.acPrev, acReal: m.acReal, spi: m.acPrev ? m.acReal / m.acPrev : null, fimSem: semFim(r, ref) },
     mensal: vigente ? serieMensal(F, somar(F, [])) : mensalDoRetrato(r), semanas: semanasDe(r, G),
-    eap, marcos, janela, fin, ef: efx, prog, impacto: r.impacto.filter((x) => x.desvio < 0).slice(0, 6),
+    eap, marcos, janela, fin, ef: efx, prog, impacto: r.impacto.filter((x) => x.desvio < 0).slice(0, 12),
   });
 }
 

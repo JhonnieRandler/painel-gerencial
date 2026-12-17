@@ -35,14 +35,17 @@ function kpisFisico(k) {
   </div>`;
 }
 
+/** EAP enxuta para os gerentes: ritmo da semana, posição acumulada (com o ícone do desvio relativo) e o quanto
+    cada disciplina pesa no desvio do contrato. Mês anterior e desvios relativos em número ficam na aba Curvas. */
 function tabEap(c) {
   const dv = (re, pr) => `<td class="num ${re < pr - 5e-5 ? "neg" : ""}">${fPP(re - pr)}</td>`;
-  return `<table class="rl-tab"><thead><tr><th rowspan="2">Descrição</th><th colspan="2" class="c">Mês anterior (acum.)</th>
-      <th colspan="4" class="c">Semana até ${fDataC(c.kpis.fimSem)}</th><th colspan="4" class="c">Acumulado até ${fDataC(c.kpis.fimSem)}</th><th rowspan="2" class="num">Peso × desvio</th></tr>
-    <tr><th class="num">Realizado</th><th class="num">Desv. rel.</th><th class="num">Previsto</th><th class="num">Realizado</th><th class="num">Desvio</th><th class="num">Desv. rel.</th><th class="num">Previsto</th><th class="num">Realizado</th><th class="num">Desvio</th><th class="num">Desv. rel.</th></tr></thead>
+  return `<table class="rl-tab"><thead><tr><th rowspan="2">Descrição</th>
+      <th colspan="2" class="c">Semana até ${fDataC(c.kpis.fimSem)}</th><th colspan="3" class="c">Acumulado até ${fDataC(c.kpis.fimSem)}</th><th rowspan="2" class="num">Peso × desvio</th></tr>
+    <tr><th class="num">Previsto</th><th class="num">Realizado</th><th class="num">Previsto</th><th class="num">Realizado</th><th class="num">Desvio</th></tr></thead>
     <tbody>${c.eap.map(({ nome, nivel, m }) => `<tr class="${nivel === 0 ? "total" : ""}"><td class="quebra" style="padding-left:${4 + nivel * 10}px">${esc(nome)}</td>
-      <td class="num">${fP(m.mesReal)}</td><td class="num">${fRel(m.mesDesv)}</td><td class="num">${fP(m.semPrev)}</td><td class="num">${fP(m.semReal)}</td>${dv(m.semReal, m.semPrev)}<td class="num"><span class="cf">${farol(m.semDesv)}<span>${fRel(m.semDesv)}</span></span></td>
-      <td class="num">${fP(m.acPrev)}</td><td class="num">${fP(m.acReal)}</td>${dv(m.acReal, m.acPrev)}<td class="num"><span class="cf">${farol(m.acDesv)}<span>${fRel(m.acDesv)}</span></span></td><td class="num">${fRel(m.pesoDesv)}</td></tr>`).join("")}</tbody></table>`;
+      <td class="num">${fP(m.semPrev)}</td><td class="num">${fP(m.semReal)}</td>
+      <td class="num">${fP(m.acPrev)}</td><td class="num">${fP(m.acReal)}</td><td class="num ${m.acReal < m.acPrev - 5e-5 ? "neg" : ""}"><span class="cf">${farol(m.acDesv)}<span>${fPP(m.acReal - m.acPrev)}</span></span></td><td class="num">${fRel(m.pesoDesv)}</td></tr>`).join("")}</tbody></table>
+    <p class="rl-nota">Ícone: desvio relativo do acumulado (✓ no previsto · ! até 10% abaixo · ✕ mais de 10% abaixo).</p>`;
 }
 
 function tabMarcos(c) {
@@ -73,7 +76,7 @@ function tabProg(c) {
     g.itens.push(x);
   }
   // shortcut: limite fixo de linhas para caber no bloco; se o bloco mudar de altura, ajustar MAX_LINHAS
-  const MAX_LINHAS = 11;
+  const MAX_LINHAS = 24;
   let vagas = MAX_LINHAS - grupos.length;
   while (vagas > 0 && grupos.some((g) => g.mostra < g.itens.length))
     for (const g of grupos) if (vagas > 0 && g.mostra < g.itens.length) { g.mostra++; vagas--; }
@@ -101,10 +104,10 @@ function ganttJanela(c) {
   const N = J.fim + 1 - J.ini, x = (d) => Math.max(0, Math.min(100, ((d - J.ini) / N) * 100));
   const fimMeses = [];
   for (let d = J.ini; d <= J.fim; d++) if (new Date((d + 1) * 864e5).getUTCDate() === 1) fimMeses.push(d);
-  // rótulos dos marcos (embaixo) em até 4 alturas, sem se sobrepor (~1,35 mm por letra numa trilha de ~320 mm)
+  // rótulos dos marcos (embaixo) em até 4 alturas, sem se sobrepor (~1,35 mm por letra numa trilha de ~190 mm)
   const ocupado = [[], [], [], []];
   const marcos = J.marcos.map((m) => {
-    const txt = `${m.nome} · ${fDataC(m.fim)}`, px = x(m.fim), w = (txt.length * 1.35 / 320) * 100 + 1, esq = px + w > 100;
+    const txt = `${m.nome} · ${fDataC(m.fim)}`, px = x(m.fim), w = (txt.length * 1.35 / 190) * 100 + 1, esq = px + w > 100;
     const de = esq ? px - w : px - 0.5, ate = esq ? px + 0.5 : px + w;
     const nv = ocupado.findIndex((l) => l.every(([a, b]) => ate < a || de > b));
     if (nv < 0) return "";                                       // sem espaço: fica só a linha tracejada no corpo
@@ -148,13 +151,15 @@ export function montarRelatorio(c) {
       ${bloco("Avanço por semana", `<div class="legenda" id="rlLegSem"></div><div class="rl-graf" id="rlSem"></div>`, "a-sem", "LB × real")}
       ${bloco("Registro fotográfico", `<div class="rl-fotos">${"<figure><div></div><figcaption>foto da semana</figcaption></figure>".repeat(3)}</div>`, "a-fotos", "espaço reservado · envio das fotos ainda não disponível")}
       ${bloco("Fornecimentos", `<p class="rl-vazio">Espaço reservado para o mapa de suprimentos (arquivo ainda não enviado).</p>`, "a-sup")}
-      ${bloco("Avanço por EAP", tabEap(c), "a-eap", "desvio relativo = realizado ÷ previsto − 1")}
+      <div class="rl-baixo">
+      ${bloco("Avanço por EAP", tabEap(c), "a-eap")}
+      ${bloco("Avanço financeiro", c.fin ? `<div class="rl-kpis tres" id="rlFinKpis"></div><div class="legenda" id="rlFinLeg"></div><div class="rl-graf" id="rlFin"></div>` : `<p class="rl-vazio">Nenhum boletim de medição publicado.</p>`, "b-fin", c.fin ? `previsto (LB) × medido, acumulado em R$ · BM até ${fMesC(c.fin.comp)}` : "")}
+      </div>
     </div>
   </article>
   <article class="folha" id="rlF2">
     ${cabecalho(c, 2)}
     <div class="rl-grade g2">
-      ${bloco("Avanço financeiro", c.fin ? `<div class="rl-kpis tres" id="rlFinKpis"></div><div class="legenda" id="rlFinLeg"></div><div class="rl-graf" id="rlFin"></div>` : `<p class="rl-vazio">Nenhum boletim de medição publicado.</p>`, "b-fin", c.fin ? `previsto (LB) × medido, acumulado em R$ · BM até ${fMesC(c.fin.comp)}` : "")}
       ${bloco("Histogramas de mão de obra", c.ef ? `<div class="rl-hist"><div><h4>MOI</h4><div class="legenda" id="rlMoiLeg"></div><div class="rl-graf" id="rlMoi"></div></div><div><h4>MOD</h4><div class="legenda" id="rlModLeg"></div><div class="rl-graf" id="rlMod"></div></div></div>` : `<p class="rl-vazio">Nenhuma apropriação publicada.</p>`, "b-hist", c.ef ? `contratados no fim do mês × proposta · contrato inteiro` : "")}
       ${bloco(`Programação de serviços${c.prog ? " · semana até " + fBR(c.prog.fim).slice(0, 5) : ""}`, tabProg(c), "b-prog")}
       ${bloco("Visão 4 meses · atividades importantes", ganttJanela(c), "b-jan", c.janela ? `${fDataC(c.janela.ini)} a ${fData(c.janela.fim)}` : "")}
