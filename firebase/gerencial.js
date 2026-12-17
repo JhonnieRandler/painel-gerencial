@@ -15,6 +15,9 @@
      efetivo/histograma                      histograma previsto da proposta — substituído quando mudar
      publicacoes/{auto}                      histórico: quem publicou, quando, quais arquivos
 
+   Fora daqui, a cada semana publicada: controles/cronograma/cronograma/atividades — datas e peso (ponderador) de
+   todas as atividades, para os controles (js/recortes.js).
+
    Os dados vão como texto JSON no campo "dados": o Firestore não aceita listas dentro de listas, e
    assim cada parte é um documento só (uma leitura). */
 import { db } from "./firebase-init.js";
@@ -22,6 +25,7 @@ import {
   doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, collection, serverTimestamp, writeBatch, deleteField, FieldPath,
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { resumoProgramacao } from "../js/programacao.js";
+import { cronogramaComum } from "../js/recortes.js";
 
 const RAIZ = ["gerencial", "painel"];
 const refIndice = () => doc(db, ...RAIZ);
@@ -92,6 +96,10 @@ export async function publicarSemana({ cron, retrato, arquivos }, progresso = ()
   for (let i = 0; i < velhas.length; i += 400) {
     const b = writeBatch(db); velhas.slice(i, i + 400).forEach((d) => b.delete(d.ref)); await b.commit();
   }
+  // 3b) cronograma comum dos controles (datas e pesos de todas as atividades; cada controle filtra pelos seus IDs).
+  //     Fica em "controles", onde quem vê o cronograma lê (firestore.rules); sem nomes de atividades.
+  progresso("Gravando o cronograma comum dos controles…");
+  await publicarCronogramaComum(cron, corte);
   // 4) retrato da semana e índice
   progresso("Gravando o retrato da semana…");
   await setDoc(refRetrato(corte), { dados: JSON.stringify(retrato), corte, semana: retrato.semana, por: AUTOR, em: serverTimestamp() });
@@ -103,6 +111,11 @@ export async function publicarSemana({ cron, retrato, arquivos }, progresso = ()
   }, { merge: true });
   await addDoc(collection(db, ...RAIZ, "publicacoes"), { corte, semana: retrato.semana, arquivos: arquivos || [], por: AUTOR, em: serverTimestamp() });
   progresso("Publicado.");
+}
+
+/** Cronograma comum dos controles (js/recortes.js), substituído a cada semana. */
+export async function publicarCronogramaComum(cron, corte) {
+  await setDoc(doc(db, "controles", "cronograma", "cronograma", "atividades"), { dados: JSON.stringify(cronogramaComum(cron)), corte, por: AUTOR, em: serverTimestamp() });
 }
 
 /** Remove o retrato de uma semana (não mexe no cronograma vigente nem nas programações). */
