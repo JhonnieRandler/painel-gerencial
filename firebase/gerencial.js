@@ -33,6 +33,7 @@ const refRetrato = (corte) => doc(db, ...RAIZ, "retratos", corte);
 const colCron = () => collection(db, ...RAIZ, "cronograma");
 const refCron = (id) => doc(db, ...RAIZ, "cronograma", id);
 const refProg = (inicio) => doc(db, ...RAIZ, "programacoes", inicio);
+const refComum = () => doc(db, "controles", "cronograma", "cronograma", "atividades");   // cronograma comum dos controles
 const TAM_PARTE = 600_000;                  // caracteres por parte (o limite do documento é 1 MiB)
 
 let AUTOR = null;
@@ -73,7 +74,7 @@ const fatiar = (s) => { const out = []; for (let i = 0; i < s.length; i += TAM_P
  */
 export async function publicarSemana({ cron, retrato, arquivos }, progresso = () => {}) {
   const corte = retrato.corte;
-  const { ativ, q, qm, ...resto } = cron;
+  const { ativ, q, qm, diario, ...resto } = cron;
   const blocos = [["ativ", JSON.stringify(ativ)], ["q.prev", JSON.stringify(q.prev)], ["q.real", JSON.stringify(q.real)], ["q.tend", JSON.stringify(q.tend)]];
   if (qm) for (const k of ["prev", "real", "tend"]) blocos.push(["qm." + k, JSON.stringify(qm[k])]);
   const partes = [];
@@ -115,7 +116,12 @@ export async function publicarSemana({ cron, retrato, arquivos }, progresso = ()
 
 /** Cronograma comum dos controles (js/recortes.js), substituído a cada semana. */
 export async function publicarCronogramaComum(cron, corte) {
-  await setDoc(doc(db, "controles", "cronograma", "cronograma", "atividades"), { dados: JSON.stringify(cronogramaComum(cron)), corte, por: AUTOR, em: serverTimestamp() });
+  const C = cronogramaComum(cron);
+  if (!C.cp) {   // semana sem o arquivo do previsto: mantém as curvas da linha de base já publicadas
+    const ant = await getDoc(refComum());
+    try { C.cp = ant.exists() ? JSON.parse(ant.data().dados).cp || null : null; } catch (e) { C.cp = null; }
+  }
+  await setDoc(refComum(), { dados: JSON.stringify(C), corte, por: AUTOR, em: serverTimestamp() });
 }
 
 /** Remove o retrato de uma semana (não mexe no cronograma vigente nem nas programações). */

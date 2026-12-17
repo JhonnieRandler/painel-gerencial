@@ -189,7 +189,7 @@ function lerQuantidades(texto, corte = null) {
     const r = L[k];
     const a = (r[iA] || "").trim(), rec = (r[iR] || "").trim();
     if (!a || !rec) continue;
-    let sem = null, mesL = null;                 // mesL: por mês, só o recurso de peso (e, com corte, só depois dele)
+    let sem = null, mesL = null, dia = null;     // mesL: por mês, só o recurso de peso (e, com corte, só depois dele); dia: diário, só o recurso de peso
     for (let i = 0; i < r.length; i++) {
       const s = colDom[i];
       if (s == null) continue;
@@ -201,13 +201,33 @@ function lerQuantidades(texto, corte = null) {
       if (s < dMin) dMin = s; if (s > dMax) dMax = s;
       if (rec === RECURSO_PESO) {
         const m = colMes[i]; mes[m] = (mes[m] || 0) + v;
+        (dia || (dia = new Map())).set(colDia[i], (dia.get(colDia[i]) || 0) + v);
         if (corte != null && colDia[i] > corte) mesApos[m] = (mesApos[m] || 0) + v;
         if (corte == null || colDia[i] > corte) (mesL || (mesL = new Map())).set(m, (mesL.get(m) || 0) + v);
       }
     }
-    if (sem) out.push({ a, r: rec, sem, mesL });
+    if (sem) out.push({ a, r: rec, sem, mesL, dia });
   }
   return { linhas: out, dMin, dMax, mes, mesApos };
+}
+
+/** Curva diária do recurso de peso por atividade: {id: [primeiroDiaISO, v0, v1, ...]}, cada valor em pontos-base
+    (1/10000) do total da atividade. Avanço na data = soma até a data / soma de tudo (js/recortes.js). */
+function curvasDiarias(q) {
+  const porAtiv = new Map();
+  for (const { a, dia } of q.linhas) if (dia) {
+    const m = porAtiv.get(a) || porAtiv.set(a, new Map()).get(a);
+    for (const [d, v] of dia) m.set(d, (m.get(d) || 0) + v);
+  }
+  const out = {};
+  for (const [a, m] of porAtiv) {
+    const ds = [...m.keys()].sort((x, y) => x - y), tot = [...m.values()].reduce((s, v) => s + v, 0);
+    if (!ds.length || !(tot > 0)) continue;
+    const vals = new Array(ds.at(-1) - ds[0] + 1).fill(0);
+    for (const [d, v] of m) vals[d - ds[0]] = Math.round((v / tot) * 1e4);
+    out[a] = [diaParaISO(ds[0]), ...vals];
+  }
+  return out;
 }
 
 /**
@@ -321,6 +341,9 @@ export function montarCronograma(arqs, { prevAnterior = null } = {}) {
     q,                                        // {prev, real, tend}: linhas compactas
     qm: qm.prev ? qm : null,                  // {prev, real, tend}: por mês, recurso de peso (null = previsto antigo, sem meses)
     prevDe: arqs.prev ? "arquivo" : "cronograma anterior",
+    // curvas diárias do recurso de peso (previsto e tendência) para o cronograma comum dos controles; não vai para o
+    // cronograma do painel (publicarSemana tira). Sem o arquivo do previsto, prev = null (o comum mantém o anterior).
+    diario: { prev: Q.prev ? curvasDiarias(Q.prev) : null, tend: curvasDiarias(Q.tend) },
     avisos: faltando.size ? [`${faltando.size} atividade(s) dos fQuantidades não estão no Activities (ignoradas): ${[...faltando].slice(0, 8).join(", ")}${faltando.size > 8 ? "…" : ""}`] : [],
   };
 }
