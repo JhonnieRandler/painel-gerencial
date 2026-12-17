@@ -100,7 +100,7 @@ async function abrirRelatorio() {
   const idsMarco = new Set(r.marcos.map((x) => x.id));
   const janela = jr && { ini: isoParaDia(jr.ini), fim: isoParaDia(jr.fim), corte: isoParaDia(r.corte),
     ativ: jr.ativ.filter((a) => a[JC.status] !== 2 && a[JC.ini] != null && a[JC.fim] > a[JC.ini] && !idsMarco.has(a[JC.id]))
-      .map((a) => ({ nome: a[JC.nome], ini: a[JC.ini], fim: a[JC.fim], critica: a[JC.critica], delta: a[JC.fim] != null && a[JC.blFim] != null ? a[JC.fim] - a[JC.blFim] : null }))
+      .map((a) => ({ nome: a[JC.nome], ini: a[JC.ini], fim: a[JC.fim], status: a[JC.status], critica: a[JC.critica], delta: a[JC.fim] != null && a[JC.blFim] != null ? a[JC.fim] - a[JC.blFim] : null }))
       .sort((x, y) => (y.critica - x.critica) || ((y.delta ?? -1e9) - (x.delta ?? -1e9))).slice(0, 14).sort((x, y) => x.ini - y.ini),
     marcos: r.marcos.filter((x) => x.status !== 2 && x.fim >= isoParaDia(jr.ini) && x.fim <= isoParaDia(jr.fim)).slice(0, 8) };
   // financeiro e efetivo (contrato inteiro)

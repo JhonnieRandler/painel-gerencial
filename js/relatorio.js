@@ -69,37 +69,39 @@ function tabProg(c) {
     + `</tbody></table>${sem.itens.length > itens.length ? `<p class="rl-nota">+ ${sem.itens.length - itens.length} atividades na programação completa.</p>` : ""}`;
 }
 
-/** Visão 4 meses em Gantt: marcos do período em cima (losangos com linha tracejada) e as atividades importantes
-    em barras (críticas em laranja), escala com o último dia de cada mês e a linha do corte. */
+/** Visão 4 meses em Gantt: atividades importantes em barras com o nome à esquerda (cores do Primavera), marcos
+    do período embaixo (losangos com linha tracejada), escala com o último dia de cada mês e a linha do corte. */
 function ganttJanela(c) {
   const J = c.janela; if (!J || !J.ativ.length) return `<p class="rl-vazio">Nada no período.</p>`;
   const N = J.fim + 1 - J.ini, x = (d) => Math.max(0, Math.min(100, ((d - J.ini) / N) * 100));
   const fimMeses = [];
   for (let d = J.ini; d <= J.fim; d++) if (new Date((d + 1) * 864e5).getUTCDate() === 1) fimMeses.push(d);
-  // rótulos dos marcos em até 4 alturas, sem se sobrepor (largura estimada: ~1,35 mm por letra numa trilha de ~390 mm)
+  // rótulos dos marcos (embaixo) em até 4 alturas, sem se sobrepor (~1,35 mm por letra numa trilha de ~320 mm)
   const ocupado = [[], [], [], []];
   const marcos = J.marcos.map((m) => {
-    const txt = `${m.nome} · ${fDataC(m.fim)}`, px = x(m.fim), w = (txt.length * 1.35 / 390) * 100 + 1, esq = px + w > 100;
+    const txt = `${m.nome} · ${fDataC(m.fim)}`, px = x(m.fim), w = (txt.length * 1.35 / 320) * 100 + 1, esq = px + w > 100;
     const de = esq ? px - w : px - 0.5, ate = esq ? px + 0.5 : px + w;
     const nv = ocupado.findIndex((l) => l.every(([a, b]) => ate < a || de > b));
     if (nv < 0) return "";                                       // sem espaço: fica só a linha tracejada no corpo
     ocupado[nv].push([de, ate]);
     return `<div class="gm" style="left:${px}%;--nv:${nv}"><i></i><span class="${esq ? "esq" : ""}">${esc(txt)}</span></div>`;
   }).join("");
-  // nome colado na barra, como no Excel: à esquerda do início; sem espaço, depois do fim; sem nenhum, dentro da barra
+  // cores do Primavera: azul = realizado até o corte; verde = restante; vermelho = restante crítico.
+  // O nome fica sempre à esquerda do início da barra (pode avançar sobre a margem esquerda da folha).
+  const xc = x(J.corte + 1);
   const barras = J.ativ.map((a) => {
-    const x0 = x(a.ini), x1 = x(a.fim + 1), w = (a.nome.length * 1.3 / 390) * 100 + 0.8;
-    const lado = x0 >= w ? `right:${100 - x0 + 0.4}%` : x1 + w <= 100 ? `left:${x1 + 0.4}%` : `left:${x0 + 0.4}%;color:#fff`;
-    return `<div class="gl"><span class="gn"></span><span class="gt"><b style="left:${x0}%;width:${Math.max(0.6, x1 - x0)}%" title="${fDataC(a.ini)} a ${fData(a.fim)}"></b>
-      <span class="gr${a.critica ? " crit" : ""}" style="${lado}">${esc(a.nome)}</span></span></div>`;
+    const x0 = x(a.ini), x1 = x(a.fim + 1), xr = a.status !== 0 ? Math.min(Math.max(xc, x0), x1) : x0;
+    return `<div class="gl"><span class="gn"></span><span class="gt">
+      ${xr > x0 ? `<b class="real" style="left:${x0}%;width:${xr - x0}%"></b>` : ""}${x1 > xr ? `<b class="${a.critica ? "crit" : "rest"}" style="left:${xr}%;width:${Math.max(0.6, x1 - xr)}%"></b>` : ""}
+      <span class="gr${a.critica ? " crit" : ""}" style="right:${100 - x0 + 0.4}%" title="${fDataC(a.ini)} a ${fData(a.fim)}">${esc(a.nome)}</span></span></div>`;
   }).join("");
   return `<div class="rl-gantt">
-    <div class="gl gmarcos"><span class="gn"></span><span class="gt">${marcos}</span></div>
     <div class="gl gesc"><span class="gn"></span><span class="gt">${fimMeses.map((d) => `<em style="left:${x(d + 1)}%">${fDataC(d)}</em>`).join("")}</span></div>
     <div class="gcorpo">${barras}
       <div class="gl gfundo"><span class="gn"></span><span class="gt">${fimMeses.map((d) => `<u style="left:${x(d + 1)}%"></u>`).join("")}
-        ${J.marcos.map((m) => `<u class="m" style="left:${x(m.fim)}%"></u>`).join("")}<u class="corte" style="left:${x(J.corte + 1)}%"></u></span></div></div>
-    <p class="rl-nota">Barras: início e término pela tendência · nome em negrito: caminho crítico · ◆ marco · linha vermelha: corte ${fDataC(J.corte)}</p>
+        ${J.marcos.map((m) => `<u class="m" style="left:${x(m.fim)}%"></u>`).join("")}<u class="corte" style="left:${xc}%"></u></span></div></div>
+    <div class="gl gmarcos"><span class="gn"></span><span class="gt">${marcos}</span></div>
+    <p class="rl-nota"><b class="leg real"></b> realizado até o corte · <b class="leg rest"></b> restante · <b class="leg crit"></b> restante crítico · ◆ marco · linha escura: corte ${fDataC(J.corte)}</p>
   </div>`;
 }
 
