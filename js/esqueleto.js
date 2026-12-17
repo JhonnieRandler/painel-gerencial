@@ -5,15 +5,15 @@
   const b = (w, h, extra = "") => `<span class="sk" style="width:${w};height:${h}px;${extra}"></span>`;
   document.getElementById("carregando").innerHTML = `
   <div class="esqueleto" aria-busy="true" aria-label="Carregando o painel gerencial">
-    <header>
-      <div style="flex:1;min-width:220px;display:flex;gap:12px;align-items:center">${b("40px", 40, "border-radius:10px;flex:none")}<div style="flex:1">${b("min(420px,80%)", 18)}${b("min(340px,60%)", 10, "margin-top:8px")}</div></div>
-      <div style="display:flex;gap:8px">${b("170px", 30)}${b("58px", 30)}${b("64px", 30)}</div>
+    <header style="flex-direction:column;align-items:stretch;gap:12px">
+      <div style="display:flex;gap:12px;align-items:center">${b("40px", 40, "border-radius:10px;flex:none")}<div style="flex:1">${b("min(340px,70%)", 18)}${b("min(620px,90%)", 10, "margin-top:8px")}</div></div>
+      <div style="display:flex;gap:8px;align-items:center">${b("56px", 12)}${b("150px", 30)}${b("48px", 30)}${b("170px", 22, "border-radius:11px")}</div>
     </header>
     <main>
-      <div class="sk-abas">${b("90px", 16)}${b("56px", 16)}${b("90px", 16)}${b("60px", 16)}${b("80px", 16)}${b("60px", 16)}${b("100px", 16)}</div>
-      <section class="card sk-topo">${b("min(420px,60%)", 16)}${b("96px", 34)}</section>
-      <section class="card sk-a3" style="margin-top:12px">
-        ${b("100%", 34)}${b("100%", 0, "height:100%")}${b("100%", 0, "height:100%")}${b("100%", 0, "height:100%")}${b("100%", 120)}
+      <div class="card sk-abas">${b("72px", 14)}${b("50px", 14)}${b("84px", 14)}${b("56px", 14)}${b("70px", 14)}${b("52px", 14)}${b("92px", 14)}</div>
+      <section class="card sk-rel">${b("min(220px,50%)", 16)}${b("min(560px,90%)", 12)}${b("72px", 34)}</section>
+      <section class="card sk-a3">
+        ${["cab", "sup", "curva", "marcos", "quadro", "fotos", "sem", "eap"].map((a) => b("100%", 0, `height:100%;grid-area:${a}`)).join("")}
       </section>
       <p class="sk-texto" id="sk-texto">Carregando…</p>
     </main>
