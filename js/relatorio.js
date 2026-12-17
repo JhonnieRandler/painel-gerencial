@@ -19,8 +19,8 @@ const bloco = (titulo, corpo, cls = "", extra = "") => `<section class="rl-bloco
 
 function cabecalho(c, folha) {
   return `<header class="rl-cab">
-    <div class="rl-marca"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1e3a6e"/><path d="M12 50 C24 49 28 44 33 34 S44 16 54 14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M12 50 C22 49.5 28 47 33 40" fill="none" stroke="#e06a17" stroke-width="4" stroke-linecap="round"/></svg>
-      <div><b>RELATÓRIO GERENCIAL SEMANAL</b><span>Consórcio Santa Dulce</span></div></div>
+    <div class="rl-marca"><img src="img/logo-csd.png" alt="Consórcio Santa Dulce">
+      <div><b>RELATÓRIO GERENCIAL SEMANAL</b></div></div>
     <div class="rl-rec"><span>Avanço até</span><b>${fBR(c.r.corte)}</b></div>
     <div class="rl-sem"><b>Semana de ${esc(c.periodo)}</b><span>folha ${folha}/2</span></div>
   </header>`;
@@ -120,6 +120,8 @@ export function montarRelatorio(c) {
       ${bloco("Avanço físico", `${kpisFisico(c.kpis)}<h4 class="rl-sub">Avanço por semana</h4><div class="legenda" id="rlLegSem"></div><div class="rl-graf" id="rlSem"></div>`, "a-quadro")}
       ${bloco("Curva de avanço", `<div class="legenda" id="rlLegCurva"></div><div class="rl-graf" id="rlCurva"></div>`, "a-curva", "acumulado mensal · LB × real × tendência")}
       ${bloco("Principais marcos de contrato", tabMarcos(c), "a-marcos")}
+      ${bloco("Registro fotográfico", `<div class="rl-fotos">${"<figure><div></div><figcaption>foto da semana</figcaption></figure>".repeat(3)}</div>`, "a-fotos", "espaço reservado · envio das fotos ainda não disponível")}
+      ${bloco("Fornecimentos", `<p class="rl-vazio">Espaço reservado para o mapa de suprimentos (arquivo ainda não enviado).</p>`, "a-sup")}
       ${bloco("Avanço por EAP", tabEap(c), "a-eap", "desvio relativo = realizado ÷ previsto − 1")}
     </div>
   </article>

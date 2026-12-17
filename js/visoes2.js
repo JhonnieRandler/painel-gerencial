@@ -88,7 +88,7 @@ export function desenharFinanceiro({ retrato, bm, comp: compSel, alvo }) {
   const mi = (v) => "R$ " + nf(v >= 1e8 || v === 0 ? 0 : 1).format(v / 1e6) + " mi";
   linhas(E.curva, { n, series, fmtY: mi, yMax: Math.max(C, ...series.flatMap((s) => s.vals.filter((v) => v != null))),
     ticks: meses.map((m, i) => ({ i, rot: fMesC(m) })).filter((_, i) => i % passo === 0),
-    rotX: (i) => `${fMesC(meses[i])}${meses[i] <= compUlt ? "" : " · projeção"}`, marcaI: iSel, marcaRot: `BM ${ult?.[I.n] ?? bm.numero}` });
+    rotX: (i) => `${fMesC(meses[i])}${meses[i] <= compUlt ? "" : " · projeção"}`, marcaI: iSel, marcaRot: `BM ${ult?.[I.n] ?? bm.numero}`, fimAcima: true });
 
   if (!E.mensal) return;
   // ---- mensal: 6 meses fechados + 6 à frente
