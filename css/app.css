@@ -75,6 +75,10 @@ body[data-modo="bloqueado"] .so-adm{display:none !important}
 .farol.atencao{background:var(--st-atencao);color:#1d2733}
 .farol.critico{background:var(--st-critico)}
 .farol.neutro{background:var(--grid);color:var(--muted)}
+/* ícone numa coluna à esquerda, número alinhado à direita (desvios relativos nas tabelas de EAP) */
+.cf{display:flex;align-items:center;justify-content:flex-end;gap:4px}
+.cf>span:not(.farol){min-width:62px;text-align:right}
+.rl-tab .cf>span:not(.farol){min-width:12mm}
 td.quebra{white-space:normal;min-width:220px}
 .barrinha{display:inline-block;height:8px;width:calc(var(--w) * .6);max-width:60px;background:var(--st-critico);border-radius:0 4px 4px 0;margin-right:6px;vertical-align:0}
 
@@ -298,6 +302,18 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .rl-ppc{display:flex;gap:4mm;align-items:baseline;flex-wrap:wrap}
 .rl-ppc b{font-size:12pt;color:#14284d}
 .rl-ppc span{color:var(--muted);font-size:8pt}
+.rl-pgantt{margin-top:1.5mm;font-size:7.5pt}
+.rl-pgantt .pg{display:grid;grid-template-columns:1fr repeat(var(--nd),13mm);align-items:center;min-height:4.3mm;border-bottom:0.2mm solid #e6eaf1}
+.rl-pgantt .pg.cab{border-bottom:0.3mm solid #c9d2e0;min-height:6mm}
+.rl-pgantt .pg.grupo{background:#eef2f8;font-weight:700;color:#14284d}
+.rl-pgantt .pn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 1.5mm}
+.rl-pgantt .pn small{font-weight:400;color:#6b7689;margin-left:1mm}
+.rl-pgantt .pd{text-align:center;font-size:7pt;color:#6b7689;line-height:1.1}
+.rl-pgantt .pd b{display:block;font-weight:600;color:#14284d}
+.pq{display:block;justify-self:center;width:3.4mm;height:3.4mm;border-radius:0.6mm;background:#f1f3f7;border:0.2mm solid #dfe4ec}
+.pq.on{background:#1e3a6e;border-color:#1e3a6e}.pq.on.g{background:#8ea3c7;border-color:#8ea3c7}
+.pq.on.s{background:#0e9a6b;border-color:#0e9a6b}.pq.on.n{background:#d93025;border-color:#d93025}
+.rl-pleg{margin-top:1.5mm;font-size:7pt}.rl-pleg span{display:inline-flex;align-items:center;gap:1mm;margin-right:3mm}.rl-pleg .pq{display:inline-block}
 .rl-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:2mm}
 .rl-kpis .card{padding:1.5mm 2.5mm;border-radius:2mm;box-shadow:none;border-top-width:2px}
 .rl-kpis .kpi .v{font-size:11pt}

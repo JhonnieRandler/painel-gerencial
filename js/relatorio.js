@@ -41,8 +41,8 @@ function tabEap(c) {
       <th colspan="4" class="c">Semana até ${fDataC(c.kpis.fimSem)}</th><th colspan="4" class="c">Acumulado até ${fDataC(c.kpis.fimSem)}</th><th rowspan="2" class="num">Peso × desvio</th></tr>
     <tr><th class="num">Realizado</th><th class="num">Desv. rel.</th><th class="num">Previsto</th><th class="num">Realizado</th><th class="num">Desvio</th><th class="num">Desv. rel.</th><th class="num">Previsto</th><th class="num">Realizado</th><th class="num">Desvio</th><th class="num">Desv. rel.</th></tr></thead>
     <tbody>${c.eap.map(({ nome, nivel, m }) => `<tr class="${nivel === 0 ? "total" : ""}"><td class="quebra" style="padding-left:${4 + nivel * 10}px">${esc(nome)}</td>
-      <td class="num">${fP(m.mesReal)}</td><td class="num">${fRel(m.mesDesv)}</td><td class="num">${fP(m.semPrev)}</td><td class="num">${fP(m.semReal)}</td>${dv(m.semReal, m.semPrev)}<td class="num">${farol(m.semDesv)}${fRel(m.semDesv)}</td>
-      <td class="num">${fP(m.acPrev)}</td><td class="num">${fP(m.acReal)}</td>${dv(m.acReal, m.acPrev)}<td class="num">${farol(m.acDesv)}${fRel(m.acDesv)}</td><td class="num">${fRel(m.pesoDesv)}</td></tr>`).join("")}</tbody></table>`;
+      <td class="num">${fP(m.mesReal)}</td><td class="num">${fRel(m.mesDesv)}</td><td class="num">${fP(m.semPrev)}</td><td class="num">${fP(m.semReal)}</td>${dv(m.semReal, m.semPrev)}<td class="num"><span class="cf">${farol(m.semDesv)}<span>${fRel(m.semDesv)}</span></span></td>
+      <td class="num">${fP(m.acPrev)}</td><td class="num">${fP(m.acReal)}</td>${dv(m.acReal, m.acPrev)}<td class="num"><span class="cf">${farol(m.acDesv)}<span>${fRel(m.acDesv)}</span></span></td><td class="num">${fRel(m.pesoDesv)}</td></tr>`).join("")}</tbody></table>`;
 }
 
 function tabMarcos(c) {
@@ -59,14 +59,39 @@ function tabMarcos(c) {
     : `<p class="rl-vazio">Sem marcos.</p>`;
 }
 
+/** Programação da semana em Gantt de quadradinhos: um quadrado por dia programado, agrupado por disciplina.
+    Toda disciplina aparece (com o total e os dias em que tem frente); as atividades entram até encher o bloco. */
 function tabProg(c) {
   const p = c.prog; if (!p?.semana) return `<p class="rl-vazio">Nenhuma programação publicada para a semana.</p>`;
-  const sem = p.semana, itens = sem.itens.filter((x) => x.ini || x.fim).slice(0, 9), ppc = p.ppc;
-  const temPpc = ppc?.ppc != null;
-  return `<div class="rl-ppc">${temPpc ? `<b>PPC ${fP(ppc.ppc, 0)}</b><span>${ppc.programadas} programadas · ${ppc.concluidas} concluídas · ${ppc.nao} não</span>` : `<span>${sem.itens.length} atividades programadas</span>`}<span>${fBR(p.inicio)} a ${fBR(p.fim)}</span></div>
-    <table class="rl-tab"><thead><tr><th>Atividade</th><th>Responsável</th><th class="num">Início</th><th class="num">Término</th>${temPpc ? '<th class="c">Concl.</th>' : ""}</tr></thead><tbody>`
-    + itens.map((x) => `<tr><td class="quebra">${esc(x.nome)}</td><td class="quebra">${esc(x.resp || "")}</td><td class="num">${x.ini ? fBR(x.ini).slice(0, 5) : ""}</td><td class="num">${x.fim ? fBR(x.fim).slice(0, 5) : ""}</td>${temPpc ? `<td class="c">${x.concl || "—"}</td>` : ""}</tr>`).join("")
-    + `</tbody></table>${sem.itens.length > itens.length ? `<p class="rl-nota">+ ${sem.itens.length - itens.length} atividades na programação completa.</p>` : ""}`;
+  const sem = p.semana, ppc = p.ppc, temPpc = ppc?.ppc != null;
+  const itens = sem.itens.filter((x) => x.ini || x.fim);
+  const dias = (sem.dias || []).filter((d) => d >= sem.inicio && d <= sem.fim);
+  const grupos = [];
+  for (const x of itens) {
+    const nome = x.disc || "Sem disciplina";
+    let g = grupos.find((g) => g.nome === nome); if (!g) grupos.push((g = { nome, itens: [], mostra: 0 }));
+    g.itens.push(x);
+  }
+  // shortcut: limite fixo de linhas para caber no bloco; se o bloco mudar de altura, ajustar MAX_LINHAS
+  const MAX_LINHAS = 11;
+  let vagas = MAX_LINHAS - grupos.length;
+  while (vagas > 0 && grupos.some((g) => g.mostra < g.itens.length))
+    for (const g of grupos) if (vagas > 0 && g.mostra < g.itens.length) { g.mostra++; vagas--; }
+  const sem3 = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  const cab = dias.map((d) => { const t = new Date(d + "T12:00:00Z"); return `<span class="pd"><b>${sem3[t.getUTCDay()]}</b>${String(t.getUTCDate()).padStart(2, "0")}</span>`; }).join("");
+  const quad = (on, cls = "") => `<span class="pq${on ? " on" : ""} ${cls}"></span>`;
+  const linhas = grupos.map((g) => {
+    const temDia = (d) => g.itens.some((x) => x.dias?.[d] != null);
+    const resto = g.itens.length - g.mostra;
+    return `<div class="pg grupo"><span class="pn">${esc(g.nome)} <small>${g.itens.length} ${g.itens.length === 1 ? "atividade" : "atividades"}${resto ? ` · +${resto} não listada${resto > 1 ? "s" : ""}` : ""}</small></span>${dias.map((d) => quad(temDia(d), "g")).join("")}</div>`
+      + g.itens.slice(0, g.mostra).map((x) => {
+        const st = temPpc ? (x.concl === "S" ? "s" : x.concl === "N" ? "n" : "") : "";
+        return `<div class="pg"><span class="pn">${esc(x.nome)}${x.resp ? ` <small>${esc(x.resp)}</small>` : ""}</span>${dias.map((d) => quad(x.dias?.[d] != null, st)).join("")}</div>`;
+      }).join("");
+  }).join("");
+  return `<div class="rl-ppc">${temPpc ? `<b>PPC ${fP(ppc.ppc, 0)}</b><span>${ppc.programadas} programadas · ${ppc.concluidas} concluídas · ${ppc.nao} não</span>` : `<span>${itens.length} atividades programadas em ${grupos.length} disciplinas</span>`}<span>${fBR(p.inicio)} a ${fBR(p.fim)}</span></div>
+    <div class="rl-pgantt" style="--nd:${dias.length}"><div class="pg cab"><span class="pn"></span>${cab}</div>${linhas}</div>
+    <div class="legenda rl-pleg"><span><i class="pq on"></i>dia programado</span>${temPpc ? '<span><i class="pq on s"></i>concluída</span><span><i class="pq on n"></i>não concluída</span>' : ""}<span><i class="pq on g"></i>disciplina com frente no dia</span></div>`;
 }
 
 /** Visão 4 meses em Gantt: atividades importantes em barras com o nome à esquerda (cores do Primavera), marcos

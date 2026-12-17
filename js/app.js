@@ -466,8 +466,8 @@ function desenharEap() {
     let h = `<tr class="${nivel === 0 ? "total" : ""}${temFilhos ? " click" : ""}" data-p="${esc(g.path)}">
       <td>${nome}</td>
       <td class="num">${fP(m.mesReal)}</td><td class="num">${fRel(m.mesDesv)}</td>
-      <td class="num sep">${fP(m.semPrev)}</td><td class="num">${fP(m.semReal)}</td><td class="num ${m.semReal < m.semPrev - 5e-5 ? "neg" : ""}">${fPP(m.semReal - m.semPrev)}</td><td class="num">${farol(m.semDesv)} ${fRel(m.semDesv)}</td>
-      <td class="num sep">${fP(m.acPrev)}</td><td class="num">${fP(m.acReal)}</td><td class="num ${m.acReal < m.acPrev - 5e-5 ? "neg" : ""}">${fPP(m.acReal - m.acPrev)}</td><td class="num">${farol(m.acDesv)} ${fRel(m.acDesv)}</td>
+      <td class="num sep">${fP(m.semPrev)}</td><td class="num">${fP(m.semReal)}</td><td class="num ${m.semReal < m.semPrev - 5e-5 ? "neg" : ""}">${fPP(m.semReal - m.semPrev)}</td><td class="num"><span class="cf">${farol(m.semDesv)}<span>${fRel(m.semDesv)}</span></span></td>
+      <td class="num sep">${fP(m.acPrev)}</td><td class="num">${fP(m.acReal)}</td><td class="num ${m.acReal < m.acPrev - 5e-5 ? "neg" : ""}">${fPP(m.acReal - m.acPrev)}</td><td class="num"><span class="cf">${farol(m.acDesv)}<span>${fRel(m.acDesv)}</span></span></td>
       <td class="num sep">${fRel(m.pesoDesv)}</td></tr>`;
     if (aberto || nivel === 0) for (const f of fs) { const gf = grupoDe(r, [f.path], f.nome); if (gf) h += linhaHtml({ ...gf, path: f.path, nome: f.nome }, nivel + 1); }
     return h;
