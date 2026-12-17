@@ -157,6 +157,7 @@ export function colunas(cont, opts) {
       const d = h <= 0.5 ? `M${x},${m.t + ih}h${bw}` :
         `M${x},${m.t + ih}V${y + rr}Q${x},${y} ${x + rr},${y}H${x + bw - rr}Q${x + bw},${y} ${x + bw},${y + rr}V${m.t + ih}Z`;
       const b = el("path", { d, fill: s.cor, class: "barra", stroke: h <= 0.5 ? s.cor : null }, svg);
+      if (opts.rotulos) txt(svg, x + bw / 2, y - 4, fmtY(v), { "text-anchor": "middle", class: "rot-pt", fill: s.cor });
       const alvo = el("rect", { x: x - 1, y: m.t, width: bw + 2, height: ih, fill: "transparent" }, svg);
       alvo.addEventListener("pointermove", (ev) => {
         b.classList.add("sobre");

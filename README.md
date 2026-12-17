@@ -108,6 +108,7 @@ js/programacao.js       leitura da planilha de programação semanal (SheetJS, c
 js/medicao.js           leitura da Medição Cliente (RESUMO e CAPEX)
 js/efetivo.js           leitura da apropriação diária e do histograma previsto (CSV)
 js/visoes2.js           telas: Financeiro e Efetivo (e o editor de funções/MOI/MOD)
+js/esqueleto.js         skeleton loader da primeira aba enquanto o acesso e os dados carregam
 js/recorte.js           recorte da EAP da aba Curvas (árvore, seleção, "está no recorte?")
 js/curvas.js            cálculos do recorte (somar, curva mensal) e a tabela das semanas
 js/relatorio.js         relatório A3 (2 folhas) e o PDF pela impressão

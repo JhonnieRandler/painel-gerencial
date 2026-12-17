@@ -6,9 +6,9 @@
    Folha 2: financeiro (curva previsto × medido), histogramas MOI e MOD, visão de 4 meses em Gantt, programação
    da semana (PPC só quando apurado) e as atividades que mais pesam no desvio.
    As folhas têm cores próprias, sempre as do tema claro (é papel). */
-import { semanasHtml, desenharMensal } from "./curvas.js";
+import { desenharMensal } from "./curvas.js";
 import { desenharFinanceiro, histogramasEfetivo } from "./visoes2.js";
-import { legenda } from "./graficos.js";
+import { legenda, colunas } from "./graficos.js";
 import { $, esc, nf, fP, fPP, fRel, fData, fDataC, fBR, fMesC, COR, cardDuplo } from "./util.js";
 import { isoParaDia } from "./p6.js";
 
@@ -117,7 +117,7 @@ export function montarRelatorio(c) {
   <article class="folha" id="rlF1">
     ${cabecalho(c, 1)}
     <div class="rl-grade g1">
-      ${bloco("Avanço físico", `${kpisFisico(c.kpis)}<div class="rl-sem-tab">${semanasHtml(c.semanas)}</div>`, "a-quadro")}
+      ${bloco("Avanço físico", `${kpisFisico(c.kpis)}<h4 class="rl-sub">Avanço por semana</h4><div class="legenda" id="rlLegSem"></div><div class="rl-graf" id="rlSem"></div>`, "a-quadro")}
       ${bloco("Curva de avanço", `<div class="legenda" id="rlLegCurva"></div><div class="rl-graf" id="rlCurva"></div>`, "a-curva", "acumulado mensal · LB × real × tendência")}
       ${bloco("Principais marcos de contrato", tabMarcos(c), "a-marcos")}
       ${bloco("Avanço por EAP", tabEap(c), "a-eap", "desvio relativo = realizado ÷ previsto − 1")}
@@ -136,6 +136,11 @@ export function montarRelatorio(c) {
   ajustarEscala();
   // gráficos (cores da folha: sempre as do tema claro)
   const cores = COR($("#rlF1"));
+  // semanas em volta do corte: colunas LB × real (como no relatório OPR), valor escrito em cima de cada coluna
+  const sS = [{ nome: "LB", cor: cores.prev, vals: c.semanas.map((w) => w.lb) }, { nome: "Real", cor: cores.real, vals: c.semanas.map((w) => w.real) }];
+  legenda($("#rlLegSem"), sS);
+  colunas($("#rlSem"), { cats: c.semanas.map((w) => ({ rot: fDataC(w.fim), dica: `Semana até ${fData(w.fim)}` })), series: sS,
+    fmtY: (v) => fP(v, 2), rotulos: true, marcaCat: c.semanas.findIndex((w) => w.fim === c.kpis.fimSem) });
   if (c.mensal) legenda($("#rlLegCurva"), desenharMensal($("#rlCurva"), c.mensal, cores));
   else $("#rlCurva").innerHTML = `<p class="rl-vazio">A curva mensal precisa de uma publicação nova do cronograma com o fQuantidades_Previsto.</p>`;
   if (c.fin) desenharFinanceiro({ retrato: c.r, bm: c.fin.bm, comp: c.fin.comp, alvo: { resumo: true, raiz: $("#rlF2"), kpis: $("#rlFinKpis"), legCurva: $("#rlFinLeg"), curva: $("#rlFin") } });

@@ -85,7 +85,10 @@ async function abrirRelatorio() {
     $("#rlPdf").onclick = imprimir;
     let t; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(ajustarEscala, 100); }).observe($("#rlVista"));
   }
-  $("#rlFolhas").innerHTML = `<div class="info">Montando o relatório…</div>`;
+  // esqueleto da folha enquanto o relatório é montado
+  $("#rlFolhas").style.transform = "none";
+  $("#rlFolhas").innerHTML = `<span class="sk" style="width:${$("#rlVista").clientWidth - 2}px;aspect-ratio:420/297;border-radius:4px"></span>`;
+  $("#rlVista").style.height = "auto";
   // o relatório é sempre do contrato inteiro (o recorte da EAP é só da aba Curvas)
   const ref = r.semana - 1, F = await garantirFonte(), G = r.grupos[0], m = metricas(r, G);
   const vigente = F && isoParaDia(r.corte) === F.corte;
