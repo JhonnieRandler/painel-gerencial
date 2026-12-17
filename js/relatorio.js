@@ -101,7 +101,7 @@ function ganttJanela(c) {
       <div class="gl gfundo"><span class="gn"></span><span class="gt">${fimMeses.map((d) => `<u style="left:${x(d + 1)}%"></u>`).join("")}
         ${J.marcos.map((m) => `<u class="m" style="left:${x(m.fim)}%"></u>`).join("")}<u class="corte" style="left:${xc}%"></u></span></div></div>
     <div class="gl gmarcos"><span class="gn"></span><span class="gt">${marcos}</span></div>
-    <p class="rl-nota"><b class="leg real"></b> realizado até o corte · <b class="leg rest"></b> restante · <b class="leg crit"></b> restante crítico · ◆ marco · linha escura: corte ${fDataC(J.corte)}</p>
+    <p class="rl-nota"><b class="leg real"></b> realizado até o corte · <b class="leg rest"></b> restante · <b class="leg crit"></b> restante crítico · ◆ marco · linha azul: corte ${fDataC(J.corte)}</p>
   </div>`;
 }
 

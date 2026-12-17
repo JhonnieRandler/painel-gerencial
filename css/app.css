@@ -327,8 +327,8 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .rl-gantt .gt{position:relative}
 .rl-gantt .gt b{position:absolute;top:0.8mm;bottom:0.8mm}
 .rl-gantt .real{background:#1f4fd1}.rl-gantt .rest{background:#5cbf6a}.rl-gantt .crit{background:#d93025}
-.rl-gantt .gr{position:absolute;top:0;line-height:3.8mm;white-space:nowrap;font-weight:600;z-index:1}
-.rl-gantt .gr.crit{font-weight:800;background:none}
+.rl-gantt .gr{position:absolute;top:0;line-height:3.8mm;white-space:nowrap;font-weight:400;z-index:1}
+.rl-gantt .gr.crit{background:none}
 .rl-gantt .gmarcos{height:17mm}
 .rl-gantt .gm{position:absolute;top:0;height:calc(var(--nv) * 3.9mm + 2.5mm);border-left:0.25mm dashed #444}
 .rl-gantt .gm i{position:absolute;left:-1.45mm;bottom:-1.2mm;width:2.4mm;height:2.4mm;background:#111;transform:rotate(45deg)}
@@ -341,6 +341,6 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .rl-gantt .gcorpo{z-index:0;isolation:isolate}
 .rl-gantt u{position:absolute;top:0;bottom:0;border-left:0.25mm solid #e3e7ee}
 .rl-gantt u.m{border-left:0.25mm dashed #666}
-.rl-gantt u.corte{border-left:0.5mm solid #222}
+.rl-gantt u.corte{border-left:0.3mm solid #1f4fd1}
 .rl-gantt .rl-nota{margin-top:1.5mm}
 .rl-gantt .leg{display:inline-block;width:5mm;height:2mm;vertical-align:middle;border-radius:0.4mm}
