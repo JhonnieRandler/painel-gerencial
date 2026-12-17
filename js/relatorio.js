@@ -76,18 +76,23 @@ function ganttJanela(c) {
   const N = J.fim + 1 - J.ini, x = (d) => Math.max(0, Math.min(100, ((d - J.ini) / N) * 100));
   const fimMeses = [];
   for (let d = J.ini; d <= J.fim; d++) if (new Date((d + 1) * 864e5).getUTCDate() === 1) fimMeses.push(d);
-  // rótulos dos marcos em até 4 alturas, sem se sobrepor (largura estimada: ~1,35 mm por letra numa trilha de ~310 mm)
+  // rótulos dos marcos em até 4 alturas, sem se sobrepor (largura estimada: ~1,35 mm por letra numa trilha de ~390 mm)
   const ocupado = [[], [], [], []];
   const marcos = J.marcos.map((m) => {
-    const txt = `${m.nome} · ${fDataC(m.fim)}`, px = x(m.fim), w = (txt.length * 1.35 / 310) * 100 + 1, esq = px + w > 100;
+    const txt = `${m.nome} · ${fDataC(m.fim)}`, px = x(m.fim), w = (txt.length * 1.35 / 390) * 100 + 1, esq = px + w > 100;
     const de = esq ? px - w : px - 0.5, ate = esq ? px + 0.5 : px + w;
     const nv = ocupado.findIndex((l) => l.every(([a, b]) => ate < a || de > b));
     if (nv < 0) return "";                                       // sem espaço: fica só a linha tracejada no corpo
     ocupado[nv].push([de, ate]);
     return `<div class="gm" style="left:${px}%;--nv:${nv}"><i></i><span class="${esq ? "esq" : ""}">${esc(txt)}</span></div>`;
   }).join("");
-  const barras = J.ativ.map((a) => `<div class="gl"><span class="gn${a.critica ? " crit" : ""}" title="${esc(a.nome)}">${esc(a.nome)}</span><span class="gt">
-      <b style="left:${x(a.ini)}%;width:${Math.max(0.6, x(a.fim + 1) - x(a.ini))}%" title="${fDataC(a.ini)} a ${fData(a.fim)}"></b></span></div>`).join("");
+  // nome colado na barra, como no Excel: à esquerda do início; sem espaço, depois do fim; sem nenhum, dentro da barra
+  const barras = J.ativ.map((a) => {
+    const x0 = x(a.ini), x1 = x(a.fim + 1), w = (a.nome.length * 1.3 / 390) * 100 + 0.8;
+    const lado = x0 >= w ? `right:${100 - x0 + 0.4}%` : x1 + w <= 100 ? `left:${x1 + 0.4}%` : `left:${x0 + 0.4}%;color:#fff`;
+    return `<div class="gl"><span class="gn"></span><span class="gt"><b style="left:${x0}%;width:${Math.max(0.6, x1 - x0)}%" title="${fDataC(a.ini)} a ${fData(a.fim)}"></b>
+      <span class="gr${a.critica ? " crit" : ""}" style="${lado}">${esc(a.nome)}</span></span></div>`;
+  }).join("");
   return `<div class="rl-gantt">
     <div class="gl gmarcos"><span class="gn"></span><span class="gt">${marcos}</span></div>
     <div class="gl gesc"><span class="gn"></span><span class="gt">${fimMeses.map((d) => `<em style="left:${x(d + 1)}%">${fDataC(d)}</em>`).join("")}</span></div>

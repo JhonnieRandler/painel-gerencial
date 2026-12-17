@@ -322,11 +322,12 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .ppc-barra{margin:0 0 8px}
 /* A3: visão 4 meses em Gantt */
 .rl-gantt{display:flex;flex-direction:column;font-size:7pt}
-.rl-gantt .gl{display:grid;grid-template-columns:92mm 1fr;align-items:stretch;height:3.8mm}
+.rl-gantt .gl{display:grid;grid-template-columns:0 1fr;align-items:stretch;height:3.8mm}
 .rl-gantt .gn{text-align:right;padding-right:2.5mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:3.8mm}
 .rl-gantt .gt{position:relative}
 .rl-gantt .gt b{position:absolute;top:0.9mm;bottom:0.9mm;background:var(--s-prev);border-radius:0.6mm}
-.rl-gantt .gn.crit{font-weight:700}
+.rl-gantt .gr{position:absolute;top:0;line-height:3.8mm;white-space:nowrap;font-weight:600;z-index:1}
+.rl-gantt .gr.crit{font-weight:800}
 .rl-gantt .gmarcos{height:17mm}
 .rl-gantt .gm{position:absolute;top:calc(var(--nv) * 3.9mm + 1.5mm);bottom:0;border-left:0.25mm dashed #444}
 .rl-gantt .gm i{position:absolute;left:-1.45mm;top:-1.4mm;width:2.4mm;height:2.4mm;background:#111;transform:rotate(45deg)}
