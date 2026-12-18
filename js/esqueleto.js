@@ -7,11 +7,10 @@
   <div class="esqueleto" aria-busy="true" aria-label="Carregando o painel gerencial">
     <header style="flex-direction:column;align-items:stretch;gap:12px">
       <div style="display:flex;gap:12px;align-items:center">${b("40px", 40, "border-radius:10px;flex:none")}<div style="flex:1">${b("min(340px,70%)", 18)}${b("min(620px,90%)", 10, "margin-top:8px")}</div></div>
-      <div style="display:flex;gap:8px;align-items:center">${b("56px", 12)}${b("150px", 30)}${b("48px", 30)}${b("170px", 22, "border-radius:11px")}</div>
+      <div style="display:flex;gap:8px;align-items:center">${b("56px", 12)}${b("150px", 30)}${b("82px", 30)}${b("48px", 30)}${b("170px", 22, "border-radius:11px")}</div>
     </header>
     <main>
       <div class="card sk-abas">${b("72px", 14)}${b("50px", 14)}${b("84px", 14)}${b("56px", 14)}${b("70px", 14)}${b("52px", 14)}${b("92px", 14)}</div>
-      <section class="card sk-rel">${b("min(220px,50%)", 16)}${b("min(560px,90%)", 12)}${b("72px", 34)}</section>
       <section class="card sk-a3">
         ${["cab", "sup", "curva", "marcos", "quadro", "fotos", "sem", "eap", "fin"].map((a) => b("100%", 0, `height:100%;grid-area:${a}`)).join("")}
       </section>

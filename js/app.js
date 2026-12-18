@@ -69,6 +69,7 @@ function abrirAba(id) {
   document.querySelectorAll(".tab").forEach((s) => s.classList.toggle("on", s.id === "tab-" + id));
   history.replaceState(null, "", location.pathname + location.search + (id === "relatorio" ? "" : "#" + id));
   ST.aba = id;
+  $("#rlPdf").hidden = id !== "relatorio";
   if (id === "painel") desenharCurvas();
   if (id === "prog") abrirProgramacao();
   if (id === "meses") ST.retrato ? desenharJanela({ retrato: ST.retrato }) : ($("#jAviso").hidden = false);

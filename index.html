@@ -50,6 +50,7 @@
   </div>
   <div class="topo-acoes">
     <label class="muted so-adm" id="selSemanaRot">Semana <select id="selSemana"></select></label>
+    <button class="btn so-adm" id="rlPdf" title="Abre a impressão em A3 deitado: escolha Salvar como PDF">Gerar PDF</button>
     <button class="btn" id="btnTema" title="Alternar tema claro / escuro (vale também nos outros controles)">Tema</button>
     <span class="conta" id="conta"></span>
   </div>
@@ -241,12 +242,6 @@
 
     <!-- RELATÓRIO A3 -->
     <section id="tab-relatorio" class="tab on">
-      <div class="rl-barra card">
-        <div><h2>Relatório gerencial A3</h2><span class="muted">Duas folhas A3 deitadas, no formato do relatório OPR. Segue a semana escolhida no topo e mostra sempre o contrato inteiro.</span></div>
-        <div class="acoes">
-          <button class="btn" id="rlPdf">Gerar PDF</button>
-        </div>
-      </div>
       <div class="rl-vista" id="rlVista"><div id="rlFolhas"></div></div>
     </section>
 
