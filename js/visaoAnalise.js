@@ -16,9 +16,11 @@ export async function abrirAnalise(ctx) {
   const idx = C.indice()?.analises || {};
   cfg ||= idx.config ? await C.lerDoc("analises", "config") : structuredClone(CONFIG_PADRAO);
   historico(idx);
+  if (!document.body.dataset.edita) status("Última análise salva pelo administrador. Só consulta: o envio do XER e a simulação ficam com o administrador.");
   if (!atual) {   // sem XER carregado: mostra a última análise salva
     const ult = Object.keys(idx).filter((k) => k !== "config").sort().pop();
     if (ult) desenhar(await C.lerDoc("analises", ult), true); else $("#anConteudo").hidden = true;
+    if (!ult && !document.body.dataset.edita) status("Nenhuma análise salva ainda.");
   }
 }
 
@@ -128,7 +130,7 @@ function lista(r, n) {
 function premissas(lst, salvo) {
   const n = Object.fromEntries((lst || []).map((p) => [p.cat, p.n]));
   $("#anCfg").innerHTML = `<thead><tr><th>Frente (categoria)</th><th class="num">Atividades em aberto</th><th class="num">Mínimo</th><th class="num">Mais provável</th><th class="num">Máximo</th></tr></thead><tbody>`
-    + Object.entries(cfg.faixas).map(([c, f]) => `<tr data-c="${esc(c)}"><td>${esc(c)}</td><td class="num">${n[c] ?? "—"}</td>${f.map((x) => `<td class="num"><input type="number" step="1" min="0" value="${Math.round(x * 100)}">%</td>`).join("")}</tr>`).join("") + "</tbody>";
+    + Object.entries(cfg.faixas).map(([c, f]) => `<tr data-c="${esc(c)}"><td>${esc(c)}</td><td class="num">${n[c] ?? "—"}</td>${f.map((x) => `<td class="num"><input type="number" step="1" min="0" value="${Math.round(x * 100)}"${document.body.dataset.edita ? "" : " disabled"}>%</td>`).join("")}</tr>`).join("") + "</tbody>";
   $("#anCen").value = cfg.cenarios; $("#anRho").value = Math.round(cfg.correlacao_categoria * 100);
   $("#anSimular").disabled = salvo || !W;
 }
