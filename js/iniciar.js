@@ -1,9 +1,9 @@
 /* Carregador do Painel Gerencial.
    1. lê a sessão de login (mesma conta e mesma lista de acessos dos outros controles da obra);
-   2. só administrador segue: os demais veem apenas o aviso de acesso restrito e NADA é lido do banco;
+   2. só administrador (edita) e gerente (só lê) seguem: os demais veem apenas o aviso de acesso restrito e NADA é lido do banco;
    3. lê o índice das semanas publicadas e abre o app (js/app.js).
    A página só decide o que mostra: as regras do Firestore recusam no servidor qualquer leitura da coleção
-   "gerencial" para quem não é administrador. */
+   "gerencial" para quem não é administrador ou gerente, e qualquer gravação de quem não é administrador. */
 import { ligarAnalytics } from "../firebase/firebase-init.js";
 
 const aviso = (msg) => { const el = document.getElementById("sk-texto"); if (el) el.textContent = msg; };
@@ -28,7 +28,9 @@ async function iniciar() {
   // modo de teste: só no próprio computador (localhost) e com ?teste — dados na memória, nada no Firebase
   if (/^(localhost|127\.)/.test(location.hostname) && new URLSearchParams(location.search).has("teste")) {
     document.body.dataset.modo = "admin";
-    document.getElementById("conta").innerHTML = '<b class="pill run">modo de teste — nada é gravado</b>';
+    const leitura = new URLSearchParams(location.search).has("leitura");   // ?teste&leitura simula o gerente
+    if (!leitura) document.body.dataset.edita = "1";
+    document.getElementById("conta").innerHTML = `<b class="pill run">modo de teste${leitura ? " (gerente, só leitura)" : ""} — nada é gravado</b>`;
     const G = await import("../firebase/memoria.js");
     document.getElementById("app").hidden = false;
     await (await import("./app.js")).iniciar({ G, indice: null, ses: { email: "teste" } });
@@ -41,15 +43,16 @@ async function iniciar() {
   (await import("./conta.js")).montar(ses);
   const fim = () => { document.getElementById("carregando").hidden = true; document.body.classList.add("pronto"); };
 
-  if (ses.papel !== "admin") {
+  if (ses.papel !== "admin" && ses.papel !== "gerente") {
     document.body.dataset.modo = "bloqueado";
     const b = document.getElementById("bloqueio"); b.hidden = false;
     if (ses.email) document.getElementById("bloqueioTxt").textContent =
-      `A conta ${ses.email} não tem acesso a este painel. Ele é restrito aos administradores.`;
+      `A conta ${ses.email} não tem acesso a este painel. Ele é restrito aos administradores e gerentes.`;
     fim();
     return;
   }
   document.body.dataset.modo = "admin";
+  if (ses.papel === "admin") document.body.dataset.edita = "1";
   aviso("Carregando dados…");
   const G = await import("../firebase/gerencial.js");
   G.definirAutor(ses.email);
@@ -59,7 +62,7 @@ async function iniciar() {
     if (e.code !== "permission-denied") throw e;
     const b = document.getElementById("bloqueio"); b.hidden = false;
     b.querySelector("h2").textContent = "Regras do Firestore desatualizadas";
-    document.getElementById("bloqueioTxt").textContent = "Você é administrador, mas o banco ainda recusa a coleção \"gerencial\". "
+    document.getElementById("bloqueioTxt").textContent = (ses.papel === "admin" ? "Você é administrador" : "Você é gerente") + ", mas o banco ainda recusa a coleção \"gerencial\". "
       + "Publique o arquivo firebase/firestore.rules deste painel no console do Firebase (Firestore Database › Regras) e recarregue.";
     fim();
     return;

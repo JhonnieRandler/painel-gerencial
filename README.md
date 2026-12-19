@@ -1,6 +1,6 @@
 # Painel Gerencial — Consórcio Santa Dulce
 
-Painel **restrito aos administradores**, no formato do relatório gerencial semanal (OPR A3): avanço físico
+Painel **restrito aos administradores (editam) e gerentes (só leem)**, no formato do relatório gerencial semanal (OPR A3): avanço físico
 semanal e acumulado, curva S, avanço por EAP com faróis, marcos e as atividades que mais pesam no desvio.
 
 Página única, sem build. Dados no **Firebase** (projeto `otws-csd`), o mesmo dos outros controles: mesmo
@@ -10,7 +10,7 @@ login Google e mesma lista de acessos (`acessos/{e-mail}`). Não aparece na pág
 
 - Sem login, ou com papel diferente de `admin`, a página mostra só "Acesso restrito" e **não lê nada** do banco.
 - Quem protege de verdade são as regras (`firebase/firestore.rules`): a coleção `gerencial` fica fora de
-  `controles` e só administradores leem e gravam. O arquivo é **igual** nos três repositórios
+  `controles` e administradores leem e gravam, gerentes só leem. O arquivo é **igual** nos três repositórios
   (controle-dragagem, controle-estacas e este) — alterou um, copie para os outros.
 - O código pode ficar num repositório público; **os dados nunca entram no repositório** (`.gitignore`
   barra CSV, XLSX, XLSM, PDF). Os arquivos de origem ficam em `C:\Projetos\Avanco\gerencial`.
@@ -101,7 +101,7 @@ gerencial/painel                 índice: última semana e resumo de cada semana
 index.html              página
 css/base.css            estilos comuns dos controles (cópia do Controle de Estacas)
 css/app.css             estilos do painel
-js/iniciar.js           login e acesso; abre o app só para administradores
+js/iniciar.js           login e acesso; abre o app para administradores (edição) e gerentes (só leitura; ?teste&leitura simula)
 js/conta.js             botão Entrar / conta (cópia do Controle de Estacas)
 js/p6.js                leitura dos CSV do P6 -> cronograma compacto (semanal)
 js/calculos.js          cronograma -> retrato da semana (inclui a janela de 4 meses)
@@ -110,6 +110,7 @@ js/medicao.js           leitura da Medição Cliente (RESUMO e CAPEX)
 js/suprimentos.js       leitura do plano de suprimentos (aba "PLC RevN" de maior revisão): etapas e necessidades
 js/analise.js           análise do XER do P6 (DCMA 14 pontos, motor CPM, Monte Carlo); também é o Web Worker
 js/visaoAnalise.js      aba Análise do cronograma (o XER fica no navegador; no Firebase só analises/<data date> e analises/config)
+js/relatorioAnalise.js   relatório da análise em A3 (leitura em texto, DCMA, risco, críticas, marcos, premissas)
 js/efetivo.js           leitura da apropriação diária e do histograma previsto (CSV)
 js/visoes2.js           telas: Financeiro e Efetivo (e o editor de funções/MOI/MOD)
 js/esqueleto.js         skeleton loader da primeira aba enquanto o acesso e os dados carregam

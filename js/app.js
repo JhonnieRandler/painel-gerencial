@@ -55,7 +55,7 @@ export async function iniciar({ G, indice }) {
   if (indice?.ultimo) await carregarSemana(indice.ultimo);
   else { $("#vazio").hidden = false; $("#painel").hidden = true; $("#fonte").textContent = "Nenhuma semana publicada"; }
   const aba = location.hash.slice(1);
-  abrirAba(ABAS.includes(aba) ? aba : "relatorio");
+  abrirAba(ABAS.includes(aba) && (aba !== "fechar" || document.body.dataset.edita) ? aba : "relatorio");
 }
 
 /** O recorte (só da aba Curvas) mudou. */
