@@ -396,6 +396,23 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .an-acel{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px;font-size:13px}
 .an-cfg input{width:56px;text-align:right}
 .an-par{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}@media (max-width:1000px){.an-par{grid-template-columns:1fr}}
+/* PDF de uma aba (Gerar PDF fora do Relatório A3): a tela como está, sem caixas de seleção nem botões */
+.imp-cab{display:none}
+@page tela{size:A4 landscape;margin:10mm}
+@media print{
+  html.imprimindo-tela main{page:tela;padding:0;max-width:none}
+  html.imprimindo-tela body{background:#fff}
+  html.imprimindo-tela header,html.imprimindo-tela .abas,html.imprimindo-tela #dica,html.imprimindo-tela #anRel,html.imprimindo-tela .carregando,
+  html.imprimindo-tela .tab:not(.on),html.imprimindo-tela main button,html.imprimindo-tela main input,html.imprimindo-tela main select,
+  html.imprimindo-tela main label,html.imprimindo-tela main .acoes,html.imprimindo-tela .an-arqs,html.imprimindo-tela .an-acel,
+  html.imprimindo-tela details.cfg-ef,html.imprimindo-tela #anStatus,html.imprimindo-tela .an-dcma~#anLista{display:none !important}
+  html.imprimindo-tela .an-dcma .dc{display:flex !important}
+  html.imprimindo-tela .imp-cab{display:flex;gap:14px;align-items:baseline;border-bottom:2px solid #1e3a6e;padding-bottom:4px;margin-bottom:10px;font-size:13px}
+  html.imprimindo-tela .imp-cab b{font-size:16px;color:#14284d;flex:1}
+  html.imprimindo-tela .scroll{max-height:none !important;overflow:visible !important}
+  html.imprimindo-tela .card{box-shadow:none;break-inside:avoid}
+  html.imprimindo-tela *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 /* relatório da análise (A3): montado fora da tela e só aparece na impressão */
 #anRel{position:fixed;left:-100000px;top:0}
 .rl-kpis.seis{grid-template-columns:repeat(6,1fr)}
