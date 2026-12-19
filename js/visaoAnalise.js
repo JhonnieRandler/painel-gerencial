@@ -3,7 +3,7 @@
 import { $, esc, nf, fP, fBR } from "./util.js";
 import { colunas } from "./graficos.js";
 import { CONFIG_PADRAO } from "./analise.js";
-import { imprimirAnalise } from "./relatorioAnalise.js";
+import { imprimirAnalise, selo } from "./relatorioAnalise.js";
 
 let C = null, W = null, atual = null, cfg = null, mostrado = null;   // contexto do app, worker, resultado calculado, premissas, resultado na tela
 const fD = (iso) => (iso ? fBR(iso) : "—");
@@ -65,6 +65,7 @@ function simular() { $("#anSalvar").hidden = true; W.postMessage({ tipo: "simula
 function desenhar(r, salvo) {
   $("#anConteudo").hidden = false; mostrado = r; $("#anRelBtn").hidden = false;
   const i = r.info, v = r.verificacao;
+  $("#anNota").innerHTML = selo(r.dcma.res);
   $("#anInfo").innerHTML = `${salvo ? "<b>Última análise salva</b> · " : ""}data date <b>${fD(i.dd)}</b> · ${nf(0).format(i.atividades)} atividades · ${nf(0).format(i.vinculos)} vínculos`
     + (i.prazo ? ` · prazo contratual <b>${fD(i.prazo)}</b>` : "") + (i.baseline ? " · com linha de base" : " · sem linha de base (pontos 11 e 14 não calculados)")
     + (salvo ? `<br><span class="muted">Carregue o XER para ver as listas de atividades e simular de novo.</span>` : "");
@@ -164,7 +165,7 @@ async function salvar() {
 }
 function historico(idx) {
   const L = Object.entries(idx).filter(([k]) => k !== "config").sort((a, b) => b[0].localeCompare(a[0]));
-  $("#anHist").innerHTML = L.length ? `<thead><tr><th>Data date</th><th class="num">DCMA</th><th>Término P6</th><th>P50</th><th>P80</th><th class="num">Chance de cumprir o prazo</th></tr></thead><tbody>`
-    + L.map(([, x]) => `<tr><td>${fD(x.dd)}</td><td class="num">${x.dcmaPassa} de ${x.dcmaTotal}</td><td>${fD(x.det)}</td><td>${fD(x.p50)}</td><td>${fD(x.p80)}</td><td class="num">${x.chance == null ? "—" : fP(x.chance, 0)}</td></tr>`).join("") + "</tbody>"
+  $("#anHist").innerHTML = L.length ? `<thead><tr><th>Data date</th><th class="num">Nota DCMA</th><th>Término P6</th><th>P50</th><th>P80</th><th class="num">Chance de cumprir o prazo</th></tr></thead><tbody>`
+    + L.map(([, x]) => `<tr><td>${fD(x.dd)}</td><td class="num"><b>${nf(1).format((x.dcmaPassa / x.dcmaTotal) * 10)}</b> <span class="muted">(${x.dcmaPassa} de ${x.dcmaTotal})</span></td><td>${fD(x.det)}</td><td>${fD(x.p50)}</td><td>${fD(x.p80)}</td><td class="num">${x.chance == null ? "—" : fP(x.chance, 0)}</td></tr>`).join("") + "</tbody>"
     : `<tbody><tr><td class="muted">Nenhuma análise salva ainda.</td></tr></tbody>`;
 }

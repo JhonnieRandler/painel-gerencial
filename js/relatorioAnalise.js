@@ -9,13 +9,16 @@ const fD = (iso) => (iso ? fBR(iso) : "—");
 const dias = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
 const bloco = (cls, titulo, corpo, extra = "") => `<section class="rl-bloco ${cls}"><h3>${titulo}${extra ? ` <span>${extra}</span>` : ""}</h3><div class="rl-corpo">${corpo}</div></section>`;
 const kpi = (l, v, sub, cls = "") => `<div class="card kpi ${cls}"><span class="l">${l}</span><span class="v">${v}</span><span class="l">${sub}</span></div>`;
+/** Nota do cronograma: pontos do DCMA que passam, em 0 a 10, e a cor do selo (≥ 8 bom, ≥ 6 atenção, abaixo crítico). */
+export const notaDcma = (res) => { const n = (res.filter((x) => x.passa).length / res.length) * 10; return { n, txt: nf(1).format(n), cls: n >= 8 ? "bom" : n >= 6 ? "atencao" : "critico" }; };
 const valDcma = (x) => (x.n === 12 ? (x.passa ? "Contínuo" : "Quebrado") : x.pct != null ? fP(x.pct, 1) : nf(3).format(x.falhas ?? 0));
 
+export const selo = (res) => { const t = notaDcma(res); return `<span class="nota-dcma ${t.cls}" title="Pontos do DCMA que passam, em nota de 0 a 10"><small>Nota DCMA</small><b>${t.txt}</b><small>${res.filter((x) => x.passa).length} de ${res.length}</small></span>`; };
 function cabecalho(r, folha) {
   return `<header class="rl-cab">
     <div class="rl-marca"><img src="img/logo-csd.png?v=3" alt="Consórcio Santa Dulce"><div><b>ANÁLISE DO CRONOGRAMA</b></div></div>
     <div class="rl-rec"><span>Data date</span><b>${fD(r.info.dd)}</b></div>
-    <div class="rl-sem"><b>${nf(0).format(r.info.atividades)} atividades · ${nf(0).format(r.info.vinculos)} vínculos</b><span>folha ${folha}/2</span></div>
+    <div class="rl-sem an-cab-nota">${selo(r.dcma.res)}<div><b>${nf(0).format(r.info.atividades)} atividades · ${nf(0).format(r.info.vinculos)} vínculos</b><span>folha ${folha}/2</span></div></div>
   </header>`;
 }
 
@@ -38,7 +41,7 @@ export function leitura(r) {
     if (atras.length) { const p = atras.reduce((a, b) => (b.dias > a.dias ? b : a)); L.push(`${atras.length} de ${k.marcos.length} marcos em aberto têm P80 depois da data do P6; o maior risco é <b>${esc(p.nome)}</b> (+${p.dias} dias).`); }
   } else L.push("O risco não foi calculado: o motor não reproduziu as datas do P6 com a precisão mínima (99% das atividades a até 1 dia).");
   const falha = res.filter((x) => !x.passa);
-  L.push(`Qualidade do cronograma (DCMA): <b>${res.length - falha.length} de ${res.length}</b> pontos passam.` + (falha.length ? ` Não passam: ${falha.map((x) => `${x.n}. ${esc(x.nome)}`).join("; ")}.` : ""));
+  L.push(`Qualidade do cronograma (DCMA): nota <b>${notaDcma(res).txt}</b>, com ${res.length - falha.length} de ${res.length} pontos passando.` + (falha.length ? ` Não passam: ${falha.map((x) => `${x.n}. ${esc(x.nome)}`).join("; ")}.` : ""));
   L.push(`O motor de cálculo reproduz o P6 em ${fP(v.ok, 1)} das atividades em aberto (término ${fD(v.fimMotor)}; P6 ${fD(v.fimP6)})`
     + (v.ok >= 0.99 ? ", o que sustenta os números da simulação." : ": os números da simulação devem ser lidos com cautela."));
   return L;
@@ -67,7 +70,7 @@ export function montarRelatorioAnalise(r, cfg) {
     k && kpi("P50", fD(k.P[50]), "metade dos cenários", cor(k.P[50])),
     k && kpi("P80", fD(k.P[80]), k.prazo ? `${k.diasP80 > 0 ? "+" : ""}${k.diasP80} dias em relação ao prazo` : "80% de confiança", cor(k.P[80])),
     k?.prazo && kpi("Chance de cumprir o prazo", fP(k.probPrazo, 0), `${nf(0).format(k.N)} cenários`, k.probPrazo >= 0.8 ? "pos" : "neg"),
-    kpi("DCMA", `${passa} de ${res.length}`, "pontos que passam", passa === res.length ? "pos" : "neg"),
+    kpi("Nota DCMA", notaDcma(res).txt, `${passa} de ${res.length} pontos passam`, notaDcma(res).n >= 8 ? "pos" : "neg"),
   ].filter(Boolean).join("")}</div>`;
 
   const dcma = `<table class="rl-tab"><thead><tr><th>Ponto</th><th class="num">Resultado</th><th>Limite</th><th class="c">Situação</th><th>O que mede / observação</th></tr></thead><tbody>`

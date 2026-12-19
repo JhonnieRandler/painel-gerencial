@@ -10,39 +10,39 @@
 <!-- versão dos arquivos: ao publicar uma alteração, troque o número em todos os lugares desta página
      (força o navegador a baixar a versão nova em vez de usar a do cache) -->
 <script type="importmap">{"imports":{
-  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.19d",
-  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.19d",
-  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.19d",
-  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.19d",
-  "./js/p6.js":"./js/p6.js?v=2026.12.19d",
-  "./js/recortes.js":"./js/recortes.js?v=2026.12.19d",
-  "./js/util.js":"./js/util.js?v=2026.12.19d",
-  "./js/programacao.js":"./js/programacao.js?v=2026.12.19d",
-  "./js/visoes.js":"./js/visoes.js?v=2026.12.19d",
-  "./js/visoes2.js":"./js/visoes2.js?v=2026.12.19d",
-  "./js/medicao.js":"./js/medicao.js?v=2026.12.19d",
-  "./js/analise.js":"./js/analise.js?v=2026.12.19d",
-  "./js/visaoAnalise.js":"./js/visaoAnalise.js?v=2026.12.19d",
-  "./js/relatorioAnalise.js":"./js/relatorioAnalise.js?v=2026.12.19d",
-  "./js/suprimentos.js":"./js/suprimentos.js?v=2026.12.19d",
-  "./js/efetivo.js":"./js/efetivo.js?v=2026.12.19d",
-  "./js/calculos.js":"./js/calculos.js?v=2026.12.19d",
-  "./js/graficos.js":"./js/graficos.js?v=2026.12.19d",
-  "./js/app.js":"./js/app.js?v=2026.12.19d",
-  "./js/conta.js":"./js/conta.js?v=2026.12.19d",
-  "./js/curvas.js":"./js/curvas.js?v=2026.12.19d",
-  "./js/recorte.js":"./js/recorte.js?v=2026.12.19d",
-  "./js/relatorio.js":"./js/relatorio.js?v=2026.12.19d"}}</script>
+  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.19e",
+  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.19e",
+  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.19e",
+  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.19e",
+  "./js/p6.js":"./js/p6.js?v=2026.12.19e",
+  "./js/recortes.js":"./js/recortes.js?v=2026.12.19e",
+  "./js/util.js":"./js/util.js?v=2026.12.19e",
+  "./js/programacao.js":"./js/programacao.js?v=2026.12.19e",
+  "./js/visoes.js":"./js/visoes.js?v=2026.12.19e",
+  "./js/visoes2.js":"./js/visoes2.js?v=2026.12.19e",
+  "./js/medicao.js":"./js/medicao.js?v=2026.12.19e",
+  "./js/analise.js":"./js/analise.js?v=2026.12.19e",
+  "./js/visaoAnalise.js":"./js/visaoAnalise.js?v=2026.12.19e",
+  "./js/relatorioAnalise.js":"./js/relatorioAnalise.js?v=2026.12.19e",
+  "./js/suprimentos.js":"./js/suprimentos.js?v=2026.12.19e",
+  "./js/efetivo.js":"./js/efetivo.js?v=2026.12.19e",
+  "./js/calculos.js":"./js/calculos.js?v=2026.12.19e",
+  "./js/graficos.js":"./js/graficos.js?v=2026.12.19e",
+  "./js/app.js":"./js/app.js?v=2026.12.19e",
+  "./js/conta.js":"./js/conta.js?v=2026.12.19e",
+  "./js/curvas.js":"./js/curvas.js?v=2026.12.19e",
+  "./js/recorte.js":"./js/recorte.js?v=2026.12.19e",
+  "./js/relatorio.js":"./js/relatorio.js?v=2026.12.19e"}}</script>
 <!-- tema salvo aplicado já no carregamento (mesma chave dos outros controles) -->
 <script>try { const t = localStorage.getItem("dragagem.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="css/base.css?v=2026.12.19d">
-<link rel="stylesheet" href="css/app.css?v=2026.12.19d">
+<link rel="stylesheet" href="css/base.css?v=2026.12.19e">
+<link rel="stylesheet" href="css/app.css?v=2026.12.19e">
 </head>
 <!-- Painel restrito: só administradores (coleção acessos, a mesma dos outros controles). Sem login, a página
      não lê nada do banco; quem barra de verdade são as regras do Firestore (coleção "gerencial"). -->
 <body>
 <div id="carregando" class="carregando"></div>
-<script src="js/esqueleto.js?v=2026.12.19d"></script>
+<script src="js/esqueleto.js?v=2026.12.19e"></script>
 <header>
   <div class="marca">
     <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect class="lf" width="64" height="64" rx="14"/><path class="ll" d="M10 52 H54 M10 52 V12" stroke-width="2.2" stroke-opacity=".6" fill="none"/><path class="li-s" d="M12 50 C24 49 28 44 33 34 S44 16 54 14" fill="none" stroke-width="4" stroke-linecap="round"/><path class="li-t" d="M12 50 C22 49.5 28 47 33 40" fill="none" stroke-width="4" stroke-linecap="round"/></svg>
@@ -263,7 +263,7 @@
         <p id="anStatus" class="muted" aria-live="polite">Exporte o XER depois do F9, um projeto por arquivo.</p>
       </section>
       <div id="anConteudo" hidden>
-        <p class="info" id="anInfo" style="margin-top:12px"></p>
+        <div class="an-topo"><div id="anNota"></div><p class="info" id="anInfo"></p></div>
         <section class="card" style="margin-top:12px">
           <div class="topo-card"><h2>Qualidade do cronograma · DCMA 14 pontos</h2><span class="muted" id="anDcmaRes"></span></div>
           <div class="grid kpis an-dcma" id="anDcma"></div>
@@ -340,6 +340,6 @@
 </main>
 <div class="dica" id="dica" role="tooltip" hidden></div>
 <div id="anRel" aria-hidden="true"></div>
-<script type="module" src="js/iniciar.js?v=2026.12.19d"></script>
+<script type="module" src="js/iniciar.js?v=2026.12.19e"></script>
 </body>
 </html>
