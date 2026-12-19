@@ -399,6 +399,15 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 /* relatório da análise (A3): montado fora da tela e só aparece na impressão */
 #anRel{position:fixed;left:-100000px;top:0}
 .rl-kpis.seis{grid-template-columns:repeat(6,1fr)}
+/* selo da nota do DCMA (0 a 10) */
+.nota-dcma{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;padding:6px 14px;color:#fff;line-height:1.1;min-width:84px}
+.nota-dcma b{font-size:28px}.nota-dcma small{font-size:11px;opacity:.9}
+.nota-dcma.bom{background:#2e7d32}.nota-dcma.atencao{background:#c77700}.nota-dcma.critico{background:#c62828}
+.an-topo{display:flex;gap:14px;align-items:center;margin-top:12px}.an-topo .info{margin:0;flex:1}
+.an-cab-nota{display:flex;align-items:center;justify-content:flex-end;gap:4mm}
+.rl-sem .nota-dcma{display:inline-flex;color:#fff}
+.folha .nota-dcma{border-radius:2mm;padding:1mm 3.5mm;min-width:0;border:0.4mm solid rgba(255,255,255,.6)}
+.folha .nota-dcma b{font-size:15pt}.folha .nota-dcma small{font-size:6.5pt}
 .ga1{grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto 1.2fr 1fr;grid-template-areas:"kp kp kp" "le dc dc" "di se ac"}
 .ga2{grid-template-columns:1.25fr 1fr;grid-template-rows:1fr 1fr;grid-template-areas:"cr ma" "fa pr"}
 .an-kp{grid-area:kp}.an-le{grid-area:le}.an-dc{grid-area:dc}.an-di{grid-area:di}.an-se{grid-area:se}.an-ac{grid-area:ac}
