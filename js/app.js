@@ -20,6 +20,7 @@ import { modeloEfetivo } from "./efetivo.js";
 import { mesesEfetivo } from "./visoes2.js";
 import { iniciarRecorte, aoMudar, fonteAtual, garantirFonte, efetivos, dentro, nomeRecorte, ativo as recorteAtivo } from "./recorte.js";
 
+import { abrirAnalise } from "./visaoAnalise.js";
 import { $, DIA, esc, nf, fP, fPP, fRel, fData, fDataC, fMes, fBR, fMesC, fMi, COR, cardDuplo, aparar } from "./util.js";
 
 const ST = { G: null, indice: null, retrato: null, cache: new Map(), grupo: "", abertos: new Set(), grupoMarcos: null,
@@ -76,6 +77,7 @@ function abrirAba(id) {
   if (id === "relatorio") abrirRelatorio();
   if (id === "fin") abrirFinanceiro();
   if (id === "efetivo") abrirEfetivo();
+  if (id === "analise") abrirAnalise({ G: ST.G, indice: () => ST.indice, lerDoc, recarregar: async () => { ST.indice = await ST.G.lerIndice(); } });
 }
 
 /* ======================================================================= relatório A3 */

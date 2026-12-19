@@ -385,3 +385,12 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .rl-sup-leg li b{margin-left:auto;font-weight:600}
 .rl-sup-tab td.num{width:11mm;vertical-align:top;font-weight:600}
 .rl-sup-tab{table-layout:fixed;width:100%}.rl-sup-tab .el{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* análise do cronograma */
+.an-arqs{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end}.an-arqs label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.an-dcma .dc{text-align:left;font:inherit;color:inherit;cursor:pointer}.an-dcma .dc:disabled{cursor:default}.an-dcma .dc .v{font-size:20px}
+.an-dcma .dc:not(:disabled):hover{outline:2px solid var(--brand)}
+.sens{display:grid;grid-template-columns:minmax(150px,40%) 1fr auto;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.sens i{height:12px;background:#1e3a6e;border-radius:0 4px 4px 0;min-width:2px}.sens b{font-weight:600;min-width:52px;text-align:right}
+.an-acel{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px;font-size:13px}
+.an-cfg input{width:56px;text-align:right}
+.an-par{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}@media (max-width:1000px){.an-par{grid-template-columns:1fr}}

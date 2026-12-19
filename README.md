@@ -108,6 +108,8 @@ js/calculos.js          cronograma -> retrato da semana (inclui a janela de 4 me
 js/programacao.js       leitura da planilha de programação semanal (SheetJS, carregada só quando precisa) e PPC
 js/medicao.js           leitura da Medição Cliente (RESUMO e CAPEX)
 js/suprimentos.js       leitura do plano de suprimentos (aba "PLC RevN" de maior revisão): etapas e necessidades
+js/analise.js           análise do XER do P6 (DCMA 14 pontos, motor CPM, Monte Carlo); também é o Web Worker
+js/visaoAnalise.js      aba Análise do cronograma (o XER fica no navegador; no Firebase só analises/<data date> e analises/config)
 js/efetivo.js           leitura da apropriação diária e do histograma previsto (CSV)
 js/visoes2.js           telas: Financeiro e Efetivo (e o editor de funções/MOI/MOD)
 js/esqueleto.js         skeleton loader da primeira aba enquanto o acesso e os dados carregam
@@ -121,6 +123,7 @@ js/visoes.js            telas: Programação (PPC, restrições, causas, grade d
 firebase/               firebase-init, conta, controles (iguais aos outros controles), gerencial.js (dados
                         deste painel), memoria.js (modo de teste) e firestore.rules
 ferramentas/testar_p6.mjs   teste dos cálculos no Node: node ferramentas/testar_p6.mjs "<pasta dos CSV>"
+ferramentas/testar_analise.mjs  confere o motor do XER contra o gabarito do rev03: node ferramentas/testar_analise.mjs CRONOGRAMA.xer BASELINE.xer
 ```
 
 ## Teste local
