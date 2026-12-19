@@ -15,6 +15,7 @@ plano*.json
 *.xlsm
 *.csv
 *.pdf
+*.xer
 *.dwg
 *.dxf
 

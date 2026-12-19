@@ -10,36 +10,38 @@
 <!-- versão dos arquivos: ao publicar uma alteração, troque o número em todos os lugares desta página
      (força o navegador a baixar a versão nova em vez de usar a do cache) -->
 <script type="importmap">{"imports":{
-  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.18e",
-  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.18e",
-  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.18e",
-  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.18e",
-  "./js/p6.js":"./js/p6.js?v=2026.12.18e",
-  "./js/recortes.js":"./js/recortes.js?v=2026.12.18e",
-  "./js/util.js":"./js/util.js?v=2026.12.18e",
-  "./js/programacao.js":"./js/programacao.js?v=2026.12.18e",
-  "./js/visoes.js":"./js/visoes.js?v=2026.12.18e",
-  "./js/visoes2.js":"./js/visoes2.js?v=2026.12.18e",
-  "./js/medicao.js":"./js/medicao.js?v=2026.12.18e",
-  "./js/suprimentos.js":"./js/suprimentos.js?v=2026.12.18e",
-  "./js/efetivo.js":"./js/efetivo.js?v=2026.12.18e",
-  "./js/calculos.js":"./js/calculos.js?v=2026.12.18e",
-  "./js/graficos.js":"./js/graficos.js?v=2026.12.18e",
-  "./js/app.js":"./js/app.js?v=2026.12.18e",
-  "./js/conta.js":"./js/conta.js?v=2026.12.18e",
-  "./js/curvas.js":"./js/curvas.js?v=2026.12.18e",
-  "./js/recorte.js":"./js/recorte.js?v=2026.12.18e",
-  "./js/relatorio.js":"./js/relatorio.js?v=2026.12.18e"}}</script>
+  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.19b",
+  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.19b",
+  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.19b",
+  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.19b",
+  "./js/p6.js":"./js/p6.js?v=2026.12.19b",
+  "./js/recortes.js":"./js/recortes.js?v=2026.12.19b",
+  "./js/util.js":"./js/util.js?v=2026.12.19b",
+  "./js/programacao.js":"./js/programacao.js?v=2026.12.19b",
+  "./js/visoes.js":"./js/visoes.js?v=2026.12.19b",
+  "./js/visoes2.js":"./js/visoes2.js?v=2026.12.19b",
+  "./js/medicao.js":"./js/medicao.js?v=2026.12.19b",
+  "./js/analise.js":"./js/analise.js?v=2026.12.19b",
+  "./js/visaoAnalise.js":"./js/visaoAnalise.js?v=2026.12.19b",
+  "./js/suprimentos.js":"./js/suprimentos.js?v=2026.12.19b",
+  "./js/efetivo.js":"./js/efetivo.js?v=2026.12.19b",
+  "./js/calculos.js":"./js/calculos.js?v=2026.12.19b",
+  "./js/graficos.js":"./js/graficos.js?v=2026.12.19b",
+  "./js/app.js":"./js/app.js?v=2026.12.19b",
+  "./js/conta.js":"./js/conta.js?v=2026.12.19b",
+  "./js/curvas.js":"./js/curvas.js?v=2026.12.19b",
+  "./js/recorte.js":"./js/recorte.js?v=2026.12.19b",
+  "./js/relatorio.js":"./js/relatorio.js?v=2026.12.19b"}}</script>
 <!-- tema salvo aplicado já no carregamento (mesma chave dos outros controles) -->
 <script>try { const t = localStorage.getItem("dragagem.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="css/base.css?v=2026.12.18e">
-<link rel="stylesheet" href="css/app.css?v=2026.12.18e">
+<link rel="stylesheet" href="css/base.css?v=2026.12.19b">
+<link rel="stylesheet" href="css/app.css?v=2026.12.19b">
 </head>
 <!-- Painel restrito: só administradores (coleção acessos, a mesma dos outros controles). Sem login, a página
      não lê nada do banco; quem barra de verdade são as regras do Firestore (coleção "gerencial"). -->
 <body>
 <div id="carregando" class="carregando"></div>
-<script src="js/esqueleto.js?v=2026.12.18e"></script>
+<script src="js/esqueleto.js?v=2026.12.19b"></script>
 <header>
   <div class="marca">
     <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect class="lf" width="64" height="64" rx="14"/><path class="ll" d="M10 52 H54 M10 52 V12" stroke-width="2.2" stroke-opacity=".6" fill="none"/><path class="li-s" d="M12 50 C24 49 28 44 33 34 S44 16 54 14" fill="none" stroke-width="4" stroke-linecap="round"/><path class="li-t" d="M12 50 C22 49.5 28 47 33 40" fill="none" stroke-width="4" stroke-linecap="round"/></svg>
@@ -70,6 +72,7 @@
       <button data-tab="meses">4 meses</button>
       <button data-tab="fin">Financeiro</button>
       <button data-tab="efetivo">Efetivo</button>
+      <button data-tab="analise">Análise do cronograma</button>
       <button data-tab="fechar">Fechar semana</button>
     </nav>
 
@@ -245,6 +248,56 @@
       <div class="rl-vista" id="rlVista"><div id="rlFolhas"></div></div>
     </section>
 
+    <!-- ANÁLISE DO CRONOGRAMA -->
+    <section id="tab-analise" class="tab">
+      <section class="card">
+        <div class="topo-card"><h2>Análise do cronograma (XER do P6)</h2><span class="muted">DCMA 14 pontos e risco de prazo (Monte Carlo). O XER é lido no navegador e não é enviado.</span></div>
+        <div class="an-arqs">
+          <label>Cronograma da semana <input type="file" id="anXer" accept=".xer"></label>
+          <label>Linha de base (opcional, para os pontos 11 e 14) <input type="file" id="anBl" accept=".xer"></label>
+          <button class="btn" id="anRodar">Analisar</button>
+          <button class="btn" id="anSalvar" hidden>Salvar indicadores</button>
+        </div>
+        <p id="anStatus" class="muted" aria-live="polite">Exporte o XER depois do F9, um projeto por arquivo.</p>
+      </section>
+      <div id="anConteudo" hidden>
+        <p class="info" id="anInfo" style="margin-top:12px"></p>
+        <section class="card" style="margin-top:12px">
+          <div class="topo-card"><h2>Qualidade do cronograma · DCMA 14 pontos</h2><span class="muted" id="anDcmaRes"></span></div>
+          <div class="grid kpis an-dcma" id="anDcma"></div>
+          <p class="muted" id="anVerif" style="margin-top:10px"></p>
+          <div id="anLista" hidden style="margin-top:10px"><h3 class="sub-graf" id="anListaTit"></h3><p class="muted" id="anListaObs"></p><div class="scroll alto"><table id="anListaTab"></table></div></div>
+        </section>
+        <div id="anRisco" hidden>
+          <section class="grid kpis" id="anKpis" style="margin-top:12px"></section>
+          <section class="grid two-eq an-par" style="margin-top:12px">
+            <div class="card"><div class="topo-card"><h2>Término do projeto nos cenários</h2><span class="muted">cenários por semana de término (semana até sábado)</span></div>
+              <div class="graf baixo" id="anDist" role="img" aria-label="Distribuição do término do projeto nos cenários"></div></div>
+            <div class="card"><div class="topo-card"><h2>Frentes que mais pesam no prazo</h2><span class="muted">término médio nos 10% piores sorteios menos nos 10% melhores</span></div>
+              <div id="anSens"></div></div>
+          </section>
+          <section class="grid two-eq an-par" style="margin-top:12px">
+            <div class="card"><div class="topo-card"><h2>Cenários de aceleração</h2><span class="muted">cálculo determinístico com as durações restantes reduzidas</span></div>
+              <table id="anAcel"></table>
+              <div class="an-acel" id="anAcelBox"><label>Acelerar <select id="anAcelCat"></select></label>
+                <label>em <input type="range" id="anAcelK" min="0" max="40" step="1" value="10"> <b id="anAcelPct">10%</b></label><span id="anAcelRes"></span></div></div>
+            <div class="card"><div class="topo-card"><h2>Premissas do Monte Carlo</h2><span class="muted">faixa da duração restante por frente (triangular)</span></div>
+              <div class="scroll"><table id="anCfg" class="an-cfg"></table></div>
+              <div class="acoes"><label>Cenários <input type="number" id="anCen" min="100" max="10000" step="100"></label>
+                <label>Correlação na frente <input type="number" id="anRho" min="0" max="100" step="5">%</label>
+                <button class="btn" id="anSimular">Simular de novo</button><button class="btn" id="anCfgSalvar">Salvar premissas</button>
+                <button class="btn" id="anCfgPadrao">Voltar ao padrão</button><span class="muted" id="anCfgMsg"></span></div></div>
+          </section>
+          <section class="card" style="margin-top:12px"><div class="topo-card"><h2>Criticidade</h2><span class="muted" id="anCritN"></span></div>
+            <div class="scroll alto"><table id="anCrit"></table></div></section>
+          <section class="card" style="margin-top:12px"><div class="topo-card"><h2>Marcos em aberto</h2><span class="muted">data do P6 e datas com 50% e 80% de confiança</span></div>
+            <div class="scroll alto"><table id="anMarcos"></table></div></section>
+        </div>
+      </div>
+      <section class="card" style="margin-top:12px"><div class="topo-card"><h2>Histórico</h2><span class="muted">indicadores salvos de cada data date</span></div>
+        <div class="scroll"><table id="anHist"></table></div></section>
+    </section>
+
     <!-- FECHAR SEMANA -->
     <section id="tab-fechar" class="tab">
       <section class="card">
@@ -284,6 +337,6 @@
   </div>
 </main>
 <div class="dica" id="dica" role="tooltip" hidden></div>
-<script type="module" src="js/iniciar.js?v=2026.12.18e"></script>
+<script type="module" src="js/iniciar.js?v=2026.12.19b"></script>
 </body>
 </html>
