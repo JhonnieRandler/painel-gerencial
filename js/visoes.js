@@ -95,6 +95,7 @@ export function desenharProgramacao({ prog, indice, retrato, aoMarcar }) {
   $("#pGantt").innerHTML = `<thead><tr><th>Atividade</th><th>Make-ready</th><th class="num">Período</th><th class="num">Meta sem.</th><th class="c">Concl.</th>${cab}</tr></thead><tbody>
     ${bloco(`Semana de ${fDataC(dIni)} a ${fDataC(dFim)}`, sem?.itens, true)}
     ${look ? bloco(`Próximas duas semanas (W1–W2) · ${fDataC(isoParaDia(look.inicio))} a ${fDataC(isoParaDia(look.fim))}`, look.itens, false) : ""}</tbody>`;
+  if (!document.body.dataset.edita) $("#pGantt").querySelectorAll("select.concl,input.causa").forEach((el) => (el.disabled = true));   // gerente: só leitura
   const mudou = () => { prog.ppc = apurarPPC(sem); aoMarcar?.(); };
   $("#pGantt").querySelectorAll("select.concl").forEach((el) => (el.onchange = () => {
     const x = sem.itens[+el.dataset.k]; x.concl = el.value || null; if (x.concl !== "N") delete x.causa; mudou();

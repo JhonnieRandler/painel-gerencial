@@ -22,6 +22,8 @@ header label select{margin-left:4px}
 .bloqueio{max-width:560px;margin:40px auto;text-align:center}
 .so-adm[hidden],#app[hidden]{display:none}
 body[data-modo="bloqueado"] .so-adm{display:none !important}
+/* gerente: só leitura (quem barra a gravação de verdade são as regras do Firestore) */
+body:not([data-edita]) .so-edita{display:none !important}
 
 /* cartões */
 .topo-card{display:flex;justify-content:space-between;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-bottom:6px}
@@ -394,3 +396,27 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .an-acel{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px;font-size:13px}
 .an-cfg input{width:56px;text-align:right}
 .an-par{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}@media (max-width:1000px){.an-par{grid-template-columns:1fr}}
+/* relatório da análise (A3): montado fora da tela e só aparece na impressão */
+#anRel{position:fixed;left:-100000px;top:0}
+.rl-kpis.seis{grid-template-columns:repeat(6,1fr)}
+.ga1{grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto 1.2fr 1fr;grid-template-areas:"kp kp kp" "le dc dc" "di se ac"}
+.ga2{grid-template-columns:1.25fr 1fr;grid-template-rows:1fr 1fr;grid-template-areas:"cr ma" "fa pr"}
+.an-kp{grid-area:kp}.an-le{grid-area:le}.an-dc{grid-area:dc}.an-di{grid-area:di}.an-se{grid-area:se}.an-ac{grid-area:ac}
+.an-cr{grid-area:cr}.an-ma{grid-area:ma}.an-fa{grid-area:fa}.an-pr{grid-area:pr}
+.an-leit{margin:0;padding-left:5mm;display:flex;flex-direction:column;gap:2mm;font-size:9.5pt;line-height:1.4}
+.folha .sens{font-size:8.5pt;margin:1.2mm 0;grid-template-columns:62mm 1fr 14mm}
+.folha .sens i{height:3mm}
+.folha .rl-tab td.pos{color:var(--bom);font-weight:600}
+.an-ams{columns:2;column-gap:5mm}
+.an-am{break-inside:avoid;margin-bottom:2.5mm}
+.an-am h4{margin:0 0 1mm;font-size:8.5pt}.an-am h4 span{font-weight:400;color:var(--muted)}
+.folha p.muted{margin:0;font-size:8pt}
+@media print{
+  html.imprimindo-a3 #anRel{display:none !important}
+  html.imprimindo-an body>*:not(#anRel){display:none !important}
+  html.imprimindo-an body{background:#fff}
+  html.imprimindo-an #anRel{position:static}
+  html.imprimindo-an .folha{margin:0;box-shadow:none;break-after:page;page-break-after:always}
+  html.imprimindo-an .folha:last-child{break-after:auto;page-break-after:auto}
+  html.imprimindo-an *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

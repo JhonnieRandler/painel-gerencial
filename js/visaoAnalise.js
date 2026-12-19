@@ -3,8 +3,9 @@
 import { $, esc, nf, fP, fBR } from "./util.js";
 import { colunas } from "./graficos.js";
 import { CONFIG_PADRAO } from "./analise.js";
+import { imprimirAnalise } from "./relatorioAnalise.js";
 
-let C = null, W = null, atual = null, cfg = null;   // contexto do app, worker, resultado na tela, premissas
+let C = null, W = null, atual = null, cfg = null, mostrado = null;   // contexto do app, worker, resultado calculado, premissas, resultado na tela
 const fD = (iso) => (iso ? fBR(iso) : "—");
 const dias = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
 
@@ -24,6 +25,7 @@ export async function abrirAnalise(ctx) {
 function ligar() {
   $("#anXer").dataset.ligado = 1;
   $("#anRodar").onclick = analisar;
+  $("#anRelBtn").onclick = () => mostrado && imprimirAnalise(mostrado, cfg);
   $("#anSalvar").onclick = salvar;
   $("#anSimular").onclick = () => { try { lerPremissas(); } catch { return; } simular(); };
   $("#anCfgSalvar").onclick = salvarPremissas;
@@ -48,7 +50,7 @@ async function analisar() {
       if (atual.verificacao.ok < 0.99) status("O motor não reproduz as datas do P6 (menos de 99% das atividades a até 1 dia): o risco não foi calculado.", true);
       else simular();
     }
-    if (m.tipo === "fim") { atual.risco = m.risco; desenhar(atual, false); status("Análise concluída. Nada foi gravado: use Salvar indicadores."); $("#anSalvar").hidden = false; }
+    if (m.tipo === "fim") { atual.risco = m.risco; desenhar(atual, false); status(document.body.dataset.edita ? "Análise concluída. Nada foi gravado: use Salvar indicadores." : "Análise concluída."); $("#anSalvar").hidden = false; }
     if (m.tipo === "acelerado") $("#anAcelRes").innerHTML = `término <b>${fD(m.data)}</b>` + (atual?.info.prazo ? ` · ${dias(m.data, atual.info.prazo) > 0 ? `<span class="neg">${dias(m.data, atual.info.prazo)} dias após o prazo</span>` : "dentro do prazo"}` : "");
   };
   W.onerror = (e) => status("Erro no cálculo: " + e.message, true);
@@ -59,7 +61,7 @@ function simular() { $("#anSalvar").hidden = true; W.postMessage({ tipo: "simula
 
 /* ------------------------------------------------------------------ desenho */
 function desenhar(r, salvo) {
-  $("#anConteudo").hidden = false;
+  $("#anConteudo").hidden = false; mostrado = r; $("#anRelBtn").hidden = false;
   const i = r.info, v = r.verificacao;
   $("#anInfo").innerHTML = `${salvo ? "<b>Última análise salva</b> · " : ""}data date <b>${fD(i.dd)}</b> · ${nf(0).format(i.atividades)} atividades · ${nf(0).format(i.vinculos)} vínculos`
     + (i.prazo ? ` · prazo contratual <b>${fD(i.prazo)}</b>` : "") + (i.baseline ? " · com linha de base" : " · sem linha de base (pontos 11 e 14 não calculados)")
