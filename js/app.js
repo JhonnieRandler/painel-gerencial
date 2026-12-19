@@ -26,13 +26,14 @@ import { $, DIA, esc, nf, fP, fPP, fRel, fData, fDataC, fMes, fBR, fMesC, fMi, C
 const ST = { G: null, indice: null, retrato: null, cache: new Map(), grupo: "", abertos: new Set(), grupoMarcos: null,
   progs: new Map(), prog: null, aba: "relatorio", docs: new Map(), modoCurva: "mes" };
 // o relatório A3 é a primeira tela; "painel" = aba Curvas (curvas, quadros e EAP, com o recorte da EAP)
-const ABAS = ["relatorio", "painel", "prog", "meses", "fin", "efetivo", "fechar"];
+const ABAS = ["relatorio", "painel", "prog", "meses", "fin", "efetivo", "analise", "fechar"];
 
 /* ======================================================================= início */
 export async function iniciar({ G, indice }) {
   ST.G = G; ST.indice = indice;
   // abas
   document.querySelectorAll("#nav button").forEach((b) => b.onclick = () => abrirAba(b.dataset.tab));
+  $("#rlPdf").onclick = () => (ST.aba === "relatorio" ? imprimir() : imprimirTela());
   $("#selSemana").onchange = (e) => carregarSemana(e.target.value);
   $("#selProg").onchange = (e) => carregarProgramacao(e.target.value);
   $("#pSalvarPpc").onclick = salvarPpc;
@@ -65,12 +66,30 @@ function redesenharRecorte() {
   desenharPainel();
 }
 
+/** PDF da aba aberta, como está na tela, sem caixas de seleção nem botões (A4 deitado, tema claro).
+    O Relatório A3 tem a impressão própria (imprimir, em relatorio.js). */
+function imprimirTela() {
+  const html = document.documentElement, tema = html.dataset.theme, main = $("main");
+  const aba = $(`#nav button[data-tab="${ST.aba}"]`)?.textContent.trim() || "";
+  const cab = document.createElement("div"); cab.className = "imp-cab";
+  cab.innerHTML = `<b>Painel Gerencial · ${esc(aba)}</b><span>${$("#selSemana")?.selectedOptions[0]?.textContent || ""}</span><span>impresso em ${new Date().toLocaleDateString("pt-BR")}</span>`;
+  html.dataset.theme = "light"; dispatchEvent(new Event("tema"));
+  html.classList.add("imprimindo-tela"); main.prepend(cab);
+  main.style.zoom = Math.min(1, 1040 / main.scrollWidth);   // A4 deitado: ~277 mm úteis
+  const fim = () => {
+    removeEventListener("afterprint", fim); cab.remove(); main.style.zoom = ""; html.classList.remove("imprimindo-tela");
+    if (tema) html.dataset.theme = tema; else delete html.dataset.theme; dispatchEvent(new Event("tema"));
+  };
+  addEventListener("afterprint", fim);
+  setTimeout(print, 50);   // deixa os gráficos redesenharem no tema claro
+}
+
 function abrirAba(id) {
   document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === id));
   document.querySelectorAll(".tab").forEach((s) => s.classList.toggle("on", s.id === "tab-" + id));
   history.replaceState(null, "", location.pathname + location.search + (id === "relatorio" ? "" : "#" + id));
   ST.aba = id;
-  $("#rlPdf").hidden = id !== "relatorio";
+  $("#rlPdf").hidden = id === "fechar";
   if (id === "painel") desenharCurvas();
   if (id === "prog") abrirProgramacao();
   if (id === "meses") ST.retrato ? desenharJanela({ retrato: ST.retrato }) : ($("#jAviso").hidden = false);
@@ -86,7 +105,6 @@ async function abrirRelatorio() {
   const r = ST.retrato; if (!r) { $("#rlFolhas").innerHTML = `<div class="info">Nenhuma semana publicada.</div>`; return; }
   if (!rlLigado) {
     rlLigado = true;
-    $("#rlPdf").onclick = imprimir;
     let t; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(ajustarEscala, 100); }).observe($("#rlVista"));
   }
   // esqueleto da folha enquanto o relatório é montado
