@@ -378,6 +378,7 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .sk-a3{display:grid;grid-template-columns:21% 1fr 23.5%;grid-template-rows:5% auto 1.05fr 1fr 18%;gap:10px;aspect-ratio:420/297;
   grid-template-areas:"cab cab cab" "sup curva quadro" "sup curva sem" "fotos fotos marcos" "eap eap fin"}
 .sk-a3>[style*="quadro"]{height:60px!important}
+.sk-cel{display:flex;flex-direction:column;gap:10px;margin-bottom:8px}.sk-cel .sk-par{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 /* fornecimentos (A3) */
 .rl-sup-tot{font-size:8.5pt;color:#40495a}.rl-sup-tot b{font-size:11pt;color:#14284d}
 .rl-sup-barra{display:flex;height:4mm;border-radius:1mm;overflow:hidden;margin:1.5mm 0;gap:0.3mm;background:#fff}

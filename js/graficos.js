@@ -105,10 +105,24 @@ export function linhas(cont, opts) {
   }
   // rótulo em cima do ponto final; perto da borda direita, alinhado pelo fim para não sair do gráfico
   if (opts.fimAcima) {
+    // séries que terminam no mesmo ponto viram um rótulo só; rótulos que se encostam descem para baixo do ponto
+    const grupos = [];
     for (const f of fins) {
-      const x = X(f.i), y = Y(f.s.vals[f.i]);
+      const x = X(f.i), y = Y(f.s.vals[f.i]), v = fmtY(f.s.vals[f.i]);
       el("circle", { cx: x, cy: y, r: 3.5, fill: f.s.cor, class: "ponto" }, svg);
-      txt(svg, x > m.l + iw * 0.8 ? x + 3 : x, y - 8, `${f.s.nome} ${fmtY(f.s.vals[f.i])}`, { "text-anchor": x > m.l + iw * 0.8 ? "end" : "middle", class: "rot-fim rot-pt" });
+      const g = grupos.find((o) => o.x === x && o.v === v);
+      if (g) g.nomes.push(f.s.nome); else grupos.push({ x, y, v, nomes: [f.s.nome], cor: f.s.cor });
+    }
+    const postos = [];
+    for (const g of grupos.sort((p, q) => p.y - q.y)) {
+      const t = `${g.nomes.join(" · ")} ${g.v}`, w = t.length * 6.2, fim = g.x > m.l + iw * 0.8;
+      const x0 = fim ? g.x + 3 - w : g.x - w / 2;
+      const bate = (ty) => postos.some((o) => x0 < o.x1 && x0 + w > o.x0 && Math.abs(ty - o.y) < 13);
+      let ty = g.y - 8;
+      if (bate(ty)) ty = g.y + 17;
+      while (bate(ty)) ty += 13;
+      postos.push({ x0, x1: x0 + w, y: ty });
+      txt(svg, fim ? g.x + 3 : g.x, ty, t, { "text-anchor": fim ? "end" : "middle", class: "rot-fim rot-pt" });
     }
     fins.length = 0;
   }
