@@ -89,7 +89,9 @@ export function linhas(cont, opts) {
   // rótulos em pontos escolhidos (ex.: fim de cada mês, como no Power BI): o maior valor acima do ponto, os outros
   // abaixo — no lugar dos rótulos de fim de linha
   if (opts.rotulos) {
-    for (const i of opts.rotulos) {
+    // tela estreita (celular): rótulos a cada k pontos para não se sobreporem; o último sempre fica
+    const k = Math.ceil((opts.rotulos.length * 46) / iw), rots = opts.rotulos.filter((_, j, a) => k <= 1 || j % k === 0 || j === a.length - 1);
+    for (const i of rots) {
       const vs = series.filter((s) => s.vals[i] != null).sort((a, b) => b.vals[i] - a.vals[i]);
       let abaixo = 0;
       vs.forEach((s, k) => {
@@ -155,11 +157,13 @@ export function colunas(cont, opts) {
     txt(g, m.l - 6, y + 4, fmtY(v), { "text-anchor": "end", class: "eixo" });
   }
   const passo = iw / cats.length, grupo = Math.min(passo * 0.72, 56), bw = Math.max(3, (grupo - 2 * (series.length - 1)) / series.length);
+  const kx = Math.max(1, Math.ceil(38 / passo));   // rótulos do eixo X a cada kx colunas quando não cabem
+  const temRot = (ci) => ci === opts.marcaCat || (ci % kx === 0 && (opts.marcaCat == null || Math.abs(ci - opts.marcaCat) >= kx));
   cats.forEach((c, ci) => {
     const x0 = m.l + ci * passo + (passo - grupo) / 2;
     if (ci === opts.marcaCat) el("rect", { x: m.l + ci * passo + 1, y: m.t, width: passo - 2, height: ih, class: "cat-marca" }, svg);
-    txt(svg, m.l + ci * passo + passo / 2, H - 19, c.rot, { "text-anchor": "middle", class: "eixo" + (ci === opts.marcaCat ? " forte" : "") });
-    if (c.sub) txt(svg, m.l + ci * passo + passo / 2, H - 6, c.sub, { "text-anchor": "middle", class: "eixo fraco" });
+    if (temRot(ci)) txt(svg, m.l + ci * passo + passo / 2, H - 19, c.rot, { "text-anchor": "middle", class: "eixo" + (ci === opts.marcaCat ? " forte" : "") });
+    if (c.sub && temRot(ci)) txt(svg, m.l + ci * passo + passo / 2, H - 6, c.sub, { "text-anchor": "middle", class: "eixo fraco" });
     series.forEach((s, si) => {
       const v = s.vals[ci];
       if (v == null) return;

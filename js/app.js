@@ -56,7 +56,8 @@ export async function iniciar({ G, indice }) {
   if (indice?.ultimo) await carregarSemana(indice.ultimo);
   else { $("#vazio").hidden = false; $("#painel").hidden = true; $("#fonte").textContent = "Nenhuma semana publicada"; }
   const aba = location.hash.slice(1);
-  abrirAba(ABAS.includes(aba) && (aba !== "fechar" || document.body.dataset.edita) ? aba : "relatorio");
+  // no celular o A3 fica ilegível: abre nas Curvas
+  abrirAba(ABAS.includes(aba) && (aba !== "fechar" || document.body.dataset.edita) ? aba : matchMedia("(max-width:700px)").matches ? "painel" : "relatorio");
 }
 
 /** O recorte (só da aba Curvas) mudou. */
@@ -212,7 +213,7 @@ async function abrirEfetivo(mes) {
 
 function preencherSemanas() {
   const sem = Object.entries(ST.indice?.semanas || {}).sort((a, b) => b[0].localeCompare(a[0]));
-  $("#selSemana").innerHTML = sem.map(([c, s]) => `<option value="${c}">Semana até ${fBR(c)}</option>`).join("");
+  $("#selSemana").innerHTML = sem.map(([c, s]) => `<option value="${c}">até ${fBR(c)}</option>`).join("");
   if (ST.retrato) $("#selSemana").value = ST.retrato.corte;
   $("#selSemanaRot").hidden = !sem.length;
   // tabela da aba Fechar semana
@@ -379,7 +380,7 @@ const ativRecorte = () => { const F = fonteAtual(); return F ? F.ativ.filter((a)
 
 function desenharPainel() {
   const r = ST.retrato, k = r.kpis, ref = r.semana - 1, rec = recorteAtivo();
-  $("#fonte").textContent = `${r.projeto.nome} · semana de ${fDataC(semIni(r, ref))} a ${fData(semFim(r, ref))} · LB: ${r.projeto.baseline || "—"}`;
+  $("#fonte").textContent = `Semana de ${fDataC(semIni(r, ref))} a ${fData(semFim(r, ref))}`;
   const G = recorteG(r), m = G && metricas(r, G);
   $("#pAvisoRec").hidden = !rec || !!m;
   if (!G || !m) return;

@@ -10,51 +10,51 @@
 <!-- versão dos arquivos: ao publicar uma alteração, troque o número em todos os lugares desta página
      (força o navegador a baixar a versão nova em vez de usar a do cache) -->
 <script type="importmap">{"imports":{
-  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.21b",
-  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.21b",
-  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.21b",
-  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.21b",
-  "./js/p6.js":"./js/p6.js?v=2026.12.21b",
-  "./js/recortes.js":"./js/recortes.js?v=2026.12.21b",
-  "./js/util.js":"./js/util.js?v=2026.12.21b",
-  "./js/programacao.js":"./js/programacao.js?v=2026.12.21b",
-  "./js/visoes.js":"./js/visoes.js?v=2026.12.21b",
-  "./js/visoes2.js":"./js/visoes2.js?v=2026.12.21b",
-  "./js/medicao.js":"./js/medicao.js?v=2026.12.21b",
-  "./js/analise.js":"./js/analise.js?v=2026.12.21b",
-  "./js/visaoAnalise.js":"./js/visaoAnalise.js?v=2026.12.21b",
-  "./js/relatorioAnalise.js":"./js/relatorioAnalise.js?v=2026.12.21b",
-  "./js/suprimentos.js":"./js/suprimentos.js?v=2026.12.21b",
-  "./js/efetivo.js":"./js/efetivo.js?v=2026.12.21b",
-  "./js/calculos.js":"./js/calculos.js?v=2026.12.21b",
-  "./js/graficos.js":"./js/graficos.js?v=2026.12.21b",
-  "./js/app.js":"./js/app.js?v=2026.12.21b",
-  "./js/conta.js":"./js/conta.js?v=2026.12.21b",
-  "./js/curvas.js":"./js/curvas.js?v=2026.12.21b",
-  "./js/recorte.js":"./js/recorte.js?v=2026.12.21b",
-  "./js/relatorio.js":"./js/relatorio.js?v=2026.12.21b"}}</script>
+  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.21e",
+  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.21e",
+  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.21e",
+  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.21e",
+  "./js/p6.js":"./js/p6.js?v=2026.12.21e",
+  "./js/recortes.js":"./js/recortes.js?v=2026.12.21e",
+  "./js/util.js":"./js/util.js?v=2026.12.21e",
+  "./js/programacao.js":"./js/programacao.js?v=2026.12.21e",
+  "./js/visoes.js":"./js/visoes.js?v=2026.12.21e",
+  "./js/visoes2.js":"./js/visoes2.js?v=2026.12.21e",
+  "./js/medicao.js":"./js/medicao.js?v=2026.12.21e",
+  "./js/analise.js":"./js/analise.js?v=2026.12.21e",
+  "./js/visaoAnalise.js":"./js/visaoAnalise.js?v=2026.12.21e",
+  "./js/relatorioAnalise.js":"./js/relatorioAnalise.js?v=2026.12.21e",
+  "./js/suprimentos.js":"./js/suprimentos.js?v=2026.12.21e",
+  "./js/efetivo.js":"./js/efetivo.js?v=2026.12.21e",
+  "./js/calculos.js":"./js/calculos.js?v=2026.12.21e",
+  "./js/graficos.js":"./js/graficos.js?v=2026.12.21e",
+  "./js/app.js":"./js/app.js?v=2026.12.21e",
+  "./js/conta.js":"./js/conta.js?v=2026.12.21e",
+  "./js/curvas.js":"./js/curvas.js?v=2026.12.21e",
+  "./js/recorte.js":"./js/recorte.js?v=2026.12.21e",
+  "./js/relatorio.js":"./js/relatorio.js?v=2026.12.21e"}}</script>
 <!-- tema salvo aplicado já no carregamento (mesma chave dos outros controles) -->
 <script>try { const t = localStorage.getItem("dragagem.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="css/base.css?v=2026.12.21b">
-<link rel="stylesheet" href="css/app.css?v=2026.12.21b">
+<link rel="stylesheet" href="css/base.css?v=2026.12.21e">
+<link rel="stylesheet" href="css/app.css?v=2026.12.21e">
 </head>
 <!-- Painel restrito: só administradores (coleção acessos, a mesma dos outros controles). Sem login, a página
      não lê nada do banco; quem barra de verdade são as regras do Firestore (coleção "gerencial"). -->
 <body>
 <div id="carregando" class="carregando"></div>
-<script src="js/esqueleto.js?v=2026.12.21b"></script>
+<script src="js/esqueleto.js?v=2026.12.21e"></script>
 <header>
   <div class="marca">
     <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect class="lf" width="64" height="64" rx="14"/><path class="ll" d="M10 52 H54 M10 52 V12" stroke-width="2.2" stroke-opacity=".6" fill="none"/><path class="li-s" d="M12 50 C24 49 28 44 33 34 S44 16 54 14" fill="none" stroke-width="4" stroke-linecap="round"/><path class="li-t" d="M12 50 C22 49.5 28 47 33 40" fill="none" stroke-width="4" stroke-linecap="round"/></svg>
     <div>
-      <h1>Painel Gerencial — Consórcio Santa Dulce</h1>
+      <h1>Painel Gerencial<span class="h1-sub"> — Consórcio Santa Dulce</span></h1>
       <div class="src" id="fonte">—</div>
     </div>
   </div>
   <div class="topo-acoes">
     <label class="muted so-adm" id="selSemanaRot">Semana <select id="selSemana"></select></label>
-    <button class="btn so-adm" id="rlPdf" title="Abre a impressão da aba aberta: escolha Salvar como PDF">Gerar PDF</button>
-    <button class="btn" id="btnTema" title="Alternar tema claro / escuro (vale também nos outros controles)">Tema</button>
+    <button class="btn ic so-adm" id="rlPdf" title="Abre a impressão da aba aberta: escolha Salvar como PDF" aria-label="Gerar PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="rot">Gerar PDF</span></button>
+    <button class="btn ic" id="btnTema" title="Alternar tema claro / escuro (vale também nos outros controles)" aria-label="Alternar tema"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="rot">Tema</span></button>
     <span class="conta" id="conta"></span>
   </div>
 </header>
@@ -97,7 +97,6 @@
         <div class="rp-pe muted" id="recInfo"></div>
       </div>
     </div>
-          <span class="muted">O recorte vale só para esta aba: indicadores, curvas, tabela da EAP e atividades.</span>
         </div>
         <div id="pAvisoRec" class="info" hidden>O recorte escolhido não tem linha de base nesta semana.</div>
         <section class="grid kpis duplos" id="kpis"></section>
@@ -119,7 +118,7 @@
         <section class="card" style="margin-top:12px">
           <div class="topo-card">
             <h2>Avanço por EAP</h2>
-            <span class="muted">Clique numa linha para abrir os níveis de baixo. Desvio relativo = realizado ÷ previsto − 1.</span>
+            <span class="muted">desvio relativo = realizado ÷ previsto − 1</span>
           </div>
           <div class="scroll"><table class="tab-eap" id="tEap"></table></div>
         </section>
@@ -158,8 +157,8 @@
         </section>
         <section class="card" style="margin-top:12px">
           <div class="topo-card"><h2>Programação da semana e das duas seguintes</h2>
-            <span class="muted">Barras cheias: semana W0 · claras: W1–W2. Passe o mouse num dia para ver a meta.</span></div>
-          <div class="acoes ppc-barra"><span class="muted">Marque na coluna <b>Concl.</b> se cada atividade da semana foi concluída (S) ou não (N, com a causa); o PPC é recalculado na hora.</span>
+            <span class="muted">barras cheias: semana atual · claras: duas seguintes</span></div>
+          <div class="acoes ppc-barra"><span class="muted so-edita">Marque na coluna <b>Concl.</b> se cada atividade da semana foi concluída (S) ou não (N, com a causa); o PPC é recalculado na hora.</span>
             <button class="btn so-edita" id="pSalvarPpc" hidden>Salvar PPC</button><span class="muted" id="pPpcMsg"></span></div>
           <div class="scroll alto"><table class="tab-prog" id="pGantt"></table></div>
         </section>
@@ -246,6 +245,7 @@
 
     <!-- RELATÓRIO A3 -->
     <section id="tab-relatorio" class="tab on">
+      <p class="info so-cel">No celular as folhas ficam pequenas: use <b>Gerar PDF</b> para abrir no tamanho real, ou veja os números nas outras abas.</p>
       <div class="rl-vista" id="rlVista"><div id="rlFolhas"></div></div>
     </section>
 
@@ -273,14 +273,14 @@
         <div id="anRisco" hidden>
           <section class="grid kpis" id="anKpis" style="margin-top:12px"></section>
           <section class="grid two-eq an-par" style="margin-top:12px">
-            <div class="card"><div class="topo-card"><h2>Término do projeto nos cenários</h2><span class="muted">cenários por semana de término (semana até sábado)</span></div>
+            <div class="card"><div class="topo-card"><h2>Término do projeto nos cenários</h2><span class="muted">cenários por semana de término</span></div>
               <div class="graf baixo" id="anDist" role="img" aria-label="Distribuição do término do projeto nos cenários"></div></div>
             <div class="card"><div class="topo-card"><h2>Frentes que mais pesam no prazo</h2><span class="muted">término médio nos 10% piores sorteios menos nos 10% melhores</span></div>
               <div id="anSens"></div></div>
           </section>
           <section class="grid two-eq an-par" style="margin-top:12px">
             <div class="card"><div class="topo-card"><h2>Cenários de aceleração</h2><span class="muted">cálculo determinístico com as durações restantes reduzidas</span></div>
-              <table id="anAcel"></table>
+              <div class="scroll"><table id="anAcel"></table></div>
               <div class="an-acel" id="anAcelBox"><label>Acelerar <select id="anAcelCat"></select></label>
                 <label>em <input type="range" id="anAcelK" min="0" max="40" step="1" value="10"> <b id="anAcelPct">10%</b></label><span id="anAcelRes"></span></div></div>
             <div class="card"><div class="topo-card"><h2>Premissas do Monte Carlo</h2><span class="muted">faixa da duração restante por frente (triangular)</span></div>
@@ -340,6 +340,6 @@
 </main>
 <div class="dica" id="dica" role="tooltip" hidden></div>
 <div id="anRel" aria-hidden="true"></div>
-<script type="module" src="js/iniciar.js?v=2026.12.21b"></script>
+<script type="module" src="js/iniciar.js?v=2026.12.21e"></script>
 </body>
 </html>

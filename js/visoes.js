@@ -41,7 +41,7 @@ export function desenharProgramacao({ prog, indice, retrato, aoMarcar }) {
     ppc?.ppc != null && card("PPC da semana", fP(ppc.ppc, 0), `${ppc.concluidas} de ${ppc.programadas} concluídas · ${ppc.nao} não`, ppc.ppc < 0.8 ? "neg" : ""),
     ant?.ppc != null && card("PPC da semana anterior", fP(ant.ppc, 0), `${ant.concluidas} de ${ant.programadas}`),
     card("Com restrição", nf(0).format(rest.length), Object.entries(porStatus).map(([s, n]) => `${n} ${esc(s.toLowerCase())}`).join(" · ") || "todas liberadas", rest.length ? "neg" : ""),
-    card("Próximas 2 semanas", look ? nf(0).format(look.itens.length) : "—", look ? `${fDataC(isoParaDia(look.inicio))} a ${fDataC(isoParaDia(look.fim))} · ${lookCrit} no caminho crítico` : "sem aba W1-W2"),
+    look && card("Próximas 2 semanas", nf(0).format(look.itens.length), `${fDataC(isoParaDia(look.inicio))} a ${fDataC(isoParaDia(look.fim))} · ${lookCrit} no caminho crítico`),
   ].filter(Boolean).join("");
 
   // histórico do PPC
