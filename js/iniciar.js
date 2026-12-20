@@ -41,7 +41,7 @@ async function iniciar() {
   const ses = await lerSessao();
   window.SESSAO = ses;
   (await import("./conta.js")).montar(ses);
-  const fim = () => { document.getElementById("carregando").hidden = true; document.body.classList.add("pronto"); };
+  const fim = () => { { const c = document.getElementById("carregando"); c.classList.add("sai"); setTimeout(() => (c.hidden = true), 400); } document.body.classList.add("pronto"); };
 
   if (ses.papel !== "admin" && ses.papel !== "gerente") {
     document.body.dataset.modo = "bloqueado";
