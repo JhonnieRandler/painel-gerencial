@@ -43,11 +43,11 @@ async function iniciar() {
   (await import("./conta.js")).montar(ses);
   const fim = () => { { const c = document.getElementById("carregando"); c.classList.add("sai"); setTimeout(() => (c.hidden = true), 400); } document.body.classList.add("pronto"); };
 
-  if (ses.papel !== "admin" && ses.papel !== "gerente") {
+  if (!ses.gerencial) {
     document.body.dataset.modo = "bloqueado";
     const b = document.getElementById("bloqueio"); b.hidden = false;
     if (ses.email) document.getElementById("bloqueioTxt").textContent =
-      `A conta ${ses.email} não tem acesso a este painel. Ele é restrito aos administradores e gerentes.`;
+      `A conta ${ses.email} não tem acesso a este painel. Ele é restrito a quem tem a marcação "Painel Gerencial" na lista de acessos.`;
     fim();
     return;
   }
@@ -62,7 +62,7 @@ async function iniciar() {
     if (e.code !== "permission-denied") throw e;
     const b = document.getElementById("bloqueio"); b.hidden = false;
     b.querySelector("h2").textContent = "Regras do Firestore desatualizadas";
-    document.getElementById("bloqueioTxt").textContent = (ses.papel === "admin" ? "Você é administrador" : "Você é gerente") + ", mas o banco ainda recusa a coleção \"gerencial\". "
+    document.getElementById("bloqueioTxt").textContent = (ses.papel === "admin" ? "Você é administrador" : "Você tem acesso ao Painel Gerencial") + ", mas o banco ainda recusa a coleção \"gerencial\". "
       + "Publique o arquivo firebase/firestore.rules deste painel no console do Firebase (Firestore Database › Regras) e recarregue.";
     fim();
     return;
