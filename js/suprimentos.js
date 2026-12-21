@@ -60,9 +60,10 @@ export function lerSuprimentos(wb, XLSX, aba, nomeArquivo = "") {
 export function situacaoSuprimentos(d, corte, ate) {
   const I = Object.fromEntries(d.campos.map((c, i) => [c, i]));
   const porEtapa = ETAPAS.map(() => 0);
-  const grupos = new Map(), atras = new Map();
+  const grupos = new Map(), atras = new Map(), frentes = new Map();
   for (const x of d.itens) {
     const e = etapaDe(x[I.status]); porEtapa[e]++;
+    if (e < CONTRATADO) { const f = x[I.pacote] || "Sem pacote"; frentes.set(f, (frentes.get(f) || 0) + 1); }
     if (e < ETAPAS.length - 1 && x[I.chegPrev] && x[I.chegPrev] <= corte && !x[I.chegReal]) {
       const g = atras.get(x[I.desc]);
       if (!g) atras.set(x[I.desc], { desc: x[I.desc], etapa: e, cheg: x[I.chegPrev], n: 1 });
@@ -75,7 +76,8 @@ export function situacaoSuprimentos(d, corte, ate) {
   }
   const atencao = [...grupos.values()].sort((a, b) => a.nec.localeCompare(b.nec));
   const atrasadas = [...atras.values()].sort((a, b) => a.cheg.localeCompare(b.cheg));
-  return { total: d.itens.length, porEtapa, atencao, vencidos: atencao.filter((g) => g.nec <= corte).length, atrasadas };
+  return { total: d.itens.length, porEtapa, atencao, vencidos: atencao.filter((g) => g.nec <= corte).length, atrasadas,
+    porFrente: [...frentes].map(([frente, n]) => ({ frente, n })).sort((a, b) => b.n - a.n) };
 }
 
 export const resumoSuprimentos = (d) => ({ arquivo: d.arquivo, atualizado: d.atualizado, itens: d.itens.length });

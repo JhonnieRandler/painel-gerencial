@@ -116,7 +116,8 @@ function tabSup(c) {
     <div><h4 class="rl-sub">Necessários até ${fDataC(isoParaDia(S.ate))} e ainda sem contrato${S.vencidos ? ` · <span class="neg">${S.vencidos} já ${S.vencidos > 1 ? "vencidos" : "vencido"}</span>` : ""}</h4>
     ${lista.length ? `<table class="rl-tab rl-sup-tab"><tbody>${lista.map((g) => linha(g.nec, g.nec <= S.corte, g, `${S.etapas[g.etapa]}${g.n > 1 ? ` · ${g.n} atividades` : ""}`)).join("")}</tbody></table>`
       : `<p class="rl-vazio">Nada pendente nos próximos 60 dias.</p>`}
-    ${S.atencao.length > MAX ? `<p class="rl-nota">+ ${S.atencao.length - MAX} itens na lista completa.</p>` : ""}</div></div>`;
+    ${S.atencao.length > MAX ? `<p class="rl-nota">+ ${S.atencao.length - MAX} itens na lista completa.</p>` : ""}
+    ${S.porFrente?.length ? `<h4 class="rl-sub">Itens sem contrato por frente</h4>${S.porFrente.slice(0, 6).map((f, _, a) => `<div class="sens"><span class="el" title="${esc(f.frente)}">${esc(f.frente)}</span><i style="width:${(f.n / a[0].n) * 100}%"></i><b>${nf(0).format(f.n)}</b></div>`).join("")}` : ""}</div></div>`;
 }
 
 /** Visão 4 meses em Gantt: atividades importantes em barras com o nome à esquerda (cores do Primavera), marcos
