@@ -57,8 +57,9 @@ function tabMarcos(c) {
     if (m.blFim != null && m.blFim < dd) return `<span class="rl-pill bad">LB vencida</span>`;
     return `<span class="rl-pill todo">No prazo</span>`;
   };
-  return c.marcos.length ? `<table class="rl-tab"><thead><tr><th>Marco</th><th class="num">Planejado</th><th class="num">Tendência / real</th><th>Situação</th></tr></thead><tbody>`
-    + c.marcos.map((m) => `<tr><td class="quebra">${esc(m.nome)}</td><td class="num">${fData(m.blFim)}</td><td class="num">${fData(m.fim)}</td><td>${sit(m)}</td></tr>`).join("") + "</tbody></table>"
+  const ms = c.marcos.filter((m) => !/^data de in[ií]cio/i.test(m.nome.trim()));   // o início do contrato já passou: não interessa no quadro
+  return ms.length ? `<table class="rl-tab"><thead><tr><th>Marco</th><th class="num">Planejado</th><th class="num">Tendência / real</th><th>Situação</th></tr></thead><tbody>`
+    + ms.map((m) => `<tr><td class="quebra">${esc(m.nome)}</td><td class="num">${fData(m.blFim)}</td><td class="num">${fData(m.fim)}</td><td>${sit(m)}</td></tr>`).join("") + "</tbody></table>"
     : `<p class="rl-vazio">Sem marcos.</p>`;
 }
 
@@ -76,7 +77,7 @@ function tabProg(c) {
     g.itens.push(x);
   }
   // shortcut: limite fixo de linhas para caber no bloco; se o bloco mudar de altura, ajustar MAX_LINHAS
-  const MAX_LINHAS = 24;
+  const MAX_LINHAS = 30;
   let vagas = MAX_LINHAS - grupos.length;
   while (vagas > 0 && grupos.some((g) => g.mostra < g.itens.length))
     for (const g of grupos) if (vagas > 0 && g.mostra < g.itens.length) { g.mostra++; vagas--; }
@@ -105,12 +106,12 @@ function tabSup(c) {
   const barra = S.porEtapa.map((n, i) => n ? `<i style="flex:${n};background:${cores[i]}" title="${S.etapas[i]}: ${n}"></i>` : "").join("");
   const leg = S.porEtapa.map((n, i) => `<li><i style="background:${cores[i]}"></i>${S.etapas[i]}<b>${nf(0).format(n)}</b></li>`).join("");
   const MAX = 9, lista = S.atencao.slice(0, MAX);
-  return `<div class="rl-sup-tot"><b>${nf(0).format(S.total)}</b> itens no plano · <b>${nf(0).format(S.porEtapa[6])}</b> entregues</div>
-    <div class="rl-sup-barra">${barra}</div><ul class="rl-sup-leg">${leg}</ul>
-    <h4 class="rl-sub">Necessários até ${fDataC(isoParaDia(S.ate))} e ainda sem contrato${S.vencidos ? ` · <span class="neg">${S.vencidos} já ${S.vencidos > 1 ? "vencidos" : "vencido"}</span>` : ""}</h4>
+  return `<div class="rl-sup"><div><div class="rl-sup-tot"><b>${nf(0).format(S.total)}</b> itens no plano · <b>${nf(0).format(S.porEtapa[6])}</b> entregues</div>
+    <div class="rl-sup-barra">${barra}</div><ul class="rl-sup-leg">${leg}</ul></div>
+    <div><h4 class="rl-sub">Necessários até ${fDataC(isoParaDia(S.ate))} e ainda sem contrato${S.vencidos ? ` · <span class="neg">${S.vencidos} já ${S.vencidos > 1 ? "vencidos" : "vencido"}</span>` : ""}</h4>
     ${lista.length ? `<table class="rl-tab rl-sup-tab"><tbody>${lista.map((g) => `<tr><td class="num ${g.nec <= S.corte ? "neg" : ""}">${fBR(g.nec).slice(0, 5)}</td><td><div class="el" title="${esc(g.desc)}">${esc(g.desc)}</div><div class="rl-nota">${S.etapas[g.etapa]}${g.n > 1 ? ` · ${g.n} atividades` : ""}</div></td></tr>`).join("")}</tbody></table>`
       : `<p class="rl-vazio">Nada pendente nos próximos 30 dias.</p>`}
-    ${S.atencao.length > MAX ? `<p class="rl-nota">+ ${S.atencao.length - MAX} itens na lista completa.</p>` : ""}`;
+    ${S.atencao.length > MAX ? `<p class="rl-nota">+ ${S.atencao.length - MAX} itens na lista completa.</p>` : ""}</div></div>`;
 }
 
 /** Visão 4 meses em Gantt: atividades importantes em barras com o nome à esquerda (cores do Primavera), marcos
@@ -165,8 +166,10 @@ export function montarRelatorio(c) {
       ${bloco("Principais marcos de contrato", tabMarcos(c), "a-marcos")}
       ${bloco("Avanço físico", kpisFisico(c.kpis), "a-quadro")}
       ${bloco("Avanço por semana", `<div class="legenda" id="rlLegSem"></div><div class="rl-graf" id="rlSem"></div>`, "a-sem", "LB × real")}
+      <div class="rl-baixo2">
       ${bloco("Registro fotográfico", `<div class="rl-fotos">${"<figure><div></div><figcaption>foto da semana</figcaption></figure>".repeat(3)}</div>`, "a-fotos", "espaço reservado · envio das fotos ainda não disponível")}
       ${bloco("Fornecimentos", tabSup(c), "a-sup", c.sup?.atualizado ? `plano atualizado em ${fBR(c.sup.atualizado)}` : "")}
+      </div>
       <div class="rl-baixo">
       ${bloco("Avanço por EAP", tabEap(c), "a-eap")}
       ${bloco("Avanço financeiro", c.fin ? `<div class="rl-kpis tres" id="rlFinKpis"></div><div class="legenda" id="rlFinLeg"></div><div class="rl-graf" id="rlFin"></div>` : `<p class="rl-vazio">Nenhum boletim de medição publicado.</p>`, "b-fin", c.fin ? `previsto (LB) × medido, acumulado em R$ · BM até ${fMesC(c.fin.comp)}` : "")}

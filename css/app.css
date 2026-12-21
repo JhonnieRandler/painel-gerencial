@@ -267,7 +267,12 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .rl-sem{text-align:right}
 .rl-sem b{font-size:13pt}
 .rl-grade{flex:1;display:grid;gap:4mm;min-height:0}
-.g1{grid-template-columns:88mm 1fr 98mm;grid-template-rows:auto 1.05fr 1fr 76mm;grid-template-areas:"sup curva quadro" "sup curva sem" "fotos fotos marcos" "baixo baixo baixo"}
+/* folha 1: avanços e marcos em cima; EAP e financeiro no meio; fornecimentos e fotos no pé */
+.g1{grid-template-columns:98mm 1fr 92mm;grid-template-rows:auto 1fr 76mm 60mm;grid-template-areas:"quadro curva sem" "marcos curva sem" "baixo baixo baixo" "baixo2 baixo2 baixo2"}
+.rl-baixo2{grid-area:baixo2;display:grid;grid-template-columns:1.15fr 1fr;gap:4mm;min-height:0}
+.rl-baixo2>.rl-bloco{min-height:0;grid-area:auto}
+.rl-sup{display:grid;grid-template-columns:64mm 1fr;gap:5mm;align-items:start}
+.rl-sup-tab tbody{display:grid;grid-template-columns:1fr 1fr;column-gap:4mm}.rl-sup-tab tr{display:grid;grid-template-columns:10mm minmax(0,1fr)}
 .rl-baixo{grid-area:baixo;display:grid;grid-template-columns:1fr 150mm;gap:4mm;min-height:0}
 .rl-baixo>.rl-bloco{min-height:0;grid-area:auto}
 .a-fotos{grid-area:fotos}.a-sup{grid-area:sup}.a-sem{grid-area:sem}
@@ -375,8 +380,8 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .esqueleto .sk-abas{padding:14px 16px;margin:0 0 12px;box-shadow:none}
 .sk-rel{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-bottom:12px}
 /* mesmo arranjo da folha 1 do A3 (js/relatorio.js) */
-.sk-a3{display:grid;grid-template-columns:21% 1fr 23.5%;grid-template-rows:5% auto 1.05fr 1fr 18%;gap:10px;aspect-ratio:420/297;
-  grid-template-areas:"cab cab cab" "sup curva quadro" "sup curva sem" "fotos fotos marcos" "eap eap fin"}
+.sk-a3{display:grid;grid-template-columns:23.5% 1fr 22%;grid-template-rows:5% auto 1fr 18% 14%;gap:10px;aspect-ratio:420/297;
+  grid-template-areas:"cab cab cab" "quadro curva sem" "marcos curva sem" "eap eap fin" "sup fotos fotos"}
 .sk-a3>[style*="quadro"]{height:60px!important}
 .sk-cel{display:flex;flex-direction:column;gap:10px;margin-bottom:8px}.sk-cel .sk-par{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 /* fornecimentos (A3) */
