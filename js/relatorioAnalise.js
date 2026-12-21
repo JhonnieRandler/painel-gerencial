@@ -4,6 +4,7 @@
    Sem nomes de arquivo, como o relatório gerencial. */
 import { $, esc, nf, fP, fBR } from "./util.js";
 import { colunas } from "./graficos.js";
+import { DESCR_DCMA } from "./analise.js";
 
 const fD = (iso) => (iso ? fBR(iso) : "—");
 const dias = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
@@ -74,7 +75,7 @@ export function montarRelatorioAnalise(r, cfg) {
 
   const dcma = `<table class="rl-tab"><thead><tr><th>Ponto</th><th class="num">Resultado</th><th>Limite</th><th class="c">Situação</th><th>O que mede / observação</th></tr></thead><tbody>`
     + res.map((x) => `<tr><td><b>${x.n}.</b> ${esc(x.nome)}</td><td class="num">${valDcma(x)}</td><td>${esc(x.lim)}</td>
-      <td class="c ${x.passa ? "pos" : "neg"}">${x.passa ? "✓ passa" : "✕ não passa"}</td><td class="quebra">${esc(x.obs)}</td></tr>`).join("") + "</tbody></table>";
+      <td class="c ${x.passa ? "pos" : "neg"}">${x.passa ? "✓ passa" : "✕ não passa"}</td><td class="quebra">${esc(DESCR_DCMA[x.n] ?? x.obs)}</td></tr>`).join("") + "</tbody></table>";
 
   const sens = k ? (() => { const max = Math.max(1, ...k.sens.map((s) => s.dias)); return k.sens.map((s) => `<div class="sens"><span>${esc(s.cat)}</span><i style="width:${(Math.max(0, s.dias) / max) * 100}%"></i><b>${nf(1).format(s.dias)} d</b></div>`).join(""); })() : "";
   const acel = k ? `<table class="rl-tab"><thead><tr><th>Durações restantes</th><th>Só ${esc(cfg?.categoria_aceleracao || "")}</th><th>Todas as frentes</th></tr></thead><tbody>`

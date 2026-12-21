@@ -2,7 +2,7 @@
    No Firebase ficam só os indicadores (documento analises/<data date>) e as premissas do Monte Carlo (analises/config). */
 import { $, esc, nf, fP, fBR } from "./util.js";
 import { colunas } from "./graficos.js";
-import { CONFIG_PADRAO } from "./analise.js";
+import { CONFIG_PADRAO, DESCR_DCMA } from "./analise.js";
 import { imprimirAnalise, selo } from "./relatorioAnalise.js";
 
 let C = null, W = null, atual = null, cfg = null, mostrado = null;   // contexto do app, worker, resultado calculado, premissas, resultado na tela
@@ -73,7 +73,7 @@ function desenhar(r, salvo) {
   $("#anDcmaRes").textContent = `${r.dcma.res.filter((x) => x.passa).length} de ${r.dcma.res.length} passam`;
   $("#anDcma").innerHTML = r.dcma.res.map((x) => {
     const val = x.n === 4 && x.pct != null ? fP(1 - x.pct, 1) + " FS" : x.pct != null ? fP(x.pct, 1) : nf(x.n === 12 ? 0 : 3).format(x.falhas ?? 0);
-    return `<button class="card kpi dc ${x.passa ? "pos" : "neg"}" data-n="${x.n}" ${r.dcma.listas?.[x.n] ? "" : "disabled"} title="${esc(x.obs)}">
+    return `<button class="card kpi dc ${x.passa ? "pos" : "neg"}" data-n="${x.n}" ${r.dcma.listas?.[x.n] ? "" : "disabled"} title="${esc(DESCR_DCMA[x.n] ?? x.obs)}">
       <span class="l">${x.n}. ${x.nome}</span><span class="v">${x.n === 12 ? (x.passa ? "Contínuo" : "Quebrado") : val}</span>
       <span class="l">${x.passa ? "✓ Passa" : "✕ Não passa"} · limite ${esc(x.lim)}${x.pct != null ? ` · ${nf(0).format(x.falhas)}${x.n === 4 ? " não FS" : ""} de ${nf(0).format(x.base)}` : ""}</span></button>`;
   }).join("");
@@ -120,7 +120,7 @@ function lista(r, n) {
     fimReal: "Término real", situacao: "Situação", inicio: "Início previsto" };
   const cel = (v) => (typeof v === "string" && /^\d{4}-\d\d-\d\d/.test(v) ? fD(v.slice(0, 10)) : typeof v === "number" ? nf(1).format(v) : esc(v ?? ""));
   $("#anListaTit").textContent = `${n}. ${x.nome} · ${nf(0).format(L.length)} ${L.length === 1 ? "item" : "itens"}`;
-  $("#anListaObs").textContent = x.obs;
+  $("#anListaObs").textContent = DESCR_DCMA[x.n] ?? x.obs;
   $("#anListaTab").innerHTML = `<thead><tr>${cols.map((c) => `<th>${NOMES[c] || c}</th>`).join("")}</tr></thead><tbody>`
     + L.slice(0, 500).map((l) => `<tr>${cols.map((c) => `<td>${cel(l[c])}</td>`).join("")}</tr>`).join("") + "</tbody>"
     + (L.length > 500 ? `<caption class="muted">Mostrando 500 de ${nf(0).format(L.length)}.</caption>` : "");

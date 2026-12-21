@@ -47,6 +47,15 @@ const maisUm = (iso) => new Date(Date.parse(iso.slice(0, 10) + "T00:00Z") + 864e
 /** Atividade que define o término (em aberto, maior término previsto; a primeira em caso de empate). */
 function atividadeFim(T) { let f = null; for (const a of T) if (a.status_code !== "TK_Complete" && (!f || a.early_end_date > f.early_end_date)) f = a; return f; }
 
+/** O que cada ponto do DCMA mede (texto do relatório e da tela; também vale para análises salvas antes). */
+export const DESCR_DCMA = {
+  1: "Atividades em aberto sem predecessora ou sem sucessora", 2: "Vínculos com lag negativo", 3: "Vínculos com lag positivo",
+  4: "Vínculos do tipo término-início (FS)", 5: "Restrições de data rígidas", 6: "Folga total acima de 44 dias úteis",
+  7: "Folga total negativa", 8: "Duração original acima de 44 dias úteis", 9: "Datas reais no futuro ou previstas no passado",
+  10: "Tarefas sem recurso", 11: "Previstas na linha de base até o data date e não concluídas",
+  12: "Caminho crítico contínuo do término até as atividades em andamento",
+  13: "Caminho crítico mais a folga do término, dividido pelo caminho crítico", 14: "Concluídas ÷ previstas para concluir na linha de base até o data date",
+};
 export function dcma(t, bl = null, limiteDias = 44) {
   const DD = t.PROJECT[0].last_recalc_date, P = t.TASKPRED;
   const hpdCal = Object.fromEntries(t.CALENDAR.map((c) => [c.clndr_id, num(c.day_hr_cnt) || 8]));
@@ -63,7 +72,7 @@ export function dcma(t, bl = null, limiteDias = 44) {
   const at = (a, extra = {}) => ({ id: a.task_code, nome: a.task_name, eap: a.EAP, status: a.status_code.replace("TK_", ""), ...extra });
   const add = (n, nome, falhas, base, lim, ok, obs, lista) => {
     const pct = base ? falhas / base : 0;
-    res.push({ n, nome, falhas, base, pct, lim, passa: ok(pct), obs }); listas[n] = lista;
+    res.push({ n, nome, falhas, base, pct, lim, passa: ok(pct), obs: DESCR_DCMA[n] ?? obs }); listas[n] = lista;
   };
   // 1 Logic
   const temP = new Set(P.map((p) => p.task_id)), temS = new Set(P.map((p) => p.pred_task_id));
@@ -119,16 +128,16 @@ export function dcma(t, bl = null, limiteDias = 44) {
   while (fila.length) { const prox = []; for (const a of fila) for (const p of prd[a] || []) if (dr.has(p) && !vistos.has(p)) { vistos.add(p); prox.push(p); } fila = prox; }
   const cam = T0.filter((a) => vistos.has(a.task_id)), ini = cam.filter((a) => a.status_code === "TK_Active" || a.early_start_date <= DD);
   res.push({ n: 12, nome: "Critical Path Test", falhas: null, base: null, pct: null, lim: "Passa/Não passa", passa: ini.length > 0,
-    obs: `Caminho contínuo do término (${fim.task_code}) até ${ini.length} atividade(s) em andamento; ${vistos.size} atividades no caminho. Aproximado: não roda o F9.` });
+    obs: DESCR_DCMA[12] });
   listas[12] = cam.sort((a, b) => a.early_start_date.localeCompare(b.early_start_date)).map((a) => at(a, { inicio: a.early_start_date, termino: a.early_end_date, folga: a.TF_d }));
   // 13 CPLI e 14 BEI
   const cpl = diasUteis(maisUm(DD), maisUm(fim.early_end_date)), tf = fim.tf / fim.hpd, cpli = (cpl + tf) / cpl;
   res.push({ n: 13, nome: "CPLI", falhas: +cpli.toFixed(3), base: null, pct: null, lim: "≥ 0,95", passa: cpli >= 0.95,
-    obs: `(CPL ${cpl} dias úteis + folga do término ${Math.round(tf)} dias) / CPL. CPL de seg a sex, sem feriados.` });
+    obs: DESCR_DCMA[13] });
   if (bl) {
     const conc = M.filter((a) => a.status_code === "TK_Complete").length, bei = dev.length ? conc / dev.length : 1;
     res.push({ n: 14, nome: "BEI", falhas: Math.round(bei * 1000) / 1000, base: dev.length, pct: null, lim: "≥ 0,95", passa: bei >= 0.95,
-      obs: `Concluídas no total (${conc}) / previstas para concluir na LB até o data date (${dev.length}).` });
+      obs: DESCR_DCMA[14] });
   }
   res.sort((a, b) => a.n - b.n);
   return { res, listas };
