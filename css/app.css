@@ -420,9 +420,19 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .an-par{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}@media (max-width:1000px){.an-par{grid-template-columns:1fr}}
 /* PDF de uma aba (Gerar PDF fora do Relatório A3): a tela como está, sem caixas de seleção nem botões */
 .imp-cab{display:none}
-@page tela{size:A4 landscape;margin:10mm}
+/* durante a impressão a aba é montada na largura da folha (os gráficos se redesenham nela) */
+html.imprimindo-tela #main{width:1300px;max-width:none;margin:0;padding:0}
+html.imprimindo-tela .graf{height:230px}html.imprimindo-tela .graf.alto{height:240px}html.imprimindo-tela .graf.baixo{height:140px}
+html.imprimindo-tela .kpis{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+/* colunas iguais às da tela larga, qualquer que seja a largura da janela ou da folha */
+html.imprimindo-tela .two{grid-template-columns:minmax(0,3fr) minmax(0,2fr)!important}
+html.imprimindo-tela .two-eq{grid-template-columns:minmax(0,2fr) minmax(0,3fr)!important}
+html.imprimindo-tela .three{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+html.imprimindo-tela .an-par{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+html.imprimindo-tela .scroll{max-height:none !important;overflow:visible !important}
+html.imprimindo-tela section.two-eq:has(#pPpcVazio:not([hidden])){display:none}
 @media print{
-  html.imprimindo-tela main{page:tela;padding:0;max-width:none}
+  html.imprimindo-tela #main{padding:0;max-width:none}
   html.imprimindo-tela body{background:#fff}
   html.imprimindo-tela header,html.imprimindo-tela .abas,html.imprimindo-tela #dica,html.imprimindo-tela #anRel,html.imprimindo-tela .carregando,
   html.imprimindo-tela .tab:not(.on),html.imprimindo-tela main button,html.imprimindo-tela main input,html.imprimindo-tela main select,
@@ -431,8 +441,14 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
   html.imprimindo-tela .an-dcma .dc{display:flex !important}
   html.imprimindo-tela .imp-cab{display:flex;gap:14px;align-items:baseline;border-bottom:2px solid #1e3a6e;padding-bottom:4px;margin-bottom:10px;font-size:13px}
   html.imprimindo-tela .imp-cab b{font-size:16px;color:#14284d;flex:1}
-  html.imprimindo-tela .scroll{max-height:none !important;overflow:visible !important}
-  html.imprimindo-tela .card{box-shadow:none;break-inside:avoid}
+  html.imprimindo-tela #main{zoom:calc(1047 / 1300)}
+  html.imprimindo-tela .card{box-shadow:none;break-inside:auto}
+  html.imprimindo-tela .card.imp-inteiro,html.imprimindo-tela .graf,html.imprimindo-tela .kpis,html.imprimindo-tela tr,html.imprimindo-tela figure{break-inside:avoid}
+  html.imprimindo-tela thead{display:table-header-group}
+  html.imprimindo-tela th,html.imprimindo-tela thead,html.imprimindo-tela .tab-prog tr.secao td{position:static!important}
+  html.imprimindo-tela th,html.imprimindo-tela td{padding-top:3px;padding-bottom:3px}
+  html.imprimindo-tela h2,html.imprimindo-tela h3,html.imprimindo-tela .topo-card{break-after:avoid}
+  html.imprimindo-tela .svg-graf{max-width:100%;height:auto}
   html.imprimindo-tela *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 /* relatório da análise (A3): montado fora da tela e só aparece na impressão */

@@ -68,22 +68,28 @@ function redesenharRecorte() {
   desenharPainel();
 }
 
-/** PDF da aba aberta, como está na tela, sem caixas de seleção nem botões (A4 deitado, tema claro).
-    O Relatório A3 tem a impressão própria (imprimir, em relatorio.js). */
-function imprimirTela() {
-  const html = document.documentElement, tema = html.dataset.theme, main = $("main");
+/** PDF da aba aberta, sem caixas de seleção nem botões (A4 deitado, tema claro).
+    A aba é montada numa largura fixa de folha e os gráficos são redesenhados nela antes de imprimir;
+    blocos que cabem numa página não são partidos. O Relatório A3 tem a impressão própria (imprimir, em relatorio.js). */
+const IMP_LARG = 1300, IMP_ALT = Math.floor((190 / 277) * IMP_LARG) - 40;   // A4 deitado, 10 mm de margem; folga para o cabeçalho
+async function imprimirTela() {
+  if (ST.aba === "analise" && !$("#anRelBtn").hidden) return $("#anRelBtn").click();   // a análise tem o relatório A3 próprio
+  const html = document.documentElement, tema = html.dataset.theme, main = $("#main");   // o esqueleto também tem um <main>
   const aba = $(`#nav button[data-tab="${ST.aba}"]`)?.textContent.trim() || "";
   const cab = document.createElement("div"); cab.className = "imp-cab";
   cab.innerHTML = `<b>Painel Gerencial · ${esc(aba)}</b><span>${$("#selSemana")?.selectedOptions[0]?.textContent || ""}</span><span>impresso em ${new Date().toLocaleDateString("pt-BR")}</span>`;
+  const pag = document.createElement("style"); pag.textContent = "@page{size:A4 landscape;margin:10mm}";   // vence o A3 do relatório
+  html.classList.add("imprimindo-tela"); main.prepend(cab); document.head.append(pag);
   html.dataset.theme = "light"; dispatchEvent(new Event("tema"));
-  html.classList.add("imprimindo-tela"); main.prepend(cab);
-  main.style.zoom = Math.min(1, 1040 / main.scrollWidth);   // A4 deitado: ~277 mm úteis
+  await new Promise((r) => setTimeout(r, 450));   // os gráficos se redesenham na largura da folha (ResizeObserver)
+  main.querySelectorAll(".tab.on .card").forEach((c) => c.classList.toggle("imp-inteiro", c.offsetHeight <= IMP_ALT));
   const fim = () => {
-    removeEventListener("afterprint", fim); cab.remove(); main.style.zoom = ""; html.classList.remove("imprimindo-tela");
+    removeEventListener("afterprint", fim); cab.remove(); pag.remove(); html.classList.remove("imprimindo-tela");
+    main.querySelectorAll(".imp-inteiro").forEach((c) => c.classList.remove("imp-inteiro"));
     if (tema) html.dataset.theme = tema; else delete html.dataset.theme; dispatchEvent(new Event("tema"));
   };
   addEventListener("afterprint", fim);
-  setTimeout(print, 50);   // deixa os gráficos redesenharem no tema claro
+  print();
 }
 
 function abrirAba(id) {
