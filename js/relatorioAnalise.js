@@ -51,7 +51,6 @@ const KEY = { 1: ["falta", "Falta"], 3: ["lagD", "Lag (d)"], 4: ["tipo", "Tipo"]
 const ORD = { 6: (a, b) => b.folga - a.folga, 7: (a, b) => a.folga - b.folga, 8: (a, b) => b.duracao - a.duracao };
 function amostras(r, porPonto) {
   const L = r.dcma.listas;
-  if (!L) return `<p class="muted">As listas de atividades só existem com o XER carregado na aba. Esta é a última análise salva, que guarda apenas os indicadores.</p>`;
   const cel = (v) => (typeof v === "string" && /^\d{4}-\d\d-\d\d/.test(v) ? fD(v.slice(0, 10)) : typeof v === "number" ? nf(1).format(v) : esc(v ?? ""));
   const h = r.dcma.res.filter((x) => !x.passa && L[x.n]?.length).map((x) => {
     const itens = [...L[x.n]].sort(ORD[x.n] || (() => 0)).slice(0, porPonto), [c, nome] = KEY[x.n] || [];
@@ -95,14 +94,15 @@ export function montarRelatorioAnalise(r, cfg) {
     const principais = (m) => (/principais marcos/i.test(m.eap || "") ? 0 : 1);
     const marcos = [...k.marcos].sort((a, b) => principais(a) - principais(b) || b.dias - a.dias).slice(0, 16);
     const crit = k.criticidade.slice(0, 18);
-    folha2 = `<div class="folha">${cabecalho(r, 2)}<div class="rl-grade ga2">
+    const comListas = !!r.dcma.listas;   // a análise salva guarda só os indicadores: sem o bloco "Onde o DCMA falha"
+    folha2 = `<div class="folha">${cabecalho(r, 2)}<div class="rl-grade ga2${comListas ? "" : " sem-fa"}">
       ${bloco("an-cr", "Atividades mais críticas", `<table class="rl-tab"><thead><tr><th>Atividade</th><th>Frente</th><th class="num">Criticidade</th><th>Término P6</th><th>P50</th><th>P80</th></tr></thead><tbody>`
         + crit.map((a) => `<tr><td class="quebra"><b>${esc(a.id)}</b> ${esc(a.nome)}</td><td>${esc(a.cat)}</td><td class="num">${fP(a.ic, 0)}</td><td>${fD(a.p6)}</td><td>${fD(a.p50)}</td><td>${fD(a.p80)}</td></tr>`).join("") + "</tbody></table>",
         `no caminho crítico em % dos cenários · ${crit.length} de ${k.criticidade.length}`)}
       ${bloco("an-ma", "Marcos em aberto", `<table class="rl-tab"><thead><tr><th>Marco</th><th>Data P6</th><th>P50</th><th>P80</th><th class="num">P80 − P6</th></tr></thead><tbody>`
         + marcos.map((a) => `<tr><td class="quebra"><b>${esc(a.id)}</b> ${esc(a.nome)}</td><td>${fD(a.p6)}</td><td>${fD(a.p50)}</td><td>${fD(a.p80)}</td><td class="num ${a.dias > 0 ? "neg" : ""}">${a.dias > 0 ? "+" : ""}${a.dias} d</td></tr>`).join("") + "</tbody></table>",
         `principais marcos de contrato primeiro · ${marcos.length} de ${k.marcos.length}`)}
-      ${bloco("an-fa", "Onde o DCMA falha", `<div class="an-ams">${amostras(r, 6)}</div>`, "exemplos de cada ponto que não passa")}
+      ${comListas ? bloco("an-fa", "Onde o DCMA falha", `<div class="an-ams">${amostras(r, 6)}</div>`, "exemplos de cada ponto que não passa") : ""}
       ${bloco("an-pr", "Premissas da simulação", `<table class="rl-tab"><thead><tr><th>Frente</th><th class="num">Em aberto</th><th class="num">Mínimo</th><th class="num">Mais provável</th><th class="num">Máximo</th></tr></thead><tbody>`
         + k.premissas.map((p) => `<tr><td>${esc(p.cat)}</td><td class="num">${p.n ?? "—"}</td>${p.faixa.map((f) => `<td class="num">${Math.round(f * 100)}%</td>`).join("")}</tr>`).join("") + "</tbody></table>"
         + `<p class="muted">Durações restantes sorteadas numa distribuição triangular (percentual da duração do P6). ${nf(0).format(k.N)} cenários${cfg ? `, correlação de ${Math.round(cfg.correlacao_categoria * 100)}% dentro de cada frente` : ""}.</p>`)}

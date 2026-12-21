@@ -413,6 +413,9 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .an-arqs{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end}.an-arqs label{display:flex;flex-direction:column;gap:4px;font-size:13px}
 .an-dcma .dc{text-align:left;font:inherit;color:inherit;cursor:pointer}.an-dcma .dc:disabled{cursor:default}.an-dcma .dc .v{font-size:20px}
 .an-dcma .dc:not(:disabled):hover{outline:2px solid var(--brand)}
+/* 14 pontos em duas linhas de 7 (alinhadas) quando há largura; no celular, a grade normal */
+@media (min-width:1100px){.an-dcma{grid-template-columns:repeat(7,minmax(0,1fr))}}
+html.imprimindo-tela .an-dcma{grid-template-columns:repeat(7,minmax(0,1fr))!important}
 .sens{display:grid;grid-template-columns:minmax(150px,40%) 1fr auto;gap:8px;align-items:center;font-size:13px;margin:6px 0}
 .sens i{height:12px;background:#1e3a6e;border-radius:0 4px 4px 0;min-width:2px}.sens b{font-weight:600;min-width:52px;text-align:right}
 .an-acel{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px;font-size:13px}
@@ -465,6 +468,7 @@ html.imprimindo-tela section.two-eq:has(#pPpcVazio:not([hidden])){display:none}
 .folha .nota-dcma b{font-size:15pt}.folha .nota-dcma small{font-size:6.5pt}
 .ga1{grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto 1.2fr 1fr;grid-template-areas:"kp kp kp" "le dc dc" "di se ac"}
 .ga2{grid-template-columns:1.25fr 1fr;grid-template-rows:1fr 1fr;grid-template-areas:"cr ma" "fa pr"}
+.ga2.sem-fa{grid-template-rows:1.4fr 1fr;grid-template-areas:"cr ma" "pr pr"}
 .an-kp{grid-area:kp}.an-le{grid-area:le}.an-dc{grid-area:dc}.an-di{grid-area:di}.an-se{grid-area:se}.an-ac{grid-area:ac}
 .an-cr{grid-area:cr}.an-ma{grid-area:ma}.an-fa{grid-area:fa}.an-pr{grid-area:pr}
 .an-leit{margin:0;padding-left:5mm;display:flex;flex-direction:column;gap:2mm;font-size:9.5pt;line-height:1.4}
