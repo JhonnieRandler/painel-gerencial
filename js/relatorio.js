@@ -36,15 +36,15 @@ function kpisFisico(k) {
 }
 
 /** EAP enxuta para os gerentes: ritmo da semana, posição acumulada (com o ícone do desvio relativo) e o quanto
-    cada disciplina pesa no desvio do contrato. Mês anterior e desvios relativos em número ficam na aba Curvas. */
+    sem o peso × desvio relativo (não soma o total). Mês anterior e desvios relativos em número ficam na aba Curvas. */
 function tabEap(c) {
   const dv = (re, pr) => `<td class="num ${re < pr - 5e-5 ? "neg" : ""}">${fPP(re - pr)}</td>`;
   return `<table class="rl-tab"><thead><tr><th rowspan="2">Descrição</th>
-      <th colspan="2" class="c">Semana até ${fDataC(c.kpis.fimSem)}</th><th colspan="3" class="c">Acumulado até ${fDataC(c.kpis.fimSem)}</th><th rowspan="2" class="num">Peso × desvio</th></tr>
+      <th colspan="2" class="c">Semana até ${fDataC(c.kpis.fimSem)}</th><th colspan="3" class="c">Acumulado até ${fDataC(c.kpis.fimSem)}</th></tr>
     <tr><th class="num">Previsto</th><th class="num">Realizado</th><th class="num">Previsto</th><th class="num">Realizado</th><th class="num">Desvio</th></tr></thead>
     <tbody>${c.eap.map(({ nome, nivel, m }) => `<tr class="${nivel === 0 ? "total" : ""}"><td class="quebra" style="padding-left:${4 + nivel * 10}px">${esc(nome)}</td>
       <td class="num">${fP(m.semPrev)}</td><td class="num">${fP(m.semReal)}</td>
-      <td class="num">${fP(m.acPrev)}</td><td class="num">${fP(m.acReal)}</td><td class="num ${m.acReal < m.acPrev - 5e-5 ? "neg" : ""}"><span class="cf">${farol(m.acDesv)}<span>${fPP(m.acReal - m.acPrev)}</span></span></td><td class="num">${fRel(m.pesoDesv)}</td></tr>`).join("")}</tbody></table>
+      <td class="num">${fP(m.acPrev)}</td><td class="num">${fP(m.acReal)}</td><td class="num ${m.acReal < m.acPrev - 5e-5 ? "neg" : ""}"><span class="cf">${farol(m.acDesv)}<span>${fPP(m.acReal - m.acPrev)}</span></span></td></tr>`).join("")}</tbody></table>
     <p class="rl-nota">Ícone: desvio relativo do acumulado (✓ no previsto · ! até 10% abaixo · ✕ mais de 10% abaixo).</p>`;
 }
 

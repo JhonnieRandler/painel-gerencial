@@ -335,7 +335,6 @@ function metricas(r, g) {
     acPrev: acumAte(g.prev, ref) / P, acReal: acumAte(g.real, ref) / P,
   };
   o.mesDesv = rel(o.mesReal, o.mesPrev); o.semDesv = rel(o.semReal, o.semPrev); o.acDesv = rel(o.acReal, o.acPrev);
-  o.pesoDesv = o.acDesv == null ? null : o.peso * o.acDesv;
   return o;
 }
 
@@ -494,15 +493,14 @@ function desenharEap() {
       <td>${nome}</td>
       <td class="num">${fP(m.mesReal)}</td><td class="num">${fRel(m.mesDesv)}</td>
       <td class="num sep">${fP(m.semPrev)}</td><td class="num">${fP(m.semReal)}</td><td class="num ${m.semReal < m.semPrev - 5e-5 ? "neg" : ""}">${fPP(m.semReal - m.semPrev)}</td><td class="num"><span class="cf">${farol(m.semDesv)}<span>${fRel(m.semDesv)}</span></span></td>
-      <td class="num sep">${fP(m.acPrev)}</td><td class="num">${fP(m.acReal)}</td><td class="num ${m.acReal < m.acPrev - 5e-5 ? "neg" : ""}">${fPP(m.acReal - m.acPrev)}</td><td class="num"><span class="cf">${farol(m.acDesv)}<span>${fRel(m.acDesv)}</span></span></td>
-      <td class="num sep">${fRel(m.pesoDesv)}</td></tr>`;
+      <td class="num sep">${fP(m.acPrev)}</td><td class="num">${fP(m.acReal)}</td><td class="num ${m.acReal < m.acPrev - 5e-5 ? "neg" : ""}">${fPP(m.acReal - m.acPrev)}</td><td class="num"><span class="cf">${farol(m.acDesv)}<span>${fRel(m.acDesv)}</span></span></td></tr>`;
     if (aberto || nivel === 0) for (const f of fs) { const gf = grupoDe(r, [f.path], f.nome); if (gf) h += linhaHtml({ ...gf, path: f.path, nome: f.nome }, nivel + 1); }
     return h;
   };
   const m0 = metricas(r, raiz);
   $("#tEap").innerHTML = `<thead>
     <tr><th rowspan="2">EAP</th><th colspan="2" class="c">Mês anterior (acum.)${m0?.mesFim ? ` · até ${fDataC(m0.mesFim)}` : ""}</th>
-      <th colspan="4" class="c sep">Semana até ${fDataC(semFim(r, r.semana - 1))}</th><th colspan="4" class="c sep">Acumulado até ${fDataC(semFim(r, r.semana - 1))}</th><th rowspan="2" class="num sep" title="peso do grupo × desvio relativo acumulado">Peso × desvio</th></tr>
+      <th colspan="4" class="c sep">Semana até ${fDataC(semFim(r, r.semana - 1))}</th><th colspan="4" class="c sep">Acumulado até ${fDataC(semFim(r, r.semana - 1))}</th></tr>
     <tr><th class="num">Realizado</th><th class="num">Desv. rel.</th><th class="num sep">Previsto</th><th class="num">Realizado</th><th class="num">Desvio</th><th class="num">Desv. rel.</th>
       <th class="num sep">Previsto</th><th class="num">Realizado</th><th class="num">Desvio</th><th class="num">Desv. rel.</th></tr></thead><tbody>${linhaHtml({ ...raiz, nome: raiz.path ? raiz.nome : "Contrato" }, 0, filhosRaiz)}</tbody>`;
   $("#tEap").querySelectorAll("tr.click").forEach((tr) => tr.onclick = () => {
