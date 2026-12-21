@@ -10,39 +10,39 @@
 <!-- versão dos arquivos: ao publicar uma alteração, troque o número em todos os lugares desta página
      (força o navegador a baixar a versão nova em vez de usar a do cache) -->
 <script type="importmap">{"imports":{
-  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.21o",
-  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.21o",
-  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.21o",
-  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.21o",
-  "./js/p6.js":"./js/p6.js?v=2026.12.21o",
-  "./js/recortes.js":"./js/recortes.js?v=2026.12.21o",
-  "./js/util.js":"./js/util.js?v=2026.12.21o",
-  "./js/programacao.js":"./js/programacao.js?v=2026.12.21o",
-  "./js/visoes.js":"./js/visoes.js?v=2026.12.21o",
-  "./js/visoes2.js":"./js/visoes2.js?v=2026.12.21o",
-  "./js/medicao.js":"./js/medicao.js?v=2026.12.21o",
-  "./js/analise.js":"./js/analise.js?v=2026.12.21o",
-  "./js/visaoAnalise.js":"./js/visaoAnalise.js?v=2026.12.21o",
-  "./js/relatorioAnalise.js":"./js/relatorioAnalise.js?v=2026.12.21o",
-  "./js/suprimentos.js":"./js/suprimentos.js?v=2026.12.21o",
-  "./js/efetivo.js":"./js/efetivo.js?v=2026.12.21o",
-  "./js/calculos.js":"./js/calculos.js?v=2026.12.21o",
-  "./js/graficos.js":"./js/graficos.js?v=2026.12.21o",
-  "./js/app.js":"./js/app.js?v=2026.12.21o",
-  "./js/conta.js":"./js/conta.js?v=2026.12.21o",
-  "./js/curvas.js":"./js/curvas.js?v=2026.12.21o",
-  "./js/recorte.js":"./js/recorte.js?v=2026.12.21o",
-  "./js/relatorio.js":"./js/relatorio.js?v=2026.12.21o"}}</script>
+  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.21p",
+  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.21p",
+  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.21p",
+  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.21p",
+  "./js/p6.js":"./js/p6.js?v=2026.12.21p",
+  "./js/recortes.js":"./js/recortes.js?v=2026.12.21p",
+  "./js/util.js":"./js/util.js?v=2026.12.21p",
+  "./js/programacao.js":"./js/programacao.js?v=2026.12.21p",
+  "./js/visoes.js":"./js/visoes.js?v=2026.12.21p",
+  "./js/visoes2.js":"./js/visoes2.js?v=2026.12.21p",
+  "./js/medicao.js":"./js/medicao.js?v=2026.12.21p",
+  "./js/analise.js":"./js/analise.js?v=2026.12.21p",
+  "./js/visaoAnalise.js":"./js/visaoAnalise.js?v=2026.12.21p",
+  "./js/relatorioAnalise.js":"./js/relatorioAnalise.js?v=2026.12.21p",
+  "./js/suprimentos.js":"./js/suprimentos.js?v=2026.12.21p",
+  "./js/efetivo.js":"./js/efetivo.js?v=2026.12.21p",
+  "./js/calculos.js":"./js/calculos.js?v=2026.12.21p",
+  "./js/graficos.js":"./js/graficos.js?v=2026.12.21p",
+  "./js/app.js":"./js/app.js?v=2026.12.21p",
+  "./js/conta.js":"./js/conta.js?v=2026.12.21p",
+  "./js/curvas.js":"./js/curvas.js?v=2026.12.21p",
+  "./js/recorte.js":"./js/recorte.js?v=2026.12.21p",
+  "./js/relatorio.js":"./js/relatorio.js?v=2026.12.21p"}}</script>
 <!-- tema salvo aplicado já no carregamento (mesma chave dos outros controles) -->
 <script>try { const t = localStorage.getItem("dragagem.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="css/base.css?v=2026.12.21o">
-<link rel="stylesheet" href="css/app.css?v=2026.12.21o">
+<link rel="stylesheet" href="css/base.css?v=2026.12.21p">
+<link rel="stylesheet" href="css/app.css?v=2026.12.21p">
 </head>
 <!-- Painel restrito: só administradores (coleção acessos, a mesma dos outros controles). Sem login, a página
      não lê nada do banco; quem barra de verdade são as regras do Firestore (coleção "gerencial"). -->
 <body>
 <div id="carregando" class="carregando"></div>
-<script src="js/esqueleto.js?v=2026.12.21o"></script>
+<script src="js/esqueleto.js?v=2026.12.21p"></script>
 <header>
   <div class="marca">
     <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect class="lf" width="64" height="64" rx="14"/><path class="ll" d="M10 52 H54 M10 52 V12" stroke-width="2.2" stroke-opacity=".6" fill="none"/><path class="li-s" d="M12 50 C24 49 28 44 33 34 S44 16 54 14" fill="none" stroke-width="4" stroke-linecap="round"/><path class="li-t" d="M12 50 C22 49.5 28 47 33 40" fill="none" stroke-width="4" stroke-linecap="round"/></svg>
@@ -340,6 +340,6 @@
 </main>
 <div class="dica" id="dica" role="tooltip" hidden></div>
 <div id="anRel" aria-hidden="true"></div>
-<script type="module" src="js/iniciar.js?v=2026.12.21o"></script>
+<script type="module" src="js/iniciar.js?v=2026.12.21p"></script>
 </body>
 </html>

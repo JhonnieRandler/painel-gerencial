@@ -79,7 +79,7 @@ export function dcma(t, bl = null, limiteDias = 44) {
   x = Pi.filter((p) => p.lagH < 0); add(2, "Leads", x.length, Pi.length, "0%", (p) => p === 0, "Vínculos com lag negativo", x);
   x = Pi.filter((p) => p.lagH > 0); add(3, "Lags", x.length, Pi.length, "≤ 5%", (p) => p <= 0.05, "Vínculos com lag positivo", x);
   x = Pi.filter((p) => p.tipo !== "FS");
-  add(4, "Relationship Types", x.length, Pi.length, "FS ≥ 90%", (p) => p <= 0.1, `${((1 - (Pi.length ? x.length / Pi.length : 0)) * 100).toFixed(1).replace(".", ",")}% dos vínculos são FS, sem os vínculos de marcos (lista = vínculos não FS)`, x);
+  add(4, "Relationship Types", x.length, Pi.length, "FS ≥ 85% (meta da obra; DCMA: 90%)", (p) => p <= 0.15, `${((1 - (Pi.length ? x.length / Pi.length : 0)) * 100).toFixed(1).replace(".", ",")}% dos vínculos são FS, sem os vínculos de marcos (lista = vínculos não FS)`, x);
   // 5 restrições
   x = inc.filter((a) => DUROS.has(a.cstr_type) || DUROS.has(a.cstr_type2));
   const leves = inc.filter((a) => a.cstr_type && !DUROS.has(a.cstr_type));
