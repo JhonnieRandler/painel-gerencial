@@ -55,7 +55,9 @@ export function dcma(t, bl = null, limiteDias = 44) {
     const hpd = hpdCal[a.clndr_id] || 8, tf = num(a.total_float_hr_cnt), od = num(a.target_drtn_hr_cnt);
     return { ...a, hpd, tf, od, TF_d: r1(tf / hpd), OD_d: r1(od / hpd), EAP: (eap[a.task_id] || []).slice(-2).join(" / ") };
   });
-  const T = T0.filter((a) => a.task_type !== "TT_LOE" && a.task_type !== "TT_WBS");
+  // marcos (TT_Mile/TT_FinMile) ficam fora da contagem: os vínculos não-FS e as folgas deles poluem os 14 pontos
+  const MARCO = new Set(["TT_Mile", "TT_FinMile"]);
+  const T = T0.filter((a) => !["TT_LOE", "TT_WBS", ...MARCO].includes(a.task_type));
   const inc = T.filter((a) => a.status_code !== "TK_Complete"), tarefas = inc.filter((a) => a.task_type === "TT_Task" || a.task_type === "TT_Rsrc");
   const res = [], listas = {};
   const at = (a, extra = {}) => ({ id: a.task_code, nome: a.task_name, eap: a.EAP, status: a.status_code.replace("TK_", ""), ...extra });
@@ -66,18 +68,18 @@ export function dcma(t, bl = null, limiteDias = 44) {
   // 1 Logic
   const temP = new Set(P.map((p) => p.task_id)), temS = new Set(P.map((p) => p.pred_task_id));
   let x = inc.filter((a) => !temP.has(a.task_id) || !temS.has(a.task_id));
-  add(1, "Logic", x.length, inc.length, "≤ 5%", (p) => p <= 0.05, "Atividades em aberto sem predecessora ou sem sucessora",
+  add(1, "Logic", x.length, inc.length, "≤ 5%", (p) => p <= 0.05, "Atividades em aberto sem predecessora ou sem sucessora (marcos não contam)",
     x.map((a) => at(a, { falta: !temP.has(a.task_id) && !temS.has(a.task_id) ? "Sem predecessora e sucessora" : !temP.has(a.task_id) ? "Sem predecessora" : "Sem sucessora" })));
   // 2-4 vínculos com a sucessora em aberto
   const porId = Object.fromEntries(T0.map((a) => [a.task_id, a])), idsInc = new Set(inc.map((a) => a.task_id));
-  const Pi = P.filter((p) => idsInc.has(p.task_id)).map((p) => {
+  const Pi = P.filter((p) => idsInc.has(p.task_id) && !MARCO.has(porId[p.pred_task_id]?.task_type)).map((p) => {
     const lag = num(p.lag_hr_cnt), pr = porId[p.pred_task_id], su = porId[p.task_id];
     return { pred: pr?.task_code, suc: su.task_code, nome: su.task_name, tipo: p.pred_type.replace("PR_", ""), lagH: lag, lagD: pr ? r1(lag / pr.hpd) : null };
   });
   x = Pi.filter((p) => p.lagH < 0); add(2, "Leads", x.length, Pi.length, "0%", (p) => p === 0, "Vínculos com lag negativo", x);
   x = Pi.filter((p) => p.lagH > 0); add(3, "Lags", x.length, Pi.length, "≤ 5%", (p) => p <= 0.05, "Vínculos com lag positivo", x);
   x = Pi.filter((p) => p.tipo !== "FS");
-  add(4, "Relationship Types", x.length, Pi.length, "FS ≥ 90%", (p) => p <= 0.1, `${((1 - (Pi.length ? x.length / Pi.length : 0)) * 100).toFixed(1).replace(".", ",")}% dos vínculos são FS (lista = vínculos não FS)`, x);
+  add(4, "Relationship Types", x.length, Pi.length, "FS ≥ 90%", (p) => p <= 0.1, `${((1 - (Pi.length ? x.length / Pi.length : 0)) * 100).toFixed(1).replace(".", ",")}% dos vínculos são FS, sem os vínculos de marcos (lista = vínculos não FS)`, x);
   // 5 restrições
   x = inc.filter((a) => DUROS.has(a.cstr_type) || DUROS.has(a.cstr_type2));
   const leves = inc.filter((a) => a.cstr_type && !DUROS.has(a.cstr_type));
@@ -104,7 +106,7 @@ export function dcma(t, bl = null, limiteDias = 44) {
   let dev = null, M = null;
   if (bl) {
     const B = {}; for (const b of bl.TASK) if (b.task_type === "TT_Task" || b.task_type === "TT_Rsrc") (B[b.task_code] ||= []).push(b.target_end_date);
-    M = T0.flatMap((a) => (B[a.task_code] || []).map((f) => ({ ...a, BL_fim: f })));
+    M = T.flatMap((a) => (B[a.task_code] || []).map((f) => ({ ...a, BL_fim: f })));
     dev = M.filter((a) => a.BL_fim <= DD);
     x = dev.filter((a) => a.status_code !== "TK_Complete" || a.act_end_date > a.BL_fim).sort((a, b) => a.BL_fim.localeCompare(b.BL_fim));
     add(11, "Missed Tasks", x.length, dev.length, "≤ 5%", (p) => p <= 0.05, "Término na LB até o data date e não concluídas no prazo",
