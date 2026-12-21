@@ -11,7 +11,7 @@ const bloco = (cls, titulo, corpo, extra = "") => `<section class="rl-bloco ${cl
 const kpi = (l, v, sub, cls = "") => `<div class="card kpi ${cls}"><span class="l">${l}</span><span class="v">${v}</span><span class="l">${sub}</span></div>`;
 /** Nota do cronograma: pontos do DCMA que passam, em 0 a 10, e a cor do selo (≥ 8 bom, ≥ 6 atenção, abaixo crítico). */
 export const notaDcma = (res) => { const n = (res.filter((x) => x.passa).length / res.length) * 10; return { n, txt: nf(1).format(n), cls: n >= 8 ? "bom" : n >= 6 ? "atencao" : "critico" }; };
-const valDcma = (x) => (x.n === 12 ? (x.passa ? "Contínuo" : "Quebrado") : x.pct != null ? fP(x.pct, 1) : nf(3).format(x.falhas ?? 0));
+const valDcma = (x) => (x.n === 12 ? (x.passa ? "Contínuo" : "Quebrado") : x.n === 4 && x.pct != null ? fP(1 - x.pct, 1) + " FS" : x.pct != null ? fP(x.pct, 1) : nf(3).format(x.falhas ?? 0));
 
 export const selo = (res) => { const t = notaDcma(res); return `<span class="nota-dcma ${t.cls}" title="Pontos do DCMA que passam, em nota de 0 a 10"><small>Nota DCMA</small><b>${t.txt}</b><small>${res.filter((x) => x.passa).length} de ${res.length}</small></span>`; };
 function cabecalho(r, folha) {

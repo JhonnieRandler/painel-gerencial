@@ -72,10 +72,10 @@ function desenhar(r, salvo) {
   // DCMA
   $("#anDcmaRes").textContent = `${r.dcma.res.filter((x) => x.passa).length} de ${r.dcma.res.length} passam`;
   $("#anDcma").innerHTML = r.dcma.res.map((x) => {
-    const val = x.pct != null ? fP(x.pct, 1) : nf(x.n === 12 ? 0 : 3).format(x.falhas ?? 0);
+    const val = x.n === 4 && x.pct != null ? fP(1 - x.pct, 1) + " FS" : x.pct != null ? fP(x.pct, 1) : nf(x.n === 12 ? 0 : 3).format(x.falhas ?? 0);
     return `<button class="card kpi dc ${x.passa ? "pos" : "neg"}" data-n="${x.n}" ${r.dcma.listas?.[x.n] ? "" : "disabled"} title="${esc(x.obs)}">
       <span class="l">${x.n}. ${x.nome}</span><span class="v">${x.n === 12 ? (x.passa ? "Contínuo" : "Quebrado") : val}</span>
-      <span class="l">${x.passa ? "✓ Passa" : "✕ Não passa"} · limite ${esc(x.lim)}${x.pct != null ? ` · ${nf(0).format(x.falhas)} de ${nf(0).format(x.base)}` : ""}</span></button>`;
+      <span class="l">${x.passa ? "✓ Passa" : "✕ Não passa"} · limite ${esc(x.lim)}${x.pct != null ? ` · ${nf(0).format(x.falhas)}${x.n === 4 ? " não FS" : ""} de ${nf(0).format(x.base)}` : ""}</span></button>`;
   }).join("");
   $("#anDcma").onclick = (e) => { const b = e.target.closest("[data-n]"); if (b && !b.disabled) lista(r, +b.dataset.n); };
   $("#anLista").hidden = true;
