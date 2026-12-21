@@ -280,6 +280,22 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .rl-fotos figure{margin:0;display:flex;flex-direction:column;gap:1mm;min-height:0}
 .rl-fotos figure div{flex:1;border:0.3mm dashed #b8c2d3;border-radius:1.5mm;background:#f5f7fb}
 .rl-fotos figcaption{font-size:7.5pt;color:#6b7689;text-align:center}
+.rl-fotos figure{position:relative}
+.rl-fotos figure div{overflow:hidden;position:relative}
+.rl-fotos figure div:has(img){border-style:solid;border-color:#d7dde8}
+.rl-fotos img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rl-fotos figure:has(img) figcaption{color:#2c3547}
+/* edição (só quem edita): clicar na moldura escolhe a foto; a legenda é editável */
+.rl-fotos.editavel figure div{cursor:pointer}
+.rl-fotos.editavel figure div:empty::after{content:"Clique para escolher a foto";position:absolute;inset:0;display:grid;place-items:center;font-size:8pt;color:#6b7689}
+.rl-fotos.editavel figure div:hover{border-color:#1e3a6e}
+.rl-fotos.editavel figcaption{outline:none;border-radius:1mm;min-height:3.6mm;cursor:text}
+.rl-fotos.editavel figcaption:hover,.rl-fotos.editavel figcaption:focus{background:#eef2f8}
+.rl-fotos.editavel figcaption:empty::before{content:attr(data-vazio);color:#9aa3b2}
+.ft-tirar{position:absolute;top:1mm;right:1mm;width:6mm;height:6mm;border-radius:50%;border:0;background:rgba(20,40,77,.75);color:#fff;font-size:11pt;line-height:1;cursor:pointer;display:none}
+.rl-fotos.editavel figure:has(img):hover .ft-tirar{display:block}
+.rl-fotos figure[data-msg]:not([data-msg=""])::after{content:attr(data-msg);position:absolute;left:0;right:0;top:40%;text-align:center;font-size:8pt;color:#14284d;background:rgba(255,255,255,.85);padding:1mm}
+@media print{.ft-tirar,.rl-fotos figure div:empty::after,.rl-fotos figcaption:empty::before{display:none!important}.rl-fotos figure div{cursor:auto}}
 .g2{grid-template-columns:1fr 1fr 0.95fr;grid-template-rows:95mm 1fr;grid-template-areas:"jan jan hist" "prog prog imp"}
 .b-hist .rl-hist{grid-template-columns:1fr;grid-template-rows:1fr 1fr;gap:2mm}
 .a-quadro{grid-area:quadro}.a-curva{grid-area:curva}.a-marcos{grid-area:marcos}.a-eap{grid-area:eap}

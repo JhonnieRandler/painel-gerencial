@@ -10,6 +10,7 @@ import { calcularRetrato, acumAte } from "./calculos.js";
 import { linhas, colunas, legenda } from "./graficos.js";
 import { lerProgramacao } from "./programacao.js";
 import { ehMedicao, ABAS_MEDICAO, lerMedicao, resumoMedicao } from "./medicao.js";
+import { ligarFotos } from "./fotos.js";
 import { abaSuprimentos, lerSuprimentos, resumoSuprimentos, situacaoSuprimentos, ETAPAS } from "./suprimentos.js";
 import { ehApropriacao, lerApropriacao, lerHistograma } from "./efetivo.js";
 import { desenharProgramacao, desenharJanela, ligarJanela } from "./visoes.js";
@@ -146,11 +147,19 @@ async function abrirRelatorio() {
   const supDoc = ST.indice?.suprimentos ? await lerDoc("suprimentos", "plano") : null;
   const ate60 = new Date(Date.parse(r.corte) + 60 * 864e5).toISOString().slice(0, 10);
   const sup = supDoc && { ...situacaoSuprimentos(supDoc, r.corte, ate60), atualizado: supDoc.atualizado, ate: ate60, corte: r.corte, etapas: ETAPAS };
+  // registro fotográfico: 3 fotos por data de corte (js/fotos.js)
+  const fotos = ST.indice?.fotos?.[r.corte] ? (await lerDoc("fotos", r.corte))?.fotos || [] : [];
   montarRelatorio({
     r, periodo: `${fDataC(semIni(r, ref))} a ${fData(semFim(r, ref))}`,
     kpis: { semPrev: m.semPrev, semReal: m.semReal, acPrev: m.acPrev, acReal: m.acReal, spi: m.acPrev ? m.acReal / m.acPrev : null, fimSem: semFim(r, ref) },
     mensal: vigente ? serieMensal(F, somar(F, [])) : mensalDoRetrato(r), semanas: semanasDe(r, G),
-    eap, marcos, janela, fin, ef: efx, prog, sup, impacto: r.impacto.filter((x) => x.desvio < 0).slice(0, 12),
+    eap, marcos, janela, fin, ef: efx, prog, sup, fotos, impacto: r.impacto.filter((x) => x.desvio < 0).slice(0, 12),
+  });
+  ligarFotos(fotos, async (F) => {
+    const doc = { fotos: F }, n = F.filter((f) => f.img).length;
+    await ST.G.publicarDocumento("fotos", r.corte, doc, { chave: "fotos", sub: r.corte, resumo: { n } });
+    ST.docs.set("fotos/" + r.corte, doc);
+    ST.indice = { ...ST.indice, fotos: { ...(ST.indice?.fotos || {}), [r.corte]: { n } } };
   });
 }
 

@@ -173,7 +173,7 @@ export function montarRelatorio(c) {
       ${bloco("Avanço físico", kpisFisico(c.kpis), "a-quadro")}
       ${bloco("Avanço por semana", `<div class="legenda" id="rlLegSem"></div><div class="rl-graf" id="rlSem"></div>`, "a-sem", "LB × real")}
       <div class="rl-baixo2">
-      ${bloco("Registro fotográfico", `<div class="rl-fotos">${"<figure><div></div><figcaption>foto da semana</figcaption></figure>".repeat(3)}</div>`, "a-fotos", "espaço reservado · envio das fotos ainda não disponível")}
+      ${bloco("Registro fotográfico", `<div class="rl-fotos">${[0, 1, 2].map((i) => { const f = c.fotos?.[i]; return `<figure><div>${f?.img ? `<img src="${f.img}" alt="">` : ""}</div><figcaption>${esc(f?.legenda || (f?.img ? "" : "foto da semana"))}</figcaption></figure>`; }).join("")}</div>`, "a-fotos")}
       ${bloco("Fornecimentos", tabSup(c), "a-sup", c.sup?.atualizado ? `plano atualizado em ${fBR(c.sup.atualizado)}` : "")}
       </div>
       <div class="rl-baixo">

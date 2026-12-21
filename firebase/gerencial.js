@@ -11,6 +11,7 @@
      programacoes/{aaaa-mm-dd}               programação semanal (início do período W0): itens da semana e
                                              das duas seguintes, Concluída S/N, causas — e o PPC no índice
      medicoes/{aaaa-mm}                      boletim de medição (competência): quadro de faturamento e CAPEX
+     fotos/{aaaa-mm-dd}                      registro fotográfico do A3: 3 fotos reduzidas (data de corte)
      efetivo/apropriacao                     apropriação diária (só contagens por dia/categoria/função) — substituída
      efetivo/histograma                      histograma previsto da proposta — substituído quando mudar
      publicacoes/{auto}                      histórico: quem publicou, quando, quais arquivos

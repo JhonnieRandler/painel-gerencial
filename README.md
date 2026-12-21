@@ -77,6 +77,7 @@ gerencial/painel                 índice: última semana e resumo de cada semana
                                  recursos (previsto, real, tendência) e, do recurso de peso, por MÊS (qm) ~1,1 MB
   programacoes/{aaaa-mm-dd}      programação semanal (início do período): W0, W1–W2, S/N, causas    ~30 KB
   medicoes/{aaaa-mm}             BM da competência: quadro de faturamento, resumo e CAPEX por pacote    ~9 KB
+  fotos/{aaaa-mm-dd}             3 fotos da semana (data de corte), JPEG reduzido, com legenda       ~500 KB
   efetivo/apropriacao            último dia + quadro do último dia de cada mês (sem nomes)              ~21 KB
   efetivo/histograma             histograma previsto da proposta (MO por função e mês)                  ~8 KB
   efetivo/config                 funções agrupadas e classe MOI/MOD definida pelo usuário               ~2 KB
@@ -117,6 +118,7 @@ js/esqueleto.js         skeleton loader da primeira aba enquanto o acesso e os d
 js/recorte.js           recorte da EAP da aba Curvas (árvore, seleção, "está no recorte?")
 js/curvas.js            cálculos do recorte (somar, curva mensal) e a tabela das semanas
 js/relatorio.js         relatório A3 (2 folhas) e o PDF pela impressão
+js/fotos.js            registro fotográfico do A3: reduz a foto no navegador; quem edita clica na moldura
 js/util.js              formatação comum
 js/graficos.js          gráficos SVG (curva S e colunas semanais)
 js/app.js               telas: Painel e Fechar semana
