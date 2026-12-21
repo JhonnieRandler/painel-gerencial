@@ -268,7 +268,7 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .rl-sem b{font-size:13pt}
 .rl-grade{flex:1;display:grid;gap:4mm;min-height:0}
 /* folha 1: avanços e marcos em cima; EAP e financeiro no meio; fornecimentos e fotos no pé */
-.g1{grid-template-columns:98mm 1fr 92mm;grid-template-rows:auto 1fr 76mm 60mm;grid-template-areas:"quadro curva sem" "marcos curva sem" "baixo baixo baixo" "baixo2 baixo2 baixo2"}
+.g1{grid-template-columns:98mm 1fr 92mm;grid-template-rows:auto auto 76mm 1fr;grid-template-areas:"quadro curva sem" "marcos curva sem" "baixo baixo baixo" "baixo2 baixo2 baixo2"}
 .rl-baixo2{grid-area:baixo2;display:grid;grid-template-columns:1.15fr 1fr;gap:4mm;min-height:0}
 .rl-baixo2>.rl-bloco{min-height:0;grid-area:auto}
 .rl-sup{display:grid;grid-template-columns:64mm 1fr;gap:5mm;align-items:start}
