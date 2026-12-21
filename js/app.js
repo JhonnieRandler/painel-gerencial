@@ -144,8 +144,8 @@ async function abrirRelatorio() {
   if (pi) { prog = ST.progs.get(pi) ?? await ST.G.lerProgramacao(pi); if (prog) ST.progs.set(pi, prog); }
   // fornecimentos: o que precisa chegar nos próximos 30 dias e ainda não está contratado
   const supDoc = ST.indice?.suprimentos ? await lerDoc("suprimentos", "plano") : null;
-  const ate30 = new Date(Date.parse(r.corte) + 30 * 864e5).toISOString().slice(0, 10);
-  const sup = supDoc && { ...situacaoSuprimentos(supDoc, r.corte, ate30), atualizado: supDoc.atualizado, ate: ate30, corte: r.corte, etapas: ETAPAS };
+  const ate60 = new Date(Date.parse(r.corte) + 60 * 864e5).toISOString().slice(0, 10);
+  const sup = supDoc && { ...situacaoSuprimentos(supDoc, r.corte, ate60), atualizado: supDoc.atualizado, ate: ate60, corte: r.corte, etapas: ETAPAS };
   montarRelatorio({
     r, periodo: `${fDataC(semIni(r, ref))} a ${fData(semFim(r, ref))}`,
     kpis: { semPrev: m.semPrev, semReal: m.semReal, acPrev: m.acPrev, acReal: m.acReal, spi: m.acPrev ? m.acReal / m.acPrev : null, fimSem: semFim(r, ref) },

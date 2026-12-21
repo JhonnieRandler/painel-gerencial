@@ -98,19 +98,24 @@ function tabProg(c) {
     <div class="legenda rl-pleg"><span><i class="pq on"></i>dia programado</span>${temPpc ? '<span><i class="pq on s"></i>concluída</span><span><i class="pq on n"></i>não concluída</span>' : ""}<span><i class="pq on g"></i>disciplina com frente no dia</span></div>`;
 }
 
-/** Fornecimentos: itens do plano de suprimentos por etapa (barra empilhada) e o que precisa chegar nos próximos
-    30 dias e ainda não tem contrato (vermelho = necessidade já vencida no corte). */
+/** Fornecimentos: itens do plano por etapa (barra empilhada), entregas atrasadas (chegada prevista vencida) e o
+    que precisa chegar nos próximos 60 dias e ainda não tem contrato (vermelho = necessidade já vencida no corte). */
 function tabSup(c) {
   const S = c.sup; if (!S) return `<p class="rl-vazio">Nenhum plano de suprimentos publicado.</p>`;
   const cores = ["#d5dbe6", "#b4c2da", "#8ea3c7", "#5f7fb3", "#1e3a6e", "#4d9e85", "#0e9a6b"];
   const barra = S.porEtapa.map((n, i) => n ? `<i style="flex:${n};background:${cores[i]}" title="${S.etapas[i]}: ${n}"></i>` : "").join("");
   const leg = S.porEtapa.map((n, i) => `<li><i style="background:${cores[i]}"></i>${S.etapas[i]}<b>${nf(0).format(n)}</b></li>`).join("");
-  const MAX = 9, lista = S.atencao.slice(0, MAX);
+  // shortcut: limites fixos para caber no bloco; se a altura dele mudar, ajustar MAX e MAXA
+  const MAX = 10, lista = S.atencao.slice(0, MAX), MAXA = 4, atr = S.atrasadas || [];
+  const linha = (data, verm, g, extra) => `<tr><td class="num ${verm ? "neg" : ""}">${fBR(data).slice(0, 5)}</td><td><div class="el" title="${esc(g.desc)}">${esc(g.desc)}</div><div class="rl-nota">${extra}</div></td></tr>`;
   return `<div class="rl-sup"><div><div class="rl-sup-tot"><b>${nf(0).format(S.total)}</b> itens no plano · <b>${nf(0).format(S.porEtapa[6])}</b> entregues</div>
-    <div class="rl-sup-barra">${barra}</div><ul class="rl-sup-leg">${leg}</ul></div>
+    <div class="rl-sup-barra">${barra}</div><ul class="rl-sup-leg">${leg}</ul>
+    <h4 class="rl-sub">Entregas atrasadas${atr.length ? ` · <span class="neg">${atr.length}</span>` : ""}</h4>
+    ${atr.length ? `<table class="rl-tab rl-sup-tab um"><tbody>${atr.slice(0, MAXA).map((g) => linha(g.cheg, true, g, `chegada prevista · ${S.etapas[g.etapa]}${g.n > 1 ? ` · ${g.n} itens` : ""}`)).join("")}</tbody></table>${atr.length > MAXA ? `<p class="rl-nota">+ ${atr.length - MAXA} na lista completa.</p>` : ""}`
+      : `<p class="rl-vazio">Nenhuma entrega com chegada prevista vencida.</p>`}</div>
     <div><h4 class="rl-sub">Necessários até ${fDataC(isoParaDia(S.ate))} e ainda sem contrato${S.vencidos ? ` · <span class="neg">${S.vencidos} já ${S.vencidos > 1 ? "vencidos" : "vencido"}</span>` : ""}</h4>
-    ${lista.length ? `<table class="rl-tab rl-sup-tab"><tbody>${lista.map((g) => `<tr><td class="num ${g.nec <= S.corte ? "neg" : ""}">${fBR(g.nec).slice(0, 5)}</td><td><div class="el" title="${esc(g.desc)}">${esc(g.desc)}</div><div class="rl-nota">${S.etapas[g.etapa]}${g.n > 1 ? ` · ${g.n} atividades` : ""}</div></td></tr>`).join("")}</tbody></table>`
-      : `<p class="rl-vazio">Nada pendente nos próximos 30 dias.</p>`}
+    ${lista.length ? `<table class="rl-tab rl-sup-tab"><tbody>${lista.map((g) => linha(g.nec, g.nec <= S.corte, g, `${S.etapas[g.etapa]}${g.n > 1 ? ` · ${g.n} atividades` : ""}`)).join("")}</tbody></table>`
+      : `<p class="rl-vazio">Nada pendente nos próximos 60 dias.</p>`}
     ${S.atencao.length > MAX ? `<p class="rl-nota">+ ${S.atencao.length - MAX} itens na lista completa.</p>` : ""}</div></div>`;
 }
 

@@ -55,21 +55,27 @@ export function lerSuprimentos(wb, XLSX, aba, nomeArquivo = "") {
   return { versao: 1, arquivo: nomeArquivo, aba, atualizado, campos: CAMPOS, itens };
 }
 
-/** Itens por etapa e os que precisam chegar até `ate` (ISO) e ainda não estão contratados, agrupados por
-    descrição e etapa (a data mais cedo). */
+/** Itens por etapa; os que precisam chegar até `ate` (ISO) e ainda não estão contratados, agrupados por
+    descrição e etapa (a data mais cedo); e as entregas atrasadas: chegada prevista até o corte e sem chegada real. */
 export function situacaoSuprimentos(d, corte, ate) {
   const I = Object.fromEntries(d.campos.map((c, i) => [c, i]));
   const porEtapa = ETAPAS.map(() => 0);
-  const grupos = new Map();
+  const grupos = new Map(), atras = new Map();
   for (const x of d.itens) {
     const e = etapaDe(x[I.status]); porEtapa[e]++;
+    if (e < ETAPAS.length - 1 && x[I.chegPrev] && x[I.chegPrev] <= corte && !x[I.chegReal]) {
+      const g = atras.get(x[I.desc]);
+      if (!g) atras.set(x[I.desc], { desc: x[I.desc], etapa: e, cheg: x[I.chegPrev], n: 1 });
+      else { g.n++; if (x[I.chegPrev] < g.cheg) g.cheg = x[I.chegPrev]; }
+    }
     if (e >= CONTRATADO || !x[I.nec] || x[I.nec] > ate) continue;
     const k = x[I.desc] + "|" + e, g = grupos.get(k);
     if (!g) grupos.set(k, { desc: x[I.desc], etapa: e, nec: x[I.nec], n: 1 });
     else { g.n++; if (x[I.nec] < g.nec) g.nec = x[I.nec]; }
   }
   const atencao = [...grupos.values()].sort((a, b) => a.nec.localeCompare(b.nec));
-  return { total: d.itens.length, porEtapa, atencao, vencidos: atencao.filter((g) => g.nec <= corte).length };
+  const atrasadas = [...atras.values()].sort((a, b) => a.cheg.localeCompare(b.cheg));
+  return { total: d.itens.length, porEtapa, atencao, vencidos: atencao.filter((g) => g.nec <= corte).length, atrasadas };
 }
 
 export const resumoSuprimentos = (d) => ({ arquivo: d.arquivo, atualizado: d.atualizado, itens: d.itens.length });
