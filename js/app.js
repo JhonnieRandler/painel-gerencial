@@ -15,18 +15,19 @@ import { abaSuprimentos, lerSuprimentos, resumoSuprimentos, situacaoSuprimentos,
 import { ehApropriacao, lerApropriacao, lerHistograma } from "./efetivo.js";
 import { abasLookahead, lerLookahead, resumoLookahead, desenharLookahead } from "./lookahead.js";
 import { desenharProgramacao, desenharJanela, ligarJanela } from "./visoes.js";
-import { desenharFinanceiro, desenharEfetivo, desenharConfigEfetivo } from "./visoes2.js";
+import { desenharFinanceiro, desenharEfetivo, desenharConfigEfetivo, configPendente } from "./visoes2.js";
 import { somar, serieMensal, semanasHtml, desenharMensal, posCorte } from "./curvas.js";
 import { montarRelatorio, ajustarEscala, imprimir } from "./relatorio.js";
 import { modeloEfetivo } from "./efetivo.js";
 import { mesesEfetivo } from "./visoes2.js";
-import { iniciarRecorte, aoMudar, fonteAtual, garantirFonte, efetivos, dentro, nomeRecorte, ativo as recorteAtivo } from "./recorte.js";
+import { iniciarRecorte, aoMudar, fonteAtual, garantirFonte, esquecerFonte, efetivos, dentro, nomeRecorte, ativo as recorteAtivo } from "./recorte.js";
 
 import { abrirAnalise } from "./visaoAnalise.js";
 import { $, DIA, esc, nf, fP, fPP, fRel, fData, fDataC, fMes, fBR, fMesC, fMi, COR, cardDuplo, aparar } from "./util.js";
 
 const ST = { G: null, indice: null, retrato: null, cache: new Map(), grupo: "", abertos: new Set(), grupoMarcos: null,
-  progs: new Map(), prog: null, aba: "relatorio", docs: new Map(), modoCurva: "mes" };
+  progs: new Map(), prog: null, ppcPend: new Set(),   // ppcPend: programações com marcação S/N ainda não gravada
+  aba: "relatorio", docs: new Map(), modoCurva: "mes" };
 // o relatório A3 é a primeira tela; "painel" = aba Curvas (curvas, quadros e EAP, com o recorte da EAP)
 const ABAS = ["relatorio", "painel", "prog", "wla", "meses", "fin", "efetivo", "analise", "fechar"];
 
@@ -51,6 +52,7 @@ export async function iniciar({ G, indice }) {
   let t2; new ResizeObserver(() => { clearTimeout(t2); t2 = setTimeout(() => ST.aba === "prog" && ST.prog && desenharProg(), 120); }).observe($("#gPpc"));
   addEventListener("tema", () => desenharCurvas());
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => desenharCurvas());
+  addEventListener("beforeunload", (e) => { if (ST.ppcPend.size || configPendente()) { e.preventDefault(); e.returnValue = ""; } });
   montarFechar();
   await iniciarRecorte(() => ST.G.lerCronograma());
   aoMudar(redesenharRecorte);
@@ -290,13 +292,25 @@ async function carregarProgramacao(inicio) {
   desenharProg();
 }
 const desenharProg = () => desenharProgramacao({ prog: ST.prog, indice: ST.indice, retrato: ST.retrato, aoMarcar: () => {
-  $("#pSalvarPpc").hidden = false; $("#pPpcMsg").textContent = "Marcação não salva."; desenharProg();
+  ST.ppcPend.add(ST.prog.inicio); mostrarPpcPend(); desenharProg();
 } });
-/** Grava a programação com as marcações S/N (o PPC vai junto para o índice). */
+function mostrarPpcPend() {
+  const l = [...ST.ppcPend].sort();
+  $("#pSalvarPpc").hidden = !l.length;
+  $("#pPpcMsg").textContent = l.length ? `Marcação não salva: semana de ${l.map(fBR).join(", ")}.` : "";
+}
+/** Grava as programações com marcações S/N pendentes, de todas as semanas (o PPC vai junto para o índice). */
 async function salvarPpc() {
   const b = $("#pSalvarPpc"); b.disabled = true; $("#pPpcMsg").textContent = "Salvando…";
-  try { await ST.G.publicarProgramacao(ST.prog); ST.indice = await ST.G.lerIndice(); $("#pPpcMsg").textContent = "Salvo."; b.hidden = true; listarProgramacoes(); desenharProg(); }
-  catch (e) { $("#pPpcMsg").textContent = "Não foi possível salvar: " + (e.message || e); }
+  let erro = null;
+  for (const i of [...ST.ppcPend]) {
+    ST.ppcPend.delete(i);             // antes de gravar: marcação feita durante a gravação volta a ficar pendente
+    try { await ST.G.publicarProgramacao(ST.progs.get(i)); } catch (e) { ST.ppcPend.add(i); erro = e; }
+  }
+  try { ST.indice = await ST.G.lerIndice(); listarProgramacoes(); desenharProg(); } catch (e) { erro ||= e; }
+  mostrarPpcPend();
+  if (erro) $("#pPpcMsg").textContent = "Não foi possível salvar: " + (erro.message || erro);
+  else if (!ST.ppcPend.size) $("#pPpcMsg").textContent = "Salvo.";
   b.disabled = false;
 }
 
@@ -331,7 +345,7 @@ function listarProgramacoes() {
     const i = b.dataset.remp;
     if (!confirm(`Remover a programação de ${fBR(i)}?`)) return;
     b.disabled = true;
-    try { await ST.G.removerProgramacao(i); ST.progs.delete(i); if (ST.prog?.inicio === i) ST.prog = null; ST.indice = await ST.G.lerIndice(); preencherSemanas(); }
+    try { await ST.G.removerProgramacao(i); ST.progs.delete(i); ST.ppcPend.delete(i); mostrarPpcPend(); if (ST.prog?.inicio === i) ST.prog = null; ST.indice = await ST.G.lerIndice(); preencherSemanas(); }
     catch (e) { alert("Não foi possível remover: " + (e.message || e)); b.disabled = false; }
   });
 }
@@ -415,7 +429,7 @@ function desenharPainel() {
     terminoBL = mx(C.blFim); terminoTend = mx(C.fim);
     ct = { total: A.length, concluidas: 0, andamento: 0, atrasadasFim: 0 };
     for (const a of A) { if (a[C.status] === 2) ct.concluidas++; else if (a[C.status] === 1) ct.andamento++;
-      if (a[C.status] !== 2 && a[C.blFim] != null && a[C.blFim] < dd) ct.atrasadasFim++; }
+      if (a[C.status] !== 2 && a[C.blFim] != null && a[C.blFim] <= dd) ct.atrasadasFim++; }
   }
   const desv = m.acReal - m.acPrev, desvS = m.semReal - m.semPrev, spi = m.acPrev ? m.acReal / m.acPrev : null;
   const atraso = Number.isFinite(terminoTend) && Number.isFinite(terminoBL) ? terminoTend - terminoBL : null;
@@ -541,7 +555,7 @@ function desenharMarcos() {
       return `<span class="pill ok">Concluído${d > 0 ? ` (+${d} d)` : ""}</span>`; }
     const d = m.fim != null && m.blFim != null ? m.fim - m.blFim : null;
     if (d > 0) return `<span class="pill bad">Atrasado ${d} d</span>`;
-    if (m.blFim != null && m.blFim < dd) return `<span class="pill bad">LB vencida</span>`;
+    if (m.blFim != null && m.blFim <= dd) return `<span class="pill bad">LB vencida</span>`;
     return `<span class="pill todo">No prazo</span>`;
   };
   $("#tMarcos").innerHTML = lista.length ? `<thead><tr><th>Marco</th><th class="num">LB</th><th class="num">Tendência / real</th><th>Situação</th></tr></thead><tbody>`
@@ -791,7 +805,7 @@ function previaP6(c, r, tam) {
   const ja = ST.indice?.semanas?.[r.corte], ult = ST.indice?.ultimo;
   const avisos = [...c.avisos];
   if (ja) avisos.push(`Já existe a semana com corte em ${fBR(r.corte)}: ela será substituída.`);
-  if (ult && r.corte < ult) avisos.push(`O corte (${fBR(r.corte)}) é anterior à última publicação (${fBR(ult)}): o cronograma vigente passará a ser este, mais antigo.`);
+  if (ult && r.corte < ult) avisos.push(`O corte (${fBR(r.corte)}) é anterior à última publicação (${fBR(ult)}): só o retrato desta semana será gravado; o cronograma vigente continua o mais novo.`);
   return `<h3 class="sub-graf">Cronograma (P6)</h3>
     <div class="grid kpis">
       <div class="card kpi"><span class="l">Projeto</span><span class="v peq">${esc(c.projeto.nome)}</span><span class="l">${esc(c.projeto.id)}</span></div>
@@ -813,12 +827,13 @@ async function publicar() {
       const arquivos = FX.arquivos.filter((a) => a.tipo && P6.includes(a.tipo)).map(info);
       await ST.G.publicarSemana({ cron: FX.cron, retrato: FX.retrato, arquivos }, (m) => ($("#fProg").textContent = m));
       ST.cache.set(FX.retrato.corte, FX.retrato);
+      esquecerFonte(); await garantirFonte();      // o vigente mudou: curvas e A3 usam o novo
       feito.push(`semana até ${fBR(FX.retrato.corte)}`);
     }
     for (const a of FX.progs || []) {
       $("#fProg").textContent = `Gravando a programação de ${fBR(a.prog.inicio)}…`;
       await ST.G.publicarProgramacao(a.prog, info(a));
-      ST.progs.set(a.prog.inicio, a.prog);
+      ST.progs.set(a.prog.inicio, a.prog); ST.ppcPend.delete(a.prog.inicio); mostrarPpcPend();
       feito.push(`programação de ${fBR(a.prog.inicio)} a ${fBR(a.prog.fim)}`);
     }
     for (const a of FX.docs || []) {

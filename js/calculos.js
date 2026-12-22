@@ -108,7 +108,7 @@ export function calcularRetrato(cron, { nivelMax = 3 } = {}) {
     contagem[["naoIniciadas", "andamento", "concluidas"][a[C.status]]]++;
     if (a[C.critica] && a[C.status] !== 2) contagem.criticas++;
     if (a[C.status] === 0 && a[C.blIni] != null && a[C.blIni] < dd) contagem.atrasadasInicio++;
-    if (a[C.status] !== 2 && a[C.blFim] != null && a[C.blFim] < dd) contagem.atrasadasFim++;
+    if (a[C.status] !== 2 && a[C.blFim] != null && a[C.blFim] <= dd) contagem.atrasadasFim++;
   }
 
   const semP = tot.prev[ref] || 0, semR = tot.real[ref] || 0;

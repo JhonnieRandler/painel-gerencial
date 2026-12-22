@@ -8,7 +8,7 @@ export const lerRetrato = async (c) => (M.retratos.has(c) ? JSON.parse(M.retrato
 export const lerCronograma = async () => (M.cron ? JSON.parse(M.cron) : null);
 export async function publicarSemana({ cron, retrato }, progresso = () => {}) {
   progresso("Gravando (memória)…");
-  M.cron = JSON.stringify(cron);
+  if (retrato.corte >= (M.indice?.ultimo || "")) M.cron = JSON.stringify(cron);
   M.retratos.set(retrato.corte, JSON.stringify(retrato));
   const k = retrato.kpis;
   M.indice = { ...(M.indice || {}), ultimo: [...M.retratos.keys()].sort().pop(), semanas: { ...(M.indice?.semanas || {}),

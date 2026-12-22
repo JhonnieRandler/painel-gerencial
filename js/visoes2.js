@@ -178,8 +178,13 @@ export function desenharEfetivo({ ap, hist, mes, cfg }) {
   return M;
 }
 
-/** Editor da configuração: uma linha por função (das duas fontes), com grupo e classe. salvar(cfg) grava. */
+// nº da última alteração e da última gravada: diferentes = há alteração não salva
+let cfgRev = 0, cfgSalva = 0;
+export const configPendente = () => cfgRev !== cfgSalva;
+/** Editor da configuração: uma linha por função (das duas fontes), com grupo e classe. salvar(cfg) grava.
+    Com alteração não salva, não remonta (trocar tema, tamanho da janela, mês ou semana não a descarta). */
 export function desenharConfigEfetivo({ ap, hist, cfg, salvar }) {
+  if (configPendente()) return;
   const base = modeloEfetivo(ap, hist, {});                 // sem grupos: uma linha por função, classe da planilha
   const grupos = { ...(cfg?.grupos || {}) }, classe = { ...(cfg?.classe || {}) };
   const funcs = [...base.linhas.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt"));
@@ -195,11 +200,13 @@ export function desenharConfigEfetivo({ ap, hist, cfg, salvar }) {
     $("#efCfg").querySelectorAll("input[data-g]").forEach((i) => (i.onchange = () => {
       const k = i.dataset.g, v = i.value.trim().toUpperCase();
       if (v) grupos[k] = v; else delete grupos[k];
+      cfgRev++;
       $("#efCfgMsg").textContent = "Alterações não salvas."; desenhar();
     }));
     $("#efCfg").querySelectorAll("select[data-c]").forEach((sel) => (sel.onchange = () => {
       const k = sel.dataset.c, linha = grupos[k] || k;
       if (sel.value) classe[linha] = sel.value; else delete classe[linha];
+      cfgRev++;
       $("#efCfgMsg").textContent = "Alterações não salvas."; desenhar();
     }));
   };
@@ -209,7 +216,8 @@ export function desenharConfigEfetivo({ ap, hist, cfg, salvar }) {
     const vivas = new Set(funcs.map((o) => grupos[o.chave] || o.chave));
     const cl = Object.fromEntries(Object.entries(classe).filter(([k]) => vivas.has(k)));
     $("#efCfgSalvar").disabled = true; $("#efCfgMsg").textContent = "Salvando…";
-    try { await salvar({ versao: 1, grupos, classe: cl }); $("#efCfgMsg").textContent = "Salvo."; }
+    const rev = cfgRev;
+    try { await salvar({ versao: 1, grupos: { ...grupos }, classe: cl }); cfgSalva = rev; $("#efCfgMsg").textContent = configPendente() ? "Alterações não salvas." : "Salvo."; }
     catch (e) { $("#efCfgMsg").textContent = "Não foi possível salvar: " + (e.message || e); }
     $("#efCfgSalvar").disabled = false;
   };

@@ -27,7 +27,7 @@ login Google e mesma lista de acessos (`acessos/{e-mail}`). Não aparece na pág
    (`WS-F3-CON-ENG-PLC-SUP-PLS-…xlsm`) for atualizado, junte ele também: substitui o anterior.
 4. Arraste todos de uma vez. Cada arquivo é reconhecido pelo conteúdo (a planilha só é aberta no navegador).
 5. **Processar** mostra data de corte, semana, LB, realizado, a programação e o PPC, com avisos. Confira.
-6. **Publicar** grava o cronograma vigente (substitui o anterior), o retrato da semana (fica para sempre) e a
+6. **Publicar** grava o cronograma vigente (substitui o anterior, a não ser que a semana seja mais antiga que a última), o retrato da semana (fica para sempre) e a
    programação (uma por semana, pelo início do período; reenviar a mesma semana substitui).
 
 Dá para enviar só a programação, o BM ou a apropriação (sem os CSV): o cronograma e o retrato não mudam.
@@ -129,6 +129,7 @@ js/visoes.js            telas: Programação (PPC, restrições, causas, grade d
 firebase/               firebase-init, conta, controles (iguais aos outros controles), gerencial.js (dados
                         deste painel), memoria.js (modo de teste) e firestore.rules
 ferramentas/testar_p6.mjs   teste dos cálculos no Node: node ferramentas/testar_p6.mjs "<pasta dos CSV>"
+ferramentas/testar_publicacao.mjs  publicação interrompida e semana antiga: node ferramentas/testar_publicacao.mjs
 ferramentas/testar_analise.mjs  confere o motor do XER contra o gabarito do rev03: node ferramentas/testar_analise.mjs CRONOGRAMA.xer BASELINE.xer GABARITO.json
 ```
 

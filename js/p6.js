@@ -244,7 +244,16 @@ export function montarCronograma(arqs, { prevAnterior = null } = {}) {
   const eps = arqs.eps ? lerEps(arqs.eps, A.projetoId) : null;
   const recInfo = arqs.resources ? lerRecursos(arqs.resources) : {};
 
-  const Q = { real: lerQuantidades(arqs.real), tend: lerQuantidades(arqs.tend, eps?.dataDate ?? null) };
+  const Q = { real: lerQuantidades(arqs.real) };
+  // data de corte: a do P6 (Project_EPS); sem ele, a do nome do projeto ou o domingo que fecha a última semana com
+  // realizado. Sai antes de ler a tendência, que só conta depois do corte (o que já foi feito está no realizado)
+  let dataDate = eps?.dataDate ?? null, origemCorte = "Project_EPS";
+  if (dataDate == null) {
+    const m = /(\d{4})-(\d{2})-(\d{2})/.exec(A.projetoId);
+    if (m) { dataDate = Date.UTC(+m[1], +m[2] - 1, +m[3]) / DIA; origemCorte = "nome do projeto"; }
+    else { dataDate = Q.real.dMax + 7; origemCorte = "última semana com realizado"; }
+  }
+  Q.tend = lerQuantidades(arqs.tend, dataDate);
   if (arqs.prev) Q.prev = lerQuantidades(arqs.prev);
 
   // semana 1 = domingo da semana do primeiro dia com quantidade (ou da 1ª data da linha de base)
@@ -314,18 +323,10 @@ export function montarCronograma(arqs, { prevAnterior = null } = {}) {
     }
   }
 
-  // data de corte: a do P6 (Project_EPS); sem ele, o domingo seguinte à última semana com realizado
-  let dataDate = eps?.dataDate ?? null, origemCorte = "Project_EPS";
-  if (dataDate == null) {
-    const m = /(\d{4})-(\d{2})-(\d{2})/.exec(A.projetoId);
-    if (m) { dataDate = Date.UTC(+m[1], +m[2] - 1, +m[3]) / DIA; origemCorte = "nome do projeto"; }
-    else { dataDate = s0 + 7 * (Math.max(...q.real.map((l) => l[2] + l.length - 4)) + 1); origemCorte = "última semana com realizado"; }
-  }
-
   // valores mensais do recurso de peso (R$): linha de base, realizado e tendência (realizado + saldo replanejado)
   const r2 = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Math.round(v * 100) / 100]));
   const tendM = { ...Q.real.mes };
-  for (const [m, v] of Object.entries(eps?.dataDate != null ? Q.tend.mesApos : Q.tend.mes)) tendM[m] = (tendM[m] || 0) + v;
+  for (const [m, v] of Object.entries(Q.tend.mesApos)) tendM[m] = (tendM[m] || 0) + v;
   const mensal = { prev: r2(Q.prev ? Q.prev.mes : prevAnterior.mensal?.prev || {}), real: r2(Q.real.mes), tend: r2(tendM) };
 
   return {

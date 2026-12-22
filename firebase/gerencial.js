@@ -54,10 +54,15 @@ export async function lerRetrato(corte) {
 
 /** Cronograma vigente completo (remonta as partes) ou null. */
 export async function lerCronograma() {
-  const m = await getDoc(refCron("meta"));
-  if (!m.exists()) return null;
-  const meta = JSON.parse(m.data().dados);
-  const partes = await Promise.all(meta.partes.map((p) => getDoc(refCron(p.id))));
+  let meta, partes;
+  for (let i = 0; i < 2; i++) {       // de novo se publicaram no meio da leitura (as partes antigas são apagadas)
+    const m = await getDoc(refCron("meta"));
+    if (!m.exists()) return null;
+    meta = JSON.parse(m.data().dados);
+    partes = await Promise.all(meta.partes.map((p) => getDoc(refCron(p.id))));
+    if (partes.every((p) => p.exists())) break;
+  }
+  if (!partes.every((p) => p.exists())) throw new Error("cronograma vigente incompleto no banco: publique a semana de novo");
   const txt = {};
   meta.partes.forEach((p, i) => { txt[p.campo] = (txt[p.campo] || "") + partes[i].data().dados; });
   const cron = { ...meta.cron, ativ: JSON.parse(txt.ativ), q: {} };
@@ -71,58 +76,55 @@ const fatiar = (s) => { const out = []; for (let i = 0; i < s.length; i += TAM_P
 
 /**
  * Publica a semana: grava o cronograma vigente (substituindo o anterior), o retrato da data de corte e
- * atualiza o índice. `progresso(msg)` recebe mensagens de andamento.
+ * atualiza o índice. Semana anterior à última publicada: só o retrato e o índice; o vigente continua o mais novo.
+ * `progresso(msg)` recebe mensagens de andamento.
  */
 export async function publicarSemana({ cron, retrato, arquivos }, progresso = () => {}) {
-  const corte = retrato.corte;
+  const corte = retrato.corte, ultimo = (await lerIndice())?.ultimo || "", maisNova = corte >= ultimo;
+  const v = Date.now();               // versão das partes: nomes novos, para não misturar com as que estão em uso
   const { ativ, q, qm, diario, ...resto } = cron;
   const blocos = [["ativ", JSON.stringify(ativ)], ["q.prev", JSON.stringify(q.prev)], ["q.real", JSON.stringify(q.real)], ["q.tend", JSON.stringify(q.tend)]];
   if (qm) for (const k of ["prev", "real", "tend"]) blocos.push(["qm." + k, JSON.stringify(qm[k])]);
   const partes = [];
-  for (const [campo, s] of blocos) fatiar(s).forEach((txt, i) => partes.push({ id: `${campo.replace(".", "-")}-${i}`, campo, txt }));
+  for (const [campo, s] of blocos) fatiar(s).forEach((txt, i) => partes.push({ id: `${v}_${campo.replace(".", "-")}-${i}`, campo, txt }));
 
   // 1) partes do cronograma (uma por gravação: cada uma tem até ~600 KB)
-  for (let i = 0; i < partes.length; i++) {
+  if (maisNova) for (let i = 0; i < partes.length; i++) {
     progresso(`Gravando o cronograma (${i + 1}/${partes.length})…`);
     await setDoc(refCron(partes[i].id), { dados: partes[i].txt });
   }
-  // 2) meta por último: só ela aponta para as partes novas
-  progresso("Gravando o índice do cronograma…");
-  await setDoc(refCron("meta"), {
-    dados: JSON.stringify({ cron: resto, partes: partes.map(({ id, campo }) => ({ id, campo })) }),
-    corte, por: AUTOR, em: serverTimestamp(),
-  });
-  // 3) apaga partes antigas que sobraram (cronograma anterior maior)
-  const ids = new Set(["meta", ...partes.map((p) => p.id)]);
-  const velhas = (await getDocs(colCron())).docs.filter((d) => !ids.has(d.id));
-  for (let i = 0; i < velhas.length; i += 400) {
-    const b = writeBatch(db); velhas.slice(i, i + 400).forEach((d) => b.delete(d.ref)); await b.commit();
+  // 2) o resto numa gravação só (ou entra tudo, ou nada): meta, que aponta para as partes novas; cronograma comum dos
+  //    controles (datas e pesos de todas as atividades, sem nomes; cada controle filtra pelos seus IDs); retrato e índice
+  progresso("Gravando o retrato da semana e o índice…");
+  const b = writeBatch(db), quem = { corte, por: AUTOR, em: serverTimestamp() }, k = retrato.kpis;
+  if (maisNova) {
+    b.set(refCron("meta"), { dados: JSON.stringify({ cron: resto, partes: partes.map(({ id, campo }) => ({ id, campo })) }), ...quem });
+    b.set(refComum(), { dados: JSON.stringify(await comumDe(cron)), ...quem });
   }
-  // 3b) cronograma comum dos controles (datas e pesos de todas as atividades; cada controle filtra pelos seus IDs).
-  //     Fica em "controles", onde quem vê o cronograma lê (firestore.rules); sem nomes de atividades.
-  progresso("Gravando o cronograma comum dos controles…");
-  await publicarCronogramaComum(cron, corte);
-  // 4) retrato da semana e índice
-  progresso("Gravando o retrato da semana…");
-  await setDoc(refRetrato(corte), { dados: JSON.stringify(retrato), corte, semana: retrato.semana, por: AUTOR, em: serverTimestamp() });
-  const k = retrato.kpis;
-  await setDoc(refIndice(), {
-    ultimo: corte,
+  b.set(refRetrato(corte), { dados: JSON.stringify(retrato), semana: retrato.semana, ...quem });
+  b.set(refIndice(), {
+    ultimo: maisNova ? corte : ultimo,
     semanas: { [corte]: { semana: retrato.semana, lbAcum: k.lbAcum, realAcum: k.realAcum, desvAcum: k.desvAcum, spi: k.spi, projeto: retrato.projeto.id, por: AUTOR } },
     atualizado_em: serverTimestamp(),
   }, { merge: true });
-  await addDoc(collection(db, ...RAIZ, "publicacoes"), { corte, semana: retrato.semana, arquivos: arquivos || [], por: AUTOR, em: serverTimestamp() });
+  b.set(doc(collection(db, ...RAIZ, "publicacoes")), { semana: retrato.semana, arquivos: arquivos || [], ...quem });
+  await b.commit();
+  // 3) apaga as partes de versões anteriores (e as que sobraram de uma publicação interrompida)
+  if (maisNova) {
+    const velhas = (await getDocs(colCron())).docs.filter((d) => d.id !== "meta" && (parseInt(d.id) || 0) < v);
+    const l = writeBatch(db); velhas.forEach((d) => l.delete(d.ref)); await l.commit();
+  }
   progresso("Publicado.");
 }
 
 /** Cronograma comum dos controles (js/recortes.js), substituído a cada semana. */
-export async function publicarCronogramaComum(cron, corte) {
+async function comumDe(cron) {
   const C = cronogramaComum(cron);
   if (!C.cp) {   // semana sem o arquivo do previsto: mantém as curvas da linha de base já publicadas
     const ant = await getDoc(refComum());
     try { C.cp = ant.exists() ? JSON.parse(ant.data().dados).cp || null : null; } catch (e) { C.cp = null; }
   }
-  await setDoc(refComum(), { dados: JSON.stringify(C), corte, por: AUTOR, em: serverTimestamp() });
+  return C;
 }
 
 /** Remove o retrato de uma semana (não mexe no cronograma vigente nem nas programações). */

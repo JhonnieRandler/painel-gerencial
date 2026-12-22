@@ -54,7 +54,7 @@ function tabMarcos(c) {
     if (m.status === 2) return `<span class="rl-pill ok">Concluído</span>`;
     const d = m.fim != null && m.blFim != null ? m.fim - m.blFim : null;
     if (d > 0) return `<span class="rl-pill bad">+${d} d</span>`;
-    if (m.blFim != null && m.blFim < dd) return `<span class="rl-pill bad">LB vencida</span>`;
+    if (m.blFim != null && m.blFim <= dd) return `<span class="rl-pill bad">LB vencida</span>`;
     return `<span class="rl-pill todo">No prazo</span>`;
   };
   const ms = c.marcos.filter((m) => !/^data de in[ií]cio/i.test(m.nome.trim()));   // o início do contrato já passou: não interessa no quadro
