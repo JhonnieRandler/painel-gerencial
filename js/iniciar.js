@@ -46,8 +46,10 @@ async function iniciar() {
   if (!ses.gerencial) {
     document.body.dataset.modo = "bloqueado";
     const b = document.getElementById("bloqueio"); b.hidden = false;
+    const entrar = document.getElementById("btnEntrar"), blq = document.getElementById("blqEntrar");
+    if (entrar) blq.onclick = () => entrar.click(); else blq.hidden = true;   // já logado sem acesso: não há o que entrar
     if (ses.email) document.getElementById("bloqueioTxt").textContent =
-      `A conta ${ses.email} não tem acesso a este painel. Ele é restrito a quem tem a marcação "Painel Gerencial" na lista de acessos.`;
+      `A conta ${ses.email} não tem acesso a este painel. Peça a um administrador a marcação "Painel Gerencial" na lista de acessos.`;
     fim();
     return;
   }

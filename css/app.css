@@ -14,12 +14,23 @@ header .marca{display:flex;align-items:center;gap:12px;min-width:0}
 header .logo{width:40px;height:40px;flex:none}
 header .logo .lf{fill:var(--brand)}
 header .logo .ll{stroke:var(--brand-ink)}
-header .logo .li-s{stroke:var(--brand-ink)}
-header .logo .li-t{stroke:var(--acento)}
+header .logo .li{fill:var(--brand-ink)}
+/* a logo usa o azul dos outros controles (o marinho do painel fica para o conteúdo) */
+header .logo{--brand:#0f5c8c;--brand-ink:#fff}
+@media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])) header .logo{--brand:#4a9fd8;--brand-ink:#0b1116} }
+:root[data-theme="dark"] header .logo{--brand:#4a9fd8;--brand-ink:#0b1116}
 @media (max-width:600px){header .logo{width:34px;height:34px}}
 header label select{margin-left:4px}
 
-.bloqueio{max-width:560px;margin:40px auto;text-align:center}
+.bloqueio{max-width:440px;margin:min(14vh,120px) auto 40px;padding:36px 32px 30px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px -12px rgba(15,40,70,.18)}
+.bloqueio h2{font-size:20px;margin:16px 0 8px}
+.bloqueio p{color:var(--muted);line-height:1.55;margin:0 auto;max-width:34ch;text-wrap:pretty}
+.blq-ic{width:56px;height:56px;margin:0 auto;border-radius:16px;display:grid;place-items:center;color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--card))}
+.blq-ic svg{width:28px;height:28px}
+.blq-acoes{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:24px}
+.blq-acoes .btn{padding:10px 22px;font-size:14px;font-weight:600;border-radius:8px}
+.blq-link{font-size:13px;color:var(--muted)}.blq-link:hover{color:var(--brand)}
+body[data-modo="bloqueado"] #fonte{display:none}
 .so-adm[hidden],#app[hidden]{display:none}
 body[data-modo="bloqueado"] .so-adm{display:none !important}
 /* gerente: só leitura (quem barra a gravação de verdade são as regras do Firestore) */
@@ -153,17 +164,6 @@ td.quebra{white-space:normal;min-width:220px}
 
 
 /* ======================================================================= identidade visual (v. 2026-12) */
-/* cabeçalho em faixa marinho, como o cabeçalho dos quadros do BI; abas em cartão logo abaixo */
-header{background:linear-gradient(100deg,#14284d 0%,#1e3a6e 60%,#24467f 100%);border-bottom:0;color:#fff;box-shadow:0 2px 10px rgba(10,20,40,.18)}
-header h1{color:#fff;letter-spacing:.2px}
-header .src{color:#c9d6ee}
-header .muted{color:#c9d6ee}
-header .logo .lf{fill:#fff}
-header .logo .ll,header .logo .li-s{stroke:#1e3a6e}
-header button.btn,header select{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.28)}
-header button.btn:hover{border-color:#fff;background:rgba(255,255,255,.18)}
-header select option{color:#191919}
-header #conta .lnk{color:#fff;border-color:rgba(255,255,255,.28)}
 .abas{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 6px;box-shadow:none}
 .abas button{padding:11px 12px 9px}
 .abas button.on{color:var(--brand);border-bottom-color:var(--acento)}
@@ -393,7 +393,6 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .rl-gantt .rl-nota{margin-top:1.5mm}
 .rl-gantt .leg{display:inline-block;width:5mm;height:2mm;vertical-align:middle;border-radius:0.4mm}
 .rl-sub{margin:1mm 0 0;font-size:8.5pt}
-.esqueleto header .sk{background:rgba(255,255,255,.16);animation:none}
 .esqueleto .sk-abas{padding:14px 16px;margin:0 0 12px;box-shadow:none}
 .sk-rel{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-bottom:12px}
 /* mesmo arranjo da folha 1 do A3 (js/relatorio.js) */
