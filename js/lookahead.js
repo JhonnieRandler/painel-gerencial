@@ -98,23 +98,48 @@ function pill(s, atras) {
   return s ? `<span class="pill ${cls}">${esc(atras ? "Vencida" : s)}</span>` : "";
 }
 
+// o que cada semana do horizonte significa no Last Planner (no lugar do "Foco Operacional" da planilha)
+const ETAPA = { "W-1": "Semana passada: o que foi cumprido", W0: "Semana atual: em execução", W1: "Próxima semana: tudo tem de estar liberado",
+  W2: "Últimas liberações antes de entrar na programação", W3: "Materiais, equipamentos e equipes garantidos", W4: "Aprovações e contratações encaminhadas",
+  W5: "Projetos e compras em andamento", W6: "Entrada no horizonte: mapear as restrições" };
+const lista = (xs) => (xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " e " + xs.at(-1));
+
 /** ctx: { doc, cron (fonte do cronograma vigente ou null), semana (filtro da lista: "todas" ou W-1…W6), aoFiltrar(w) } */
 export function desenharLookahead({ doc: d, cron, semana = "todas", aoFiltrar }) {
   const T = d.totais, W = Object.fromEntries(d.semanas.map((s) => [s.w, s]));
   const hor = d.funil.filter((f) => f.w !== "W-1"), ativH = hor.reduce((s, f) => s + f.ativ, 0), bloqH = hor.reduce((s, f) => s + f.bloq, 0);
   const crit = d.abertas.filter((r) => r.crit).length, repl = d.abertas.filter((r) => /replanejad/.test(norm(r.status))).length;
   $("#wFonte").textContent = `Reunião de ${fBR(d.reuniao)} · horizonte de ${fBR(W.W1.ini)} a ${fBR(W.W6.fim)}`;
-  $("#wKpis").innerHTML = card("Atividades no horizonte", n0(ativH), `W0 a W6 · ${n0(bloqH)} bloqueadas`, bloqH ? "neg" : "")
-    + card("Restrições abertas", n0(d.abertas.length), `${n0(crit)} em atividades críticas · ${n0(repl)} replanejadas`)
-    + card("Restrições vencidas", n0(T.atras), "abertas com a data compromissada já passada", T.atras ? "neg" : "pos")
-    + card("IRR acumulado", pct(T.noPrazo, T.conc), `${n0(T.noPrazo)} de ${n0(T.conc)} removidas no prazo · meta ≥ 85%`, T.conc && T.noPrazo / T.conc < 0.85 ? "neg" : "pos")
-    + card("Restrições mapeadas", n0(T.rest), `${n0(T.conc)} concluídas (${pct(T.conc, T.rest)})`);
+  const F = Object.fromEntries(d.funil.map((f) => [f.w, f])), prox = ["W1", "W2"].map((w) => F[w]);
+  const proxA = prox[0].ativ + prox[1].ativ, proxB = prox[0].bloq + prox[1].bloq, irr = T.conc ? T.noPrazo / T.conc : null;
+  $("#wKpis").innerHTML = card("Próximas 2 semanas", n0(proxA), proxB ? `atividades · <b class="neg">${n0(proxB)} ainda bloqueadas</b>` : "atividades · todas liberadas", proxB ? "neg" : "pos")
+    + card("Horizonte W0 a W6", n0(ativH), `atividades · ${n0(bloqH)} bloqueadas (${pct(ativH - bloqH, ativH)} liberadas)`)
+    + card("Restrições abertas", n0(d.abertas.length), `${n0(crit)} em atividades críticas${T.atras ? ` · <b class="neg">${n0(T.atras)} vencidas</b>` : " · nenhuma vencida"}`)
+    + card("IRR acumulado", pct(T.noPrazo, T.conc), `removidas no prazo · meta 85%`, irr != null && irr < 0.85 ? "neg" : "pos");
 
-  $("#wFunil").innerHTML = `<thead><tr><th>Semana</th><th>Período</th><th>Foco</th><th class="num">Atividades</th><th class="num">Bloqueadas</th>
-    <th class="num">Restrições</th><th class="num">Concluídas</th><th class="num">Abertas</th><th class="num">Vencidas</th><th class="num">Desimpedidas</th></tr></thead><tbody>`
-    + d.funil.map((f) => `<tr${f.w === "W0" ? ' class="sel"' : ""}><td><b>${f.w}</b></td><td>${fBR(W[f.w].ini)} a ${fBR(W[f.w].fim)}</td><td class="muted quebra">${esc(W[f.w].foco || "")}</td>
-      <td class="num">${n0(f.ativ)}</td><td class="num">${f.bloq ? `<b class="neg">${n0(f.bloq)}</b>` : "0"}</td><td class="num">${n0(f.rest)}</td><td class="num">${n0(f.conc)}</td>
-      <td class="num">${n0(f.rest - f.conc)}</td><td class="num">${f.atras ? `<b class="neg">${n0(f.atras)}</b>` : "0"}</td><td class="num">${pct(f.ativ - f.bloq, f.ativ)}</td></tr>`).join("") + "</tbody>";
+  // resumo gerencial: poucas frases, do mais urgente ao mais geral
+  const pontos = [];
+  const r12 = d.abertas.filter((r) => ["W1", "W2"].includes(r.sem)), a12 = [...new Set(r12.map((r) => r.ativ).filter(Boolean))];
+  pontos.push((proxB ? `<b>${n0(proxB)} ${proxB > 1 ? "atividades" : "atividade"} das próximas duas semanas ${proxB > 1 ? "ainda estão bloqueadas" : "ainda está bloqueada"}.</b>`
+    : "<b>As atividades das próximas duas semanas estão liberadas.</b>")
+    + (r12.length ? ` Há ${n0(r12.length)} ${r12.length > 1 ? "restrições" : "restrição"} para remover nesse prazo, em ${a12.length > 3 ? a12.slice(0, 3).map(esc).join(", ") + ` e mais ${a12.length - 3} atividades` : lista(a12.map(esc))}.` : ""));
+  const urg = [...d.abertas].filter((r) => r.crit).sort((a, b) => String(a.replan || a.comprom).localeCompare(String(b.replan || b.comprom)))
+    .filter((r, i, a) => a.findIndex((x) => x.desc === r.desc && x.resp === r.resp) === i).slice(0, 3);   // a mesma restrição costuma se repetir por atividade
+  if (urg.length) pontos.push(`<b>${n0(crit)} restrições abertas em atividades críticas.</b> As de prazo mais próximo: `
+    + urg.map((r) => `${esc(r.desc || r.id)} (${esc(r.resp || "sem responsável")}, ${fBR(r.replan || r.comprom)})`).join("; ") + ".");
+  const cat = [...d.categorias].sort((a, b) => (b.tot - b.conc) - (a.tot - a.conc))[0], resp = [...d.responsaveis].sort((a, b) => (b.tot - b.conc) - (a.tot - a.conc))[0];
+  if (cat && cat.tot > cat.conc) pontos.push(`<b>Maior gargalo:</b> ${esc(cat.nome)}, com ${n0(cat.tot - cat.conc)} das ${n0(d.abertas.length)} restrições abertas; quem mais concentra é ${esc(resp.nome)} (${n0(resp.tot - resp.conc)}).`);
+  const rep2 = d.abertas.filter((r) => r.reprog >= 2).length;
+  if (repl) pontos.push(`<b>${n0(repl)} restrições já foram replanejadas</b>${rep2 ? `, ${n0(rep2)} delas duas vezes ou mais` : ""}.`);
+  if (irr != null) pontos.push(irr < 0.85 ? `<b>IRR de ${pct(T.noPrazo, T.conc)}, abaixo da meta de 85%:</b> ${n0(T.conc - T.noPrazo)} restrições foram removidas depois da data compromissada.`
+    : `<b>IRR de ${pct(T.noPrazo, T.conc)}</b>, dentro da meta de 85%.`);
+  $("#wResumo").innerHTML = pontos.map((p) => `<li>${p}</li>`).join("");
+
+  $("#wFunil").innerHTML = `<thead><tr><th>Semana</th><th>Período</th><th>Etapa</th><th class="num">Atividades</th><th class="num">Bloqueadas</th>
+    <th class="num">Restrições abertas</th><th class="num">Liberadas</th></tr></thead><tbody>`
+    + d.funil.map((f) => `<tr${f.w === "W0" ? ' class="sel"' : ""}><td><b>${f.w}</b></td><td>${fBR(W[f.w].ini)} a ${fBR(W[f.w].fim)}</td><td class="quebra">${ETAPA[f.w]}</td>
+      <td class="num">${n0(f.ativ)}</td><td class="num">${f.bloq ? `<b class="neg">${n0(f.bloq)}</b>` : "0"}</td>
+      <td class="num">${f.rest - f.conc ? n0(f.rest - f.conc) : "0"}${f.atras ? ` <b class="neg">(${n0(f.atras)} vencidas)</b>` : ""}</td><td class="num">${pct(f.ativ - f.bloq, f.ativ)}</td></tr>`).join("") + "</tbody>";
 
   const linhas = (L, area) => L.map((g) => `<tr><td>${esc(g.nome)}</td>${area ? `<td class="muted">${esc(g.area || "")}</td>` : ""}<td class="num">${n0(g.tot)}</td>
     <td class="num">${n0(g.conc)}</td><td class="num">${n0(g.tot - g.conc)}</td><td class="num">${g.atras ? `<b class="neg">${n0(g.atras)}</b>` : "0"}</td>

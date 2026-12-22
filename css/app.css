@@ -82,7 +82,7 @@ body:not([data-edita]) .so-edita{display:none !important}
 .cf>span:not(.farol){min-width:62px;text-align:right}
 .rl-tab .cf>span:not(.farol){min-width:12mm}
 td.quebra{white-space:normal;min-width:220px}
-#tab-wla td{vertical-align:top}#tab-wla td.quebra.estreita{min-width:110px}#tab-wla td.quebra.larga{min-width:340px}
+#tab-wla td{vertical-align:top}.w-resumo{margin:4px 0 0;padding-left:18px;line-height:1.55}.w-resumo li+li{margin-top:6px}#tab-wla td.quebra.estreita{min-width:110px}#tab-wla td.quebra.larga{min-width:340px}
 .barrinha{display:inline-block;height:8px;width:calc(var(--w) * .6);max-width:60px;background:var(--st-critico);border-radius:0 4px 4px 0;margin-right:6px;vertical-align:0}
 
 /* fechar semana */
@@ -237,11 +237,11 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .tab-sem td.pos{color:var(--bom);font-weight:700}
 
 /* efetivo: configuração das funções */
-.cfg-ef summary{cursor:pointer;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;list-style:none}
-.cfg-ef summary::-webkit-details-marker{display:none}
-.cfg-ef summary h2{margin:0}
-.cfg-ef summary h2::before{content:"▸ ";color:var(--muted)}
-.cfg-ef[open] summary h2::before{content:"▾ "}
+.cfg-ef summary,.rec summary{cursor:pointer;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;list-style:none}
+.cfg-ef summary::-webkit-details-marker,.rec summary::-webkit-details-marker{display:none}
+.cfg-ef summary h2,.rec summary h2{margin:0}
+.cfg-ef summary h2::before,.rec summary h2::before{content:"▸ ";color:var(--muted)}
+.cfg-ef[open] summary h2::before,.rec[open] summary h2::before{content:"▾ "}
 .cfg-ef table{margin-top:10px}
 .cfg-ef .inp{width:100%;min-width:200px;box-sizing:border-box}
 .acoes{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
@@ -441,7 +441,7 @@ html.imprimindo-tela section.two-eq:has(#pPpcVazio:not([hidden])){display:none}
   html.imprimindo-tela header,html.imprimindo-tela .abas,html.imprimindo-tela #dica,html.imprimindo-tela #anRel,html.imprimindo-tela .carregando,
   html.imprimindo-tela .tab:not(.on),html.imprimindo-tela main button,html.imprimindo-tela main input,html.imprimindo-tela main select,
   html.imprimindo-tela main label,html.imprimindo-tela main .acoes,html.imprimindo-tela .an-arqs,html.imprimindo-tela .an-acel,
-  html.imprimindo-tela details.cfg-ef,html.imprimindo-tela #anStatus,html.imprimindo-tela .an-dcma~#anLista{display:none !important}
+  html.imprimindo-tela details.cfg-ef,html.imprimindo-tela details.rec:not([open]),html.imprimindo-tela #anStatus,html.imprimindo-tela .an-dcma~#anLista{display:none !important}
   html.imprimindo-tela .an-dcma .dc{display:flex !important}
   html.imprimindo-tela .imp-cab{display:flex;gap:14px;align-items:baseline;border-bottom:2px solid #1e3a6e;padding-bottom:4px;margin-bottom:10px;font-size:13px}
   html.imprimindo-tela .imp-cab b{font-size:16px;color:#14284d;flex:1}
