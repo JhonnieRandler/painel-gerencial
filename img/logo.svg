@@ -1,1 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect fill="#0f5c8c" width="64" height="64" rx="14"/><path stroke="#ffffff" d="M8 50 H56" stroke-width="2" stroke-opacity=".7" stroke-dasharray="3 2.5"/><g fill="#ffffff"><rect x="11" y="36" width="8" height="12" rx="1.5"/><rect x="23" y="28" width="8" height="20" rx="1.5"/><rect x="35" y="21" width="8" height="27" rx="1.5"/><rect x="47" y="13" width="8" height="35" rx="1.5"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Painel Gerencial</title>
+  <style>.lf{fill:#0f5c8c}.li{fill:#fff}.ll{stroke:#fff}@media (prefers-color-scheme:dark){.lf{fill:#4a9fd8}.li{fill:#0b1116}.ll{stroke:#0b1116}}</style>
+  <rect class="lf" width="64" height="64" rx="14"/><path class="ll" d="M8 50 H56" stroke-width="2" stroke-opacity=".7" stroke-dasharray="3 2.5"/><g class="li"><rect x="11" y="36" width="8" height="12" rx="1.5"/><rect x="23" y="28" width="8" height="20" rx="1.5"/><rect x="35" y="21" width="8" height="27" rx="1.5"/><rect x="47" y="13" width="8" height="35" rx="1.5"/></g>
+</svg>
