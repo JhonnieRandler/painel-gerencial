@@ -129,7 +129,7 @@ js/visoes.js            telas: Programação (PPC, restrições, causas, grade d
 firebase/               firebase-init, conta, controles (iguais aos outros controles), gerencial.js (dados
                         deste painel), memoria.js (modo de teste) e firestore.rules
 ferramentas/testar_p6.mjs   teste dos cálculos no Node: node ferramentas/testar_p6.mjs "<pasta dos CSV>"
-ferramentas/testar_analise.mjs  confere o motor do XER contra o gabarito do rev03: node ferramentas/testar_analise.mjs CRONOGRAMA.xer BASELINE.xer
+ferramentas/testar_analise.mjs  confere o motor do XER contra o gabarito do rev03: node ferramentas/testar_analise.mjs CRONOGRAMA.xer BASELINE.xer GABARITO.json
 ```
 
 ## Teste local
