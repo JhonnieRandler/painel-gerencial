@@ -112,7 +112,7 @@ export function desenharLookahead({ doc: d, cron, semana = "todas", aoFiltrar })
 
   $("#wFunil").innerHTML = `<thead><tr><th>Semana</th><th>Período</th><th>Foco</th><th class="num">Atividades</th><th class="num">Bloqueadas</th>
     <th class="num">Restrições</th><th class="num">Concluídas</th><th class="num">Abertas</th><th class="num">Vencidas</th><th class="num">Desimpedidas</th></tr></thead><tbody>`
-    + d.funil.map((f) => `<tr${f.w === "W0" ? ' class="sel"' : ""}><td><b>${f.w}</b></td><td>${fBR(W[f.w].ini)} a ${fBR(W[f.w].fim)}</td><td class="muted">${esc(W[f.w].foco || "")}</td>
+    + d.funil.map((f) => `<tr${f.w === "W0" ? ' class="sel"' : ""}><td><b>${f.w}</b></td><td>${fBR(W[f.w].ini)} a ${fBR(W[f.w].fim)}</td><td class="muted quebra">${esc(W[f.w].foco || "")}</td>
       <td class="num">${n0(f.ativ)}</td><td class="num">${f.bloq ? `<b class="neg">${n0(f.bloq)}</b>` : "0"}</td><td class="num">${n0(f.rest)}</td><td class="num">${n0(f.conc)}</td>
       <td class="num">${n0(f.rest - f.conc)}</td><td class="num">${f.atras ? `<b class="neg">${n0(f.atras)}</b>` : "0"}</td><td class="num">${pct(f.ativ - f.bloq, f.ativ)}</td></tr>`).join("") + "</tbody>";
 
@@ -127,10 +127,10 @@ export function desenharLookahead({ doc: d, cron, semana = "todas", aoFiltrar })
   const rs = [...d.abertas].sort((a, b) => b.atras - a.atras || b.crit - a.crit || ord(a) - ord(b) || String(a.replan || a.comprom).localeCompare(String(b.replan || b.comprom)));
   $("#wAbertasN").textContent = `${n0(rs.length)} abertas · vencidas e críticas primeiro`;
   $("#wAbertas").innerHTML = `<thead><tr><th>Restrição</th><th>Atividade</th><th>Impedimento / ação</th><th>Responsável</th><th>Semana</th><th>Prazo</th><th>Situação</th></tr></thead><tbody>`
-    + rs.map((r) => `<tr><td><b>${esc(r.id)}</b><br><span class="muted">${esc(r.cat || "")}</span></td>
-      <td>${r.crit ? '<span class="pill bad" title="Caminho crítico">crítica</span> ' : ""}${esc(r.ativ || "")}<br><span class="muted">${esc(r.ativId || "")}</span></td>
-      <td>${esc(r.desc || "")}${r.acao ? `<br><span class="muted">→ ${esc(r.acao)}</span>` : ""}${r.follow ? `<br><span class="muted">${esc(r.follow)}</span>` : ""}</td>
-      <td>${esc(r.resp || "")}</td><td>${esc(r.sem || "")}</td>
+    + rs.map((r) => `<tr><td class="quebra estreita"><b>${esc(r.id)}</b><br><span class="muted">${esc(r.cat || "")}</span></td>
+      <td class="quebra">${r.crit ? '<span class="pill bad" title="Caminho crítico">crítica</span> ' : ""}${esc(r.ativ || "")}<br><span class="muted">${esc(r.ativId || "")}</span></td>
+      <td class="quebra larga">${esc(r.desc || "")}${r.acao ? `<br><span class="muted">→ ${esc(r.acao)}</span>` : ""}${r.follow ? `<br><span class="muted">${esc(r.follow)}</span>` : ""}</td>
+      <td class="quebra estreita">${esc(r.resp || "")}</td><td>${esc(r.sem || "")}</td>
       <td>${r.replan ? `${fBR(r.replan)}<br><span class="muted">compr. ${fBR(r.comprom)}${r.reprog ? ` · ${r.reprog}× reprog.` : ""}</span>` : fBR(r.comprom)}</td>
       <td>${pill(r.status, r.atras)}</td></tr>`).join("") + "</tbody>";
 
@@ -151,8 +151,8 @@ export function desenharLookahead({ doc: d, cron, semana = "todas", aoFiltrar })
     .sort((a, b) => (a.iniT || "").localeCompare(b.iniT || "") || (a.nome || "").localeCompare(b.nome || ""));
   $("#wAtivN").textContent = `${n0(as.length)} atividades pelo início de tendência`;
   $("#wAtiv").innerHTML = `<thead><tr><th>Atividade</th><th>Frente</th><th>Responsável</th><th>Início</th><th>Término</th><th class="num">Restr.</th><th>Make-ready</th></tr></thead><tbody>`
-    + as.map((a) => `<tr><td>${a.crit ? '<span class="pill bad" title="Caminho crítico">crítica</span> ' : ""}${esc(a.nome || "")}<br><span class="muted">${esc([a.id, a.p6].filter(Boolean).join(" · "))}${a.prog ? " · na programação" : ""}</span></td>
-      <td>${esc(a.macro || "")}<br><span class="muted">${esc(a.disc || "")}</span></td><td>${esc(a.resp || "")}</td>
+    + as.map((a) => `<tr><td class="quebra">${a.crit ? '<span class="pill bad" title="Caminho crítico">crítica</span> ' : ""}${esc(a.nome || "")}<br><span class="muted">${esc([a.id, a.p6].filter(Boolean).join(" · "))}${a.prog ? " · na programação" : ""}</span></td>
+      <td class="quebra estreita">${esc(a.macro || "")}<br><span class="muted">${esc(a.disc || "")}</span></td><td class="quebra estreita">${esc(a.resp || "")}</td>
       <td>${fBR(a.iniT)}${a.iniB && a.iniB !== a.iniT ? `<br><span class="muted">LB ${fBR(a.iniB)}</span>` : ""}</td>
       <td>${fBR(a.fimT)}${a.fimB && a.fimB !== a.fimT ? `<br><span class="muted">LB ${fBR(a.fimB)}</span>` : ""}</td>
       <td class="num">${a.pendR ? `<b class="neg">${a.pendR}</b>` : "—"}</td><td>${pill(a.status)}</td></tr>`).join("") + "</tbody>";

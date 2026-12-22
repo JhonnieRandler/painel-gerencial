@@ -82,6 +82,7 @@ body:not([data-edita]) .so-edita{display:none !important}
 .cf>span:not(.farol){min-width:62px;text-align:right}
 .rl-tab .cf>span:not(.farol){min-width:12mm}
 td.quebra{white-space:normal;min-width:220px}
+#tab-wla td{vertical-align:top}#tab-wla td.quebra.estreita{min-width:110px}#tab-wla td.quebra.larga{min-width:340px}
 .barrinha{display:inline-block;height:8px;width:calc(var(--w) * .6);max-width:60px;background:var(--st-critico);border-radius:0 4px 4px 0;margin-right:6px;vertical-align:0}
 
 /* fechar semana */
