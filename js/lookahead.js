@@ -1,0 +1,145 @@
+/* Six Week Look Ahead (6WLA): leitura da planilha de controle "WS-F3-ENG-CON-PLC-PLN-6WL-…xlsx" e a aba do painel.
+   Lê só 00_Setup (semanas W-1 a W6 e data da reunião), 01_Lookahead_Atividades e 02_Plano_Restricoes; o
+   dashboard da planilha é refeito aqui, com as mesmas regras: a semana da atividade é a do início de tendência,
+   bloqueada = tem restrição pendente, a semana da restrição é a "Semana da Ação" e o IRR = removidas no prazo ÷ concluídas.
+   As colunas são achadas pelo texto do cabeçalho, não pela posição. */
+import { $, esc, nf, fP, fBR } from "./util.js";
+
+const norm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+const iso = (v) => (v instanceof Date ? `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, "0")}-${String(v.getDate()).padStart(2, "0")}` : null);
+const txt = (v) => (v == null ? null : String(v).trim() || null);
+export const SEMANAS = ["W-1", "W0", "W1", "W2", "W3", "W4", "W5", "W6"];
+
+const aba = (nomes, re) => nomes.find((n) => re.test(norm(n)));
+/** Abas da 6WLA, ou null se a planilha não é a da 6WLA. */
+export function abasLookahead(nomes) {
+  const a = [aba(nomes, /setup/), aba(nomes, /lookahead_atividades/), aba(nomes, /plano_restric/)];
+  return a.every(Boolean) ? a : null;
+}
+
+function tabela(ws, XLSX, nome, COLS) {
+  const L = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null, blankrows: false });
+  const h = L.findIndex((l) => l.some((c) => norm(c) === "item") && l.length > 10);
+  if (h < 0) throw new Error(`6WLA: não achei o cabeçalho (Item) na aba ${nome}`);
+  const col = {};
+  for (const [k, t] of Object.entries(COLS)) {
+    col[k] = L[h].findIndex((c) => norm(c).startsWith(t));
+    if (col[k] < 0) throw new Error(`6WLA: falta a coluna "${t}" na aba ${nome}`);
+  }
+  return L.slice(h + 1).filter((l) => l[0] != null && l[0] !== "").map((l) => Object.fromEntries(Object.keys(COLS).map((k) => [k, l[col[k]]])));
+}
+
+const C_ATIV = { id: "coluna1", p6: "id p6", macro: "macrofrente", disc: "disciplina", nome: "atividade / pacote", resp: "last planner",
+  iniB: "inicio baseline", fimB: "termino baseline", iniT: "inicio tendencia", fimT: "termino tendencia",
+  semIniB: "semana inicio baseline", semFimB: "semana termino baseline", semIniT: "semana inicio tendencia", semFimT: "semana termino tendencia",
+  crit: "caminho critico", prog: "programacao semanal", totR: "total restricoes", pendR: "restricoes pendentes", status: "status make-ready", fin: "finalizada" };
+const C_REST = { id: "id restricao", ativId: "id 6wla", ativ: "atividade relacionada", crit: "critica", cat: "categoria", desc: "descricao do impedimento",
+  acao: "acao de desimpedimento", resp: "responsavel", area: "area / empresa", follow: "follow-up", reprog: "reprog", limite: "data limite",
+  comprom: "data compromissada", replan: "data replanejada", real: "data real", status: "status restricao", sem: "semana da acao", noPrazo: "removida no prazo" };
+
+export function lerLookahead(wb, XLSX, [aSetup, aAtiv, aRest], nomeArquivo = "") {
+  const S = XLSX.utils.sheet_to_json(wb.Sheets[aSetup], { header: 1, raw: true, defval: null, blankrows: false });
+  const semanas = [];
+  let reuniao = null;
+  for (const l of S) {
+    const v = l.filter((c) => c != null && c !== "");
+    const i = v.findIndex((c) => /data da reuni/i.test(String(c)));
+    if (i >= 0 && v[i + 1] instanceof Date) reuniao = iso(v[i + 1]);
+    if (SEMANAS.includes(String(v[0]).trim()) && v[2] instanceof Date) semanas.push({ w: String(v[0]).trim(), ini: iso(v[2]), fim: iso(v[3]), foco: txt(v[5]) });
+  }
+  if (semanas.length !== SEMANAS.length) throw new Error(`6WLA: a aba ${aSetup} deveria ter as semanas W-1 a W6 (achei ${semanas.length})`);
+  reuniao ||= semanas[1].ini;
+
+  const A = tabela(wb.Sheets[aAtiv], XLSX, aAtiv, C_ATIV);
+  const R = tabela(wb.Sheets[aRest], XLSX, aRest, C_REST);
+  const dentro = (a) => [a.semIniT, a.semFimT, a.semIniB, a.semFimB].some((w) => SEMANAS.includes(w));
+  // só as atividades que tocam o horizonte (as outras pesam no banco e não aparecem)
+  const ativ = A.filter(dentro).map((a) => ({ id: txt(a.id), p6: txt(a.p6), macro: txt(a.macro), disc: txt(a.disc), nome: txt(a.nome), resp: txt(a.resp),
+    iniB: iso(a.iniB), fimB: iso(a.fimB), iniT: iso(a.iniT), fimT: iso(a.fimT), sem: txt(a.semIniT), semFim: txt(a.semFimT),
+    crit: norm(a.crit) === "sim", prog: +a.prog > 0, pendR: +a.pendR || 0, status: txt(a.status), fin: txt(a.fin) }));
+
+  const concl = (r) => norm(r.status) === "concluida";
+  const vencida = (r) => !concl(r) && (iso(r.replan) || iso(r.comprom) || "9999") < reuniao;
+  const funil = SEMANAS.map((w) => {
+    const a = A.filter((x) => x.semIniT === w), r = R.filter((x) => x.sem === w);
+    return { w, ativ: a.length, bloq: a.filter((x) => +x.pendR > 0).length, rest: r.length, conc: r.filter(concl).length, atras: r.filter(vencida).length };
+  });
+  const agrupar = (chave) => {
+    const m = new Map();
+    for (const r of R) {
+      const k = txt(r[chave]) || "(sem)", g = m.get(k) || { nome: k, area: txt(r.area), tot: 0, conc: 0, noPrazo: 0, atras: 0 };
+      g.tot++; if (concl(r)) g.conc++; if (concl(r) && norm(r.noPrazo) === "sim") g.noPrazo++; if (vencida(r)) g.atras++;
+      m.set(k, g);
+    }
+    return [...m.values()].sort((a, b) => b.tot - a.tot);
+  };
+  const conc = R.filter(concl);
+  const abertas = R.filter((r) => !concl(r)).map((r) => ({ id: txt(r.id), ativId: txt(r.ativId), ativ: txt(r.ativ), crit: norm(r.crit) === "sim", cat: txt(r.cat),
+    desc: txt(r.desc), acao: txt(r.acao), resp: txt(r.resp), follow: txt(r.follow), reprog: +r.reprog || 0, limite: iso(r.limite),
+    comprom: iso(r.comprom), replan: iso(r.replan), status: txt(r.status), sem: txt(r.sem), atras: vencida(r) }));
+  return { versao: 1, arquivo: nomeArquivo, reuniao, semanas, ativ, funil, abertas, categorias: agrupar("cat"), responsaveis: agrupar("resp"),
+    totais: { ativ: A.length, bloq: A.filter((x) => +x.pendR > 0).length, rest: R.length, conc: conc.length,
+      noPrazo: conc.filter((r) => norm(r.noPrazo) === "sim").length, atras: R.filter(vencida).length } };
+}
+
+export const resumoLookahead = (d) => ({ arquivo: d.arquivo, reuniao: d.reuniao, abertas: d.abertas.length, irr: d.totais.conc ? d.totais.noPrazo / d.totais.conc : null });
+
+/* ======================================================================= aba */
+const card = (l, v, sub, cls = "") => `<div class="card kpi ${cls}"><span class="l">${l}</span><span class="v">${v}</span><span class="l">${sub}</span></div>`;
+const n0 = (v) => nf(0).format(v ?? 0);
+const pct = (a, b) => (b ? fP(a / b, 0) : "—");
+function pill(s, atras) {
+  const n = norm(s);
+  const cls = atras || /bloquead/.test(n) ? "bad" : /tratamento|replanejad/.test(n) ? "aten" : /liberada|sem restri|concluid|no prazo/.test(n) ? "ok" : "bas";
+  return s ? `<span class="pill ${cls}">${esc(atras ? "Vencida" : s)}</span>` : "";
+}
+
+/** ctx: { doc, semana (filtro da lista: "todas" ou W-1…W6), aoFiltrar(w) } */
+export function desenharLookahead({ doc: d, semana = "todas", aoFiltrar }) {
+  const T = d.totais, W = Object.fromEntries(d.semanas.map((s) => [s.w, s]));
+  const hor = d.funil.filter((f) => f.w !== "W-1"), ativH = hor.reduce((s, f) => s + f.ativ, 0), bloqH = hor.reduce((s, f) => s + f.bloq, 0);
+  const crit = d.abertas.filter((r) => r.crit).length, repl = d.abertas.filter((r) => /replanejad/.test(norm(r.status))).length;
+  $("#wFonte").textContent = `Reunião de ${fBR(d.reuniao)} · horizonte de ${fBR(W.W1.ini)} a ${fBR(W.W6.fim)}`;
+  $("#wKpis").innerHTML = card("Atividades no horizonte", n0(ativH), `W0 a W6 · ${n0(bloqH)} bloqueadas`, bloqH ? "neg" : "")
+    + card("Restrições abertas", n0(d.abertas.length), `${n0(crit)} em atividades críticas · ${n0(repl)} replanejadas`)
+    + card("Restrições vencidas", n0(T.atras), "abertas com a data compromissada já passada", T.atras ? "neg" : "pos")
+    + card("IRR acumulado", pct(T.noPrazo, T.conc), `${n0(T.noPrazo)} de ${n0(T.conc)} removidas no prazo · meta ≥ 85%`, T.conc && T.noPrazo / T.conc < 0.85 ? "neg" : "pos")
+    + card("Restrições mapeadas", n0(T.rest), `${n0(T.conc)} concluídas (${pct(T.conc, T.rest)})`);
+
+  $("#wFunil").innerHTML = `<thead><tr><th>Semana</th><th>Período</th><th>Foco</th><th class="num">Atividades</th><th class="num">Bloqueadas</th>
+    <th class="num">Restrições</th><th class="num">Concluídas</th><th class="num">Abertas</th><th class="num">Vencidas</th><th class="num">Desimpedidas</th></tr></thead><tbody>`
+    + d.funil.map((f) => `<tr${f.w === "W0" ? ' class="sel"' : ""}><td><b>${f.w}</b></td><td>${fBR(W[f.w].ini)} a ${fBR(W[f.w].fim)}</td><td class="muted">${esc(W[f.w].foco || "")}</td>
+      <td class="num">${n0(f.ativ)}</td><td class="num">${f.bloq ? `<b class="neg">${n0(f.bloq)}</b>` : "0"}</td><td class="num">${n0(f.rest)}</td><td class="num">${n0(f.conc)}</td>
+      <td class="num">${n0(f.rest - f.conc)}</td><td class="num">${f.atras ? `<b class="neg">${n0(f.atras)}</b>` : "0"}</td><td class="num">${pct(f.ativ - f.bloq, f.ativ)}</td></tr>`).join("") + "</tbody>";
+
+  const linhas = (L, area) => L.map((g) => `<tr><td>${esc(g.nome)}</td>${area ? `<td class="muted">${esc(g.area || "")}</td>` : ""}<td class="num">${n0(g.tot)}</td>
+    <td class="num">${n0(g.conc)}</td><td class="num">${n0(g.tot - g.conc)}</td><td class="num">${g.atras ? `<b class="neg">${n0(g.atras)}</b>` : "0"}</td>
+    <td class="num">${pct(g.noPrazo, g.conc)}</td></tr>`).join("");
+  const cab = (n, area) => `<thead><tr><th>${n}</th>${area ? "<th>Área</th>" : ""}<th class="num">Total</th><th class="num">Concl.</th><th class="num">Abertas</th><th class="num">Vencidas</th><th class="num">IRR</th></tr></thead>`;
+  $("#wCat").innerHTML = cab("Categoria") + `<tbody>${linhas(d.categorias)}</tbody>`;
+  $("#wResp").innerHTML = cab("Responsável", true) + `<tbody>${linhas(d.responsaveis, true)}</tbody>`;
+
+  const ord = (r) => SEMANAS.indexOf(r.sem) < 0 ? 99 : SEMANAS.indexOf(r.sem);
+  const rs = [...d.abertas].sort((a, b) => b.atras - a.atras || b.crit - a.crit || ord(a) - ord(b) || String(a.replan || a.comprom).localeCompare(String(b.replan || b.comprom)));
+  $("#wAbertasN").textContent = `${n0(rs.length)} abertas · vencidas e críticas primeiro`;
+  $("#wAbertas").innerHTML = `<thead><tr><th>Restrição</th><th>Atividade</th><th>Impedimento / ação</th><th>Responsável</th><th>Semana</th><th>Prazo</th><th>Situação</th></tr></thead><tbody>`
+    + rs.map((r) => `<tr><td><b>${esc(r.id)}</b><br><span class="muted">${esc(r.cat || "")}</span></td>
+      <td>${r.crit ? '<span class="pill bad" title="Caminho crítico">crítica</span> ' : ""}${esc(r.ativ || "")}<br><span class="muted">${esc(r.ativId || "")}</span></td>
+      <td>${esc(r.desc || "")}${r.acao ? `<br><span class="muted">→ ${esc(r.acao)}</span>` : ""}${r.follow ? `<br><span class="muted">${esc(r.follow)}</span>` : ""}</td>
+      <td>${esc(r.resp || "")}</td><td>${esc(r.sem || "")}</td>
+      <td>${r.replan ? `${fBR(r.replan)}<br><span class="muted">compr. ${fBR(r.comprom)}${r.reprog ? ` · ${r.reprog}× reprog.` : ""}</span>` : fBR(r.comprom)}</td>
+      <td>${pill(r.status, r.atras)}</td></tr>`).join("") + "</tbody>";
+
+  const sel = $("#wSemana");
+  sel.innerHTML = `<option value="todas">W0 a W6</option>` + SEMANAS.map((w) => `<option value="${w}">${w} · ${fBR(W[w].ini)}</option>`).join("");
+  sel.value = semana; sel.onchange = () => aoFiltrar(sel.value);
+  const as = d.ativ.filter((a) => (semana === "todas" ? SEMANAS.slice(1).includes(a.sem) : a.sem === semana))
+    .sort((a, b) => (a.iniT || "").localeCompare(b.iniT || "") || (a.nome || "").localeCompare(b.nome || ""));
+  $("#wAtivN").textContent = `${n0(as.length)} atividades pelo início de tendência`;
+  $("#wAtiv").innerHTML = `<thead><tr><th>Atividade</th><th>Frente</th><th>Responsável</th><th>Início</th><th>Término</th><th class="num">Restr.</th><th>Make-ready</th></tr></thead><tbody>`
+    + as.map((a) => `<tr><td>${a.crit ? '<span class="pill bad" title="Caminho crítico">crítica</span> ' : ""}${esc(a.nome || "")}<br><span class="muted">${esc([a.id, a.p6].filter(Boolean).join(" · "))}${a.prog ? " · na programação" : ""}</span></td>
+      <td>${esc(a.macro || "")}<br><span class="muted">${esc(a.disc || "")}</span></td><td>${esc(a.resp || "")}</td>
+      <td>${fBR(a.iniT)}${a.iniB && a.iniB !== a.iniT ? `<br><span class="muted">LB ${fBR(a.iniB)}</span>` : ""}</td>
+      <td>${fBR(a.fimT)}${a.fimB && a.fimB !== a.fimT ? `<br><span class="muted">LB ${fBR(a.fimB)}</span>` : ""}</td>
+      <td class="num">${a.pendR ? `<b class="neg">${a.pendR}</b>` : "—"}</td><td>${pill(a.status)}</td></tr>`).join("") + "</tbody>";
+}

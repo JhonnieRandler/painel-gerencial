@@ -10,40 +10,41 @@
 <!-- versão dos arquivos: ao publicar uma alteração, troque o número em todos os lugares desta página
      (força o navegador a baixar a versão nova em vez de usar a do cache) -->
 <script type="importmap">{"imports":{
-  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.22r",
-  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.22r",
-  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.22r",
-  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.22r",
-  "./js/p6.js":"./js/p6.js?v=2026.12.22r",
-  "./js/recortes.js":"./js/recortes.js?v=2026.12.22r",
-  "./js/util.js":"./js/util.js?v=2026.12.22r",
-  "./js/programacao.js":"./js/programacao.js?v=2026.12.22r",
-  "./js/visoes.js":"./js/visoes.js?v=2026.12.22r",
-  "./js/visoes2.js":"./js/visoes2.js?v=2026.12.22r",
-  "./js/medicao.js":"./js/medicao.js?v=2026.12.22r",
-  "./js/analise.js":"./js/analise.js?v=2026.12.22r",
-  "./js/visaoAnalise.js":"./js/visaoAnalise.js?v=2026.12.22r",
-  "./js/relatorioAnalise.js":"./js/relatorioAnalise.js?v=2026.12.22r",
-  "./js/suprimentos.js":"./js/suprimentos.js?v=2026.12.22r",
-  "./js/efetivo.js":"./js/efetivo.js?v=2026.12.22r",
-  "./js/calculos.js":"./js/calculos.js?v=2026.12.22r",
-  "./js/graficos.js":"./js/graficos.js?v=2026.12.22r",
-  "./js/app.js":"./js/app.js?v=2026.12.22r",
-  "./js/conta.js":"./js/conta.js?v=2026.12.22r",
-  "./js/curvas.js":"./js/curvas.js?v=2026.12.22r",
-  "./js/recorte.js":"./js/recorte.js?v=2026.12.22r",
-  "./js/relatorio.js":"./js/relatorio.js?v=2026.12.22r",
-  "./js/fotos.js":"./js/fotos.js?v=2026.12.22r"}}</script>
+  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.22t",
+  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.22t",
+  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.22t",
+  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.22t",
+  "./js/p6.js":"./js/p6.js?v=2026.12.22t",
+  "./js/recortes.js":"./js/recortes.js?v=2026.12.22t",
+  "./js/util.js":"./js/util.js?v=2026.12.22t",
+  "./js/programacao.js":"./js/programacao.js?v=2026.12.22t",
+  "./js/visoes.js":"./js/visoes.js?v=2026.12.22t",
+  "./js/visoes2.js":"./js/visoes2.js?v=2026.12.22t",
+  "./js/medicao.js":"./js/medicao.js?v=2026.12.22t",
+  "./js/analise.js":"./js/analise.js?v=2026.12.22t",
+  "./js/visaoAnalise.js":"./js/visaoAnalise.js?v=2026.12.22t",
+  "./js/relatorioAnalise.js":"./js/relatorioAnalise.js?v=2026.12.22t",
+  "./js/suprimentos.js":"./js/suprimentos.js?v=2026.12.22t",
+  "./js/lookahead.js":"./js/lookahead.js?v=2026.12.22t",
+  "./js/efetivo.js":"./js/efetivo.js?v=2026.12.22t",
+  "./js/calculos.js":"./js/calculos.js?v=2026.12.22t",
+  "./js/graficos.js":"./js/graficos.js?v=2026.12.22t",
+  "./js/app.js":"./js/app.js?v=2026.12.22t",
+  "./js/conta.js":"./js/conta.js?v=2026.12.22t",
+  "./js/curvas.js":"./js/curvas.js?v=2026.12.22t",
+  "./js/recorte.js":"./js/recorte.js?v=2026.12.22t",
+  "./js/relatorio.js":"./js/relatorio.js?v=2026.12.22t",
+  "./js/fotos.js":"./js/fotos.js?v=2026.12.22t"}}</script>
 <!-- tema salvo aplicado já no carregamento (mesma chave dos outros controles) -->
 <script>try { const t = localStorage.getItem("dragagem.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="css/base.css?v=2026.12.22r">
-<link rel="stylesheet" href="css/app.css?v=2026.12.22r">
+<link rel="stylesheet" href="css/base.css?v=2026.12.22t">
+<link rel="stylesheet" href="css/app.css?v=2026.12.22t">
 </head>
 <!-- Painel restrito: só administradores (coleção acessos, a mesma dos outros controles). Sem login, a página
      não lê nada do banco; quem barra de verdade são as regras do Firestore (coleção "gerencial"). -->
 <body>
 <div id="carregando" class="carregando"></div>
-<script src="js/esqueleto.js?v=2026.12.22r"></script>
+<script src="js/esqueleto.js?v=2026.12.22t"></script>
 <header>
   <div class="marca">
     <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect class="lf" width="64" height="64" rx="14"/><path class="ll" d="M10 52 H54 M10 52 V12" stroke-width="2.2" stroke-opacity=".6" fill="none"/><path class="li-s" d="M12 50 C24 49 28 44 33 34 S44 16 54 14" fill="none" stroke-width="4" stroke-linecap="round"/><path class="li-t" d="M12 50 C22 49.5 28 47 33 40" fill="none" stroke-width="4" stroke-linecap="round"/></svg>
@@ -71,6 +72,7 @@
       <button data-tab="relatorio" class="on">Relatório A3</button>
       <button data-tab="painel">Curvas</button>
       <button data-tab="prog">Programação</button>
+      <button data-tab="wla">6WLA</button>
       <button data-tab="meses">4 meses</button>
       <button data-tab="fin">Financeiro</button>
       <button data-tab="efetivo">Efetivo</button>
@@ -162,6 +164,34 @@
           <div class="acoes ppc-barra"><span class="muted so-edita">Marque na coluna <b>Concl.</b> se cada atividade da semana foi concluída (S) ou não (N, com a causa); o PPC é recalculado na hora.</span>
             <button class="btn so-edita" id="pSalvarPpc" hidden>Salvar PPC</button><span class="muted" id="pPpcMsg"></span></div>
           <div class="scroll alto"><table class="tab-prog" id="pGantt"></table></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- SIX WEEK LOOK AHEAD -->
+    <section id="tab-wla" class="tab">
+      <div id="wVazio" class="info" hidden>Nenhuma 6WLA publicada ainda. Vá em <b>Fechar semana</b> e envie a planilha de controle da
+        6WLA (WS-F3-ENG-CON-PLC-PLN-6WL-…xlsx).</div>
+      <div id="wConteudo" hidden>
+        <div class="topo-card"><span class="muted" id="wFonte"></span></div>
+        <section class="grid kpis" id="wKpis"></section>
+        <section class="card" style="margin-top:12px">
+          <div class="topo-card"><h2>Funil de desimpedimento</h2><span class="muted">atividades pelo início de tendência · restrições pela semana da ação</span></div>
+          <div class="scroll"><table id="wFunil"></table></div>
+        </section>
+        <section class="grid two-eq" style="margin-top:12px">
+          <div class="card"><div class="topo-card"><h2>Restrições por categoria</h2><span class="muted">IRR = removidas no prazo ÷ concluídas</span></div>
+            <div class="scroll"><table id="wCat"></table></div></div>
+          <div class="card"><div class="topo-card"><h2>Restrições por responsável</h2><span class="muted">IRR individual</span></div>
+            <div class="scroll"><table id="wResp"></table></div></div>
+        </section>
+        <section class="card" style="margin-top:12px">
+          <div class="topo-card"><h2>Restrições abertas</h2><span class="muted" id="wAbertasN"></span></div>
+          <div class="scroll alto"><table id="wAbertas"></table></div>
+        </section>
+        <section class="card" style="margin-top:12px">
+          <div class="topo-card"><h2>Atividades do horizonte</h2><span class="muted" id="wAtivN"></span><label class="muted">Semana <select id="wSemana"></select></label></div>
+          <div class="scroll alto"><table id="wAtiv"></table></div>
         </section>
       </div>
     </section>
@@ -312,6 +342,7 @@
           <li><b>Boletim de medição:</b> a <b>Medição Cliente.xlsm</b> do BM do mês (são lidas só as abas RESUMO e CAPEX).</li>
           <li><b>Apropriação diária:</b> APROPRIACAO_DIARIA_CSD_aaaammdd.xlsx (a mais recente, que já traz todos os dias). Só as contagens são guardadas, nunca nomes.</li>
           <li><b>Histograma previsto:</b> HISTOGRAMA_PREVISTO_MO_rev2.csv, uma vez e de novo só quando a proposta mudar.</li>
+          <li><b>Six Week Look Ahead:</b> a planilha de controle da 6WLA (WS-F3-ENG-CON-PLC-PLN-6WL-…xlsx) da reunião da semana.</li>
           <li><b>Programação semanal:</b> a planilha CSD-PROGRAMACAO_SEMANAL-Sxx (.xlsx). Envie a da semana que começa e, se tiver, a da semana
             que terminou com “Concluída? (S/N)” preenchida, para apurar o PPC.</li>
         </ul>
@@ -341,6 +372,6 @@
 </main>
 <div class="dica" id="dica" role="tooltip" hidden></div>
 <div id="anRel" aria-hidden="true"></div>
-<script type="module" src="js/iniciar.js?v=2026.12.22r"></script>
+<script type="module" src="js/iniciar.js?v=2026.12.22t"></script>
 </body>
 </html>

@@ -13,6 +13,7 @@ import { ehMedicao, ABAS_MEDICAO, lerMedicao, resumoMedicao } from "./medicao.js
 import { ligarFotos } from "./fotos.js";
 import { abaSuprimentos, lerSuprimentos, resumoSuprimentos, situacaoSuprimentos, ETAPAS } from "./suprimentos.js";
 import { ehApropriacao, lerApropriacao, lerHistograma } from "./efetivo.js";
+import { abasLookahead, lerLookahead, resumoLookahead, desenharLookahead } from "./lookahead.js";
 import { desenharProgramacao, desenharJanela, ligarJanela } from "./visoes.js";
 import { desenharFinanceiro, desenharEfetivo, desenharConfigEfetivo } from "./visoes2.js";
 import { somar, serieMensal, semanasHtml, desenharMensal, posCorte } from "./curvas.js";
@@ -27,7 +28,7 @@ import { $, DIA, esc, nf, fP, fPP, fRel, fData, fDataC, fMes, fBR, fMesC, fMi, C
 const ST = { G: null, indice: null, retrato: null, cache: new Map(), grupo: "", abertos: new Set(), grupoMarcos: null,
   progs: new Map(), prog: null, aba: "relatorio", docs: new Map(), modoCurva: "mes" };
 // o relatório A3 é a primeira tela; "painel" = aba Curvas (curvas, quadros e EAP, com o recorte da EAP)
-const ABAS = ["relatorio", "painel", "prog", "meses", "fin", "efetivo", "analise", "fechar"];
+const ABAS = ["relatorio", "painel", "prog", "wla", "meses", "fin", "efetivo", "analise", "fechar"];
 
 /* ======================================================================= início */
 export async function iniciar({ G, indice }) {
@@ -104,6 +105,7 @@ function abrirAba(id) {
   if (id === "relatorio") abrirRelatorio();
   if (id === "fin") abrirFinanceiro();
   if (id === "efetivo") abrirEfetivo();
+  if (id === "wla") abrirLookahead();
   if (id === "analise") abrirAnalise({ G: ST.G, indice: () => ST.indice, lerDoc, recarregar: async () => { ST.indice = await ST.G.lerIndice(); } });
 }
 
@@ -186,6 +188,12 @@ async function lerDoc(col, id) {
   const k = col + "/" + id;
   if (!ST.docs.has(k)) ST.docs.set(k, await ST.G.lerDocumento(col, id));
   return ST.docs.get(k);
+}
+// 6WLA: a da reunião mais recente
+async function abrirLookahead(semana = "todas") {
+  const ult = Object.keys(ST.indice?.lookahead || {}).sort().at(-1), d = ult ? await lerDoc("lookahead", ult) : null;
+  $("#wVazio").hidden = !!d; $("#wConteudo").hidden = !d;
+  if (d) desenharLookahead({ doc: d, semana, aoFiltrar: abrirLookahead });
 }
 // A medição mais recente traz no quadro todos os BMs anteriores: o seletor lista os BMs dela.
 // BM da semana = o último com competência até o mês do corte.
@@ -617,6 +625,9 @@ async function adicionar(files) {
         } else if (abaSuprimentos(nomes)) {
           const aba = abaSuprimentos(nomes);
           a.doc = lerSuprimentos(XLSX.read(buf, { type: "array", cellDates: true, sheets: [aba] }), XLSX, aba, f.name); a.tipo = "suprimentos";
+        } else if (abasLookahead(nomes)) {
+          const abas = abasLookahead(nomes);
+          a.doc = lerLookahead(XLSX.read(buf, { type: "array", cellDates: true, sheets: abas }), XLSX, abas, f.name); a.tipo = "lookahead";
         } else if (ehApropriacao(nomes)) {
           a.doc = lerApropriacao(XLSX.read(buf, { type: "array", cellDates: true }), XLSX, f.name); a.tipo = a.doc ? "apropriacao" : null;
         } else {
@@ -639,6 +650,7 @@ function listarArquivos() {
   const rotDoc = (a) => a.tipo === "programacao" ? `<b>Programação semanal</b> <span class="muted">${a.prog.numero ? "S" + a.prog.numero + " · " : ""}${fBR(a.prog.inicio)} a ${fBR(a.prog.fim)}</span>`
     : a.tipo === "medicao" ? `<b>Boletim de medição</b> <span class="muted">BM ${a.doc.numero} · competência ${fMesC(a.doc.competencia)}</span>`
     : a.tipo === "suprimentos" ? `<b>Plano de suprimentos</b> <span class="muted">${a.doc.itens.length} itens · aba ${esc(a.doc.aba)}${a.doc.atualizado ? " · atualizado em " + fBR(a.doc.atualizado) : ""}</span>`
+    : a.tipo === "lookahead" ? `<b>Six Week Look Ahead</b> <span class="muted">reunião de ${fBR(a.doc.reuniao)} · ${a.doc.ativ.length} atividades no horizonte · ${a.doc.abertas.length} restrições abertas</span>`
     : a.tipo === "apropriacao" ? `<b>Apropriação diária</b> <span class="muted">${a.doc.nDias} dias · até ${fBR(a.doc.ultimoDia)}</span>`
     : a.tipo === "histograma" ? `<b>Histograma previsto</b> <span class="muted">${a.doc.funcoes.length} funções · ${esc(a.doc.fonte)}</span>`
     : `<span class="erro">${esc(a.erro || "não reconhecido")}</span>`;
@@ -745,6 +757,15 @@ function previaDocs(tam) {
         ${kpi("Ainda sem contrato", nf(0).format(s.porEtapa.slice(0, 4).reduce((a, b) => a + b, 0)), `${nf(0).format(s.porEtapa[3])} em contratação`)}
         ${kpi("Espaço no banco", tam(d), "substitui o plano anterior")}</div>`;
     }
+    if (tipo === "lookahead") {
+      const T = d.totais, ja = ST.indice?.lookahead?.[d.reuniao];
+      return `<h3 class="sub-graf">Six Week Look Ahead <span class="muted">${esc(d.arquivo)}</span></h3><div class="grid kpis">
+        ${kpi("Reunião", fBR(d.reuniao), `W1 a W6: ${fBR(d.semanas[2].ini)} a ${fBR(d.semanas[7].fim)}`)}
+        ${kpi("Atividades no horizonte", nf(0).format(d.ativ.length), `de ${nf(0).format(T.ativ)} na planilha · ${nf(0).format(T.bloq)} bloqueadas`)}
+        ${kpi("Restrições", nf(0).format(T.rest), `${nf(0).format(d.abertas.length)} abertas · IRR ${fP(T.conc ? T.noPrazo / T.conc : null, 0)}`)}
+        ${kpi("Espaço no banco", tam(d), "uma por reunião")}</div>
+        ${ja ? `<div class="info aviso">Já existe a 6WLA da reunião de ${fBR(d.reuniao)}: ela será substituída.</div>` : ""}`;
+    }
     if (tipo === "apropriacao") {
       const u = d.ultimo, nf0 = (v) => nf(0).format(v ?? 0);
       return `<h3 class="sub-graf">Apropriação diária <span class="muted">${esc(d.arquivo)} · só contagens, sem nomes</span></h3><div class="grid kpis">
@@ -805,14 +826,15 @@ async function publicar() {
       if (a.tipo === "medicao") { await ST.G.publicarDocumento("medicoes", d.competencia, d, { chave: "medicoes", sub: d.competencia, resumo: resumoMedicao(d) }, info(a)); feito.push(`BM ${d.numero}`); }
       if (a.tipo === "apropriacao") { await ST.G.publicarDocumento("efetivo", "apropriacao", d, { chave: "efetivo", sub: "apropriacao", resumo: { arquivo: d.arquivo, ultimoDia: d.ultimoDia, dias: d.nDias } }, info(a)); feito.push("apropriação"); }
       if (a.tipo === "suprimentos") { await ST.G.publicarDocumento("suprimentos", "plano", d, { chave: "suprimentos", resumo: resumoSuprimentos(d) }, info(a)); feito.push("plano de suprimentos"); }
+      if (a.tipo === "lookahead") { await ST.G.publicarDocumento("lookahead", d.reuniao, d, { chave: "lookahead", sub: d.reuniao, resumo: resumoLookahead(d) }, info(a)); feito.push(`6WLA de ${fBR(d.reuniao)}`); }
       if (a.tipo === "histograma") { await ST.G.publicarDocumento("efetivo", "histograma", d, { chave: "efetivo", sub: "histograma", resumo: { arquivo: d.arquivo, fonte: d.fonte } }, info(a)); feito.push("histograma previsto"); }
-      ST.docs.set(a.tipo === "medicao" ? "medicoes/" + d.competencia : a.tipo === "suprimentos" ? "suprimentos/plano" : "efetivo/" + a.tipo, d);
+      ST.docs.set(a.tipo === "medicao" ? "medicoes/" + d.competencia : a.tipo === "lookahead" ? "lookahead/" + d.reuniao : a.tipo === "suprimentos" ? "suprimentos/plano" : "efetivo/" + a.tipo, d);
     }
     ST.indice = await ST.G.lerIndice();
     preencherSemanas();
     if (FX.retrato) await carregarSemana(FX.retrato.corte);
     $("#fProg").innerHTML = `<span class="ok">Publicado: ${esc(feito.join(" e "))}.</span> <a href="#" id="verPainel">Ver no painel</a>`;
-    const destino = FX.cron ? "painel" : FX.progs?.length ? "prog" : FX.docs?.some((a) => a.tipo === "medicao") ? "fin" : FX.docs?.some((a) => a.tipo === "suprimentos") ? "relatorio" : "efetivo";
+    const destino = FX.cron ? "painel" : FX.progs?.length ? "prog" : FX.docs?.some((a) => a.tipo === "medicao") ? "fin" : FX.docs?.some((a) => a.tipo === "suprimentos") ? "relatorio" : FX.docs?.some((a) => a.tipo === "lookahead") ? "wla" : "efetivo";
     $("#verPainel").onclick = (e) => { e.preventDefault(); abrirAba(destino); };
   } catch (e) {
     console.error(e); $("#fProg").innerHTML = `<span class="erro">Falhou: ${esc(e.code === "permission-denied" ? "sem permissão (as regras do Firestore com a coleção gerencial já foram publicadas?)" : e.message || e)}</span>`;
