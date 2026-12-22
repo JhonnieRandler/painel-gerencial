@@ -2,8 +2,10 @@
    Lê só 00_Setup (semanas W-1 a W6 e data da reunião), 01_Lookahead_Atividades e 02_Plano_Restricoes; o
    dashboard da planilha é refeito aqui, com as mesmas regras: a semana da atividade é a do início de tendência,
    bloqueada = tem restrição pendente, a semana da restrição é a "Semana da Ação" e o IRR = removidas no prazo ÷ concluídas.
-   As colunas são achadas pelo texto do cabeçalho, não pela posição. */
+   As colunas são achadas pelo texto do cabeçalho, não pela posição.
+   Atividade com ID que existe no cronograma vigente não guarda nome, datas nem "crítica": a aba lê do cronograma. */
 import { $, esc, nf, fP, fBR } from "./util.js";
+import { diaParaISO } from "./p6.js";
 
 const norm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 const iso = (v) => (v instanceof Date ? `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, "0")}-${String(v.getDate()).padStart(2, "0")}` : null);
@@ -37,7 +39,8 @@ const C_REST = { id: "id restricao", ativId: "id 6wla", ativ: "atividade relacio
   acao: "acao de desimpedimento", resp: "responsavel", area: "area / empresa", follow: "follow-up", reprog: "reprog", limite: "data limite",
   comprom: "data compromissada", replan: "data replanejada", real: "data real", status: "status restricao", sem: "semana da acao", noPrazo: "removida no prazo" };
 
-export function lerLookahead(wb, XLSX, [aSetup, aAtiv, aRest], nomeArquivo = "") {
+/** idsCron: Set dos IDs do cronograma vigente (ou null: guarda tudo). */
+export function lerLookahead(wb, XLSX, [aSetup, aAtiv, aRest], nomeArquivo = "", idsCron = null) {
   const S = XLSX.utils.sheet_to_json(wb.Sheets[aSetup], { header: 1, raw: true, defval: null, blankrows: false });
   const semanas = [];
   let reuniao = null;
@@ -54,9 +57,10 @@ export function lerLookahead(wb, XLSX, [aSetup, aAtiv, aRest], nomeArquivo = "")
   const R = tabela(wb.Sheets[aRest], XLSX, aRest, C_REST);
   const dentro = (a) => [a.semIniT, a.semFimT, a.semIniB, a.semFimB].some((w) => SEMANAS.includes(w));
   // só as atividades que tocam o horizonte (as outras pesam no banco e não aparecem)
-  const ativ = A.filter(dentro).map((a) => ({ id: txt(a.id), p6: txt(a.p6), macro: txt(a.macro), disc: txt(a.disc), nome: txt(a.nome), resp: txt(a.resp),
-    iniB: iso(a.iniB), fimB: iso(a.fimB), iniT: iso(a.iniT), fimT: iso(a.fimT), sem: txt(a.semIniT), semFim: txt(a.semFimT),
-    crit: norm(a.crit) === "sim", prog: +a.prog > 0, pendR: +a.pendR || 0, status: txt(a.status), fin: txt(a.fin) }));
+  const ativ = A.filter(dentro).map((a) => {
+    const x = { id: txt(a.id), p6: txt(a.p6), macro: txt(a.macro), disc: txt(a.disc), resp: txt(a.resp), prog: +a.prog > 0, pendR: +a.pendR || 0, status: txt(a.status), fin: txt(a.fin) };
+    return idsCron?.has(x.p6) ? x : { ...x, nome: txt(a.nome), iniB: iso(a.iniB), fimB: iso(a.fimB), iniT: iso(a.iniT), fimT: iso(a.fimT), sem: txt(a.semIniT), crit: norm(a.crit) === "sim" };
+  });
 
   const concl = (r) => norm(r.status) === "concluida";
   const vencida = (r) => !concl(r) && (iso(r.replan) || iso(r.comprom) || "9999") < reuniao;
@@ -94,8 +98,8 @@ function pill(s, atras) {
   return s ? `<span class="pill ${cls}">${esc(atras ? "Vencida" : s)}</span>` : "";
 }
 
-/** ctx: { doc, semana (filtro da lista: "todas" ou W-1…W6), aoFiltrar(w) } */
-export function desenharLookahead({ doc: d, semana = "todas", aoFiltrar }) {
+/** ctx: { doc, cron (fonte do cronograma vigente ou null), semana (filtro da lista: "todas" ou W-1…W6), aoFiltrar(w) } */
+export function desenharLookahead({ doc: d, cron, semana = "todas", aoFiltrar }) {
   const T = d.totais, W = Object.fromEntries(d.semanas.map((s) => [s.w, s]));
   const hor = d.funil.filter((f) => f.w !== "W-1"), ativH = hor.reduce((s, f) => s + f.ativ, 0), bloqH = hor.reduce((s, f) => s + f.bloq, 0);
   const crit = d.abertas.filter((r) => r.crit).length, repl = d.abertas.filter((r) => /replanejad/.test(norm(r.status))).length;
@@ -133,7 +137,17 @@ export function desenharLookahead({ doc: d, semana = "todas", aoFiltrar }) {
   const sel = $("#wSemana");
   sel.innerHTML = `<option value="todas">W0 a W6</option>` + SEMANAS.map((w) => `<option value="${w}">${w} · ${fBR(W[w].ini)}</option>`).join("");
   sel.value = semana; sel.onchange = () => aoFiltrar(sel.value);
-  const as = d.ativ.filter((a) => (semana === "todas" ? SEMANAS.slice(1).includes(a.sem) : a.sem === semana))
+  // atividades ligadas ao cronograma: nome, datas e "crítica" do cronograma vigente; a semana sai do início de tendência
+  const C = cron?.C, porId = new Map((cron?.ativ || []).map((x) => [x[C.id], x]));
+  const semDe = (i) => !i ? null : d.semanas.find((s) => i >= s.ini && i <= s.fim)?.w || (i < d.semanas[0].ini ? "Antes" : "Depois");
+  const ativ = d.ativ.map((a) => {
+    if (a.nome != null) return a;
+    const x = porId.get(a.p6);
+    if (!x) return { ...a, nome: `${a.p6} (fora do cronograma vigente)` };
+    const iniT = diaParaISO(x[C.ini]);
+    return { ...a, nome: x[C.nome], iniT, fimT: diaParaISO(x[C.fim]), iniB: diaParaISO(x[C.blIni]), fimB: diaParaISO(x[C.blFim]), sem: semDe(iniT), crit: !!x[C.critica] };
+  });
+  const as = ativ.filter((a) => (semana === "todas" ? SEMANAS.slice(1).includes(a.sem) : a.sem === semana))
     .sort((a, b) => (a.iniT || "").localeCompare(b.iniT || "") || (a.nome || "").localeCompare(b.nome || ""));
   $("#wAtivN").textContent = `${n0(as.length)} atividades pelo início de tendência`;
   $("#wAtiv").innerHTML = `<thead><tr><th>Atividade</th><th>Frente</th><th>Responsável</th><th>Início</th><th>Término</th><th class="num">Restr.</th><th>Make-ready</th></tr></thead><tbody>`

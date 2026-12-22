@@ -193,7 +193,7 @@ async function lerDoc(col, id) {
 async function abrirLookahead(semana = "todas") {
   const ult = Object.keys(ST.indice?.lookahead || {}).sort().at(-1), d = ult ? await lerDoc("lookahead", ult) : null;
   $("#wVazio").hidden = !!d; $("#wConteudo").hidden = !d;
-  if (d) desenharLookahead({ doc: d, semana, aoFiltrar: abrirLookahead });
+  if (d) desenharLookahead({ doc: d, cron: await garantirFonte(), semana, aoFiltrar: abrirLookahead });
 }
 // A medição mais recente traz no quadro todos os BMs anteriores: o seletor lista os BMs dela.
 // BM da semana = o último com competência até o mês do corte.
@@ -627,7 +627,8 @@ async function adicionar(files) {
           a.doc = lerSuprimentos(XLSX.read(buf, { type: "array", cellDates: true, sheets: [aba] }), XLSX, aba, f.name); a.tipo = "suprimentos";
         } else if (abasLookahead(nomes)) {
           const abas = abasLookahead(nomes);
-          a.doc = lerLookahead(XLSX.read(buf, { type: "array", cellDates: true, sheets: abas }), XLSX, abas, f.name); a.tipo = "lookahead";
+          const F = await garantirFonte();   // datas das atividades com ID do P6 ficam só no cronograma
+          a.doc = lerLookahead(XLSX.read(buf, { type: "array", cellDates: true, sheets: abas }), XLSX, abas, f.name, F && new Set(F.ativ.map((x) => x[F.C.id]))); a.tipo = "lookahead";
         } else if (ehApropriacao(nomes)) {
           a.doc = lerApropriacao(XLSX.read(buf, { type: "array", cellDates: true }), XLSX, f.name); a.tipo = a.doc ? "apropriacao" : null;
         } else {

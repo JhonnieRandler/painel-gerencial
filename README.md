@@ -81,7 +81,8 @@ gerencial/painel                 índice: última semana e resumo de cada semana
   efetivo/apropriacao            último dia + quadro do último dia de cada mês (sem nomes)              ~21 KB
   efetivo/histograma             histograma previsto da proposta (MO por função e mês)                  ~8 KB
   efetivo/config                 funções agrupadas e classe MOI/MOD definida pelo usuário               ~2 KB
-  lookahead/{aaaa-mm-dd}         6WLA da reunião: semanas, atividades do horizonte, funil, restrições abertas ~250 KB
+  lookahead/{aaaa-mm-dd}         6WLA da reunião: semanas, funil, restrições abertas e atividades do horizonte
+                                 (com ID no cronograma vigente: sem nome nem datas, lidos do cronograma)   ~130 KB
   notas/{aaaa-mm-dd}             pontos de atenção da semana (relatório A3)                              <1 KB
   publicacoes/{auto}             histórico de publicações (quem, quando, quais arquivos)
 ```
