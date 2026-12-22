@@ -168,7 +168,7 @@ export function desenharJanela({ retrato }) {
     const gi = Math.min(...as.map((a) => a[C.ini] ?? a[C.blIni] ?? Infinity)), gf = Math.max(...as.map((a) => a[C.fim] ?? a[C.blFim] ?? -Infinity));
     const n1 = k.includes(",") ? nomeG.get(k.split(",")[0]) : null, nc = as.filter((a) => a[C.critica] && a[C.status] !== 2).length;
     const piorD = Math.max(...as.map((a) => delta(a) ?? -Infinity));
-    corpo += `<tr class="gt-grupo click" data-g="${esc(k)}"><td><b class="seta">${aberto ? "▾" : "▸"}</b> ${esc(nomeG.get(k) || k)}
+    corpo += `<tr tabindex="0" class="gt-grupo click" data-g="${esc(k)}"><td><b class="seta">${aberto ? "▾" : "▸"}</b> ${esc(nomeG.get(k) || k)}
         <div class="muted peq">${n1 ? esc(n1) + " · " : ""}${as.length} atividades${nc ? ` · ${nc} críticas` : ""}</div></td>
       <td class="num">${fDataC(gi)}</td><td class="num">${fDataC(gf)}</td><td class="num">${Number.isFinite(piorD) ? fDelta(piorD) : ""}</td>
       <td class="gt" ${fundo}><i class="gt-resumo" style="left:${x(gi)}%;width:${x(gf + 1) - x(gi)}%"></i></td></tr>`;

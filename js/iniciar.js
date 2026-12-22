@@ -4,17 +4,12 @@
    3. lê o índice das semanas publicadas e abre o app (js/app.js).
    A página só decide o que mostra: as regras do Firestore recusam no servidor qualquer leitura da coleção
    "gerencial" para quem não é administrador ou gerente, e qualquer gravação de quem não é administrador. */
-import { ligarAnalytics } from "../firebase/firebase-init.js";
+import { ligarAnalytics } from "../../controles/firebase/firebase-init.js";
+import { lerSessao } from "../../controles/js/sessao.js";
+import "../../controles/js/teclado.js";
+import { montar as montarConta } from "../../controles/js/conta.js";
 
 const aviso = (msg) => { const el = document.getElementById("sk-texto"); if (el) el.textContent = msg; };
-const jaEntrou = () => { try { return ["dragagem.conta", "otws.conta"].some((k) => localStorage.getItem(k) === "1"); } catch (e) { return false; } };
-
-async function lerSessao() {
-  if (!jaEntrou()) return { email: null, papel: null };
-  try { return await (await import("../firebase/conta.js")).sessao(); }
-  catch (e) { console.warn("Login:", e); return { email: null, papel: null, erro: e }; }
-}
-
 // tema claro/escuro (mesma chave dos outros controles)
 document.getElementById("btnTema").onclick = () => {
   const el = document.documentElement;
@@ -40,7 +35,8 @@ async function iniciar() {
   aviso("Verificando o acesso…");
   const ses = await lerSessao();
   window.SESSAO = ses;
-  (await import("./conta.js")).montar(ses);
+  montarConta(ses, { semAcesso: "nenhum neste painel",
+    entrar: "Entre com a sua conta Google. Este painel é restrito aos administradores e gerentes (a mesma lista de acessos dos outros controles da obra)." });
   const fim = () => { { const c = document.getElementById("carregando"); c.classList.add("sai"); setTimeout(() => (c.hidden = true), 400); } document.body.classList.add("pronto"); };
 
   if (!ses.gerencial) {
@@ -65,7 +61,7 @@ async function iniciar() {
     const b = document.getElementById("bloqueio"); b.hidden = false;
     b.querySelector("h2").textContent = "Regras do Firestore desatualizadas";
     document.getElementById("bloqueioTxt").textContent = (ses.papel === "admin" ? "Você é administrador" : "Você tem acesso ao Painel Gerencial") + ", mas o banco ainda recusa a coleção \"gerencial\". "
-      + "Publique o arquivo firebase/firestore.rules deste painel no console do Firebase (Firestore Database › Regras) e recarregue.";
+      + "Publique o arquivo firebase/firestore.rules do repositório controles no console do Firebase (Firestore Database › Regras) e recarregue.";
     fim();
     return;
   }

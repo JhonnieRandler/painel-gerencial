@@ -10,41 +10,44 @@
 <!-- versão dos arquivos: ao publicar uma alteração, troque o número em todos os lugares desta página
      (força o navegador a baixar a versão nova em vez de usar a do cache) -->
 <script type="importmap">{"imports":{
-  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.23j",
-  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.23j",
-  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.23j",
-  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.23j",
-  "./js/p6.js":"./js/p6.js?v=2026.12.23j",
-  "./js/recortes.js":"./js/recortes.js?v=2026.12.23j",
-  "./js/util.js":"./js/util.js?v=2026.12.23j",
-  "./js/programacao.js":"./js/programacao.js?v=2026.12.23j",
-  "./js/visoes.js":"./js/visoes.js?v=2026.12.23j",
-  "./js/visoes2.js":"./js/visoes2.js?v=2026.12.23j",
-  "./js/medicao.js":"./js/medicao.js?v=2026.12.23j",
-  "./js/analise.js":"./js/analise.js?v=2026.12.23j",
-  "./js/visaoAnalise.js":"./js/visaoAnalise.js?v=2026.12.23j",
-  "./js/relatorioAnalise.js":"./js/relatorioAnalise.js?v=2026.12.23j",
-  "./js/suprimentos.js":"./js/suprimentos.js?v=2026.12.23j",
-  "./js/lookahead.js":"./js/lookahead.js?v=2026.12.23j",
-  "./js/efetivo.js":"./js/efetivo.js?v=2026.12.23j",
-  "./js/calculos.js":"./js/calculos.js?v=2026.12.23j",
-  "./js/graficos.js":"./js/graficos.js?v=2026.12.23j",
-  "./js/app.js":"./js/app.js?v=2026.12.23j",
-  "./js/conta.js":"./js/conta.js?v=2026.12.23j",
-  "./js/curvas.js":"./js/curvas.js?v=2026.12.23j",
-  "./js/recorte.js":"./js/recorte.js?v=2026.12.23j",
-  "./js/relatorio.js":"./js/relatorio.js?v=2026.12.23j",
-  "./js/fotos.js":"./js/fotos.js?v=2026.12.23j"}}</script>
+  "../controles/firebase/firebase-init.js":"../controles/firebase/firebase-init.js?v=2026.12.24a",
+  "../controles/firebase/controles.js":"../controles/firebase/controles.js?v=2026.12.24a",
+  "../controles/firebase/conta.js":"../controles/firebase/conta.js?v=2026.12.24a",
+  "../controles/js/conta.js":"../controles/js/conta.js?v=2026.12.24a",
+  "../controles/js/sessao.js":"../controles/js/sessao.js?v=2026.12.24a",
+  "../controles/js/teclado.js":"../controles/js/teclado.js?v=2026.12.24a",
+  "./firebase/gerencial.js":"./firebase/gerencial.js?v=2026.12.24a",
+  "./js/p6.js":"./js/p6.js?v=2026.12.24a",
+  "./js/recortes.js":"./js/recortes.js?v=2026.12.24a",
+  "./js/util.js":"./js/util.js?v=2026.12.24a",
+  "./js/programacao.js":"./js/programacao.js?v=2026.12.24a",
+  "./js/visoes.js":"./js/visoes.js?v=2026.12.24a",
+  "./js/visoes2.js":"./js/visoes2.js?v=2026.12.24a",
+  "./js/medicao.js":"./js/medicao.js?v=2026.12.24a",
+  "./js/analise.js":"./js/analise.js?v=2026.12.24a",
+  "./js/visaoAnalise.js":"./js/visaoAnalise.js?v=2026.12.24a",
+  "./js/relatorioAnalise.js":"./js/relatorioAnalise.js?v=2026.12.24a",
+  "./js/suprimentos.js":"./js/suprimentos.js?v=2026.12.24a",
+  "./js/lookahead.js":"./js/lookahead.js?v=2026.12.24a",
+  "./js/efetivo.js":"./js/efetivo.js?v=2026.12.24a",
+  "./js/calculos.js":"./js/calculos.js?v=2026.12.24a",
+  "./js/graficos.js":"./js/graficos.js?v=2026.12.24a",
+  "./js/app.js":"./js/app.js?v=2026.12.24a",
+  "./js/curvas.js":"./js/curvas.js?v=2026.12.24a",
+  "./js/recorte.js":"./js/recorte.js?v=2026.12.24a",
+  "./js/relatorio.js":"./js/relatorio.js?v=2026.12.24a",
+  "./js/fotos.js":"./js/fotos.js?v=2026.12.24a"}}</script>
 <!-- tema salvo aplicado já no carregamento (mesma chave dos outros controles) -->
 <script>try { const t = localStorage.getItem("dragagem.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="css/base.css?v=2026.12.23j">
-<link rel="stylesheet" href="css/app.css?v=2026.12.23j">
+<link rel="stylesheet" href="../controles/css/base.css?v=2026.12.24a">
+<link rel="stylesheet" href="../controles/css/painel.css?v=2026.12.24a">
+<link rel="stylesheet" href="css/app.css?v=2026.12.24a">
 </head>
 <!-- Painel restrito: só administradores (coleção acessos, a mesma dos outros controles). Sem login, a página
      não lê nada do banco; quem barra de verdade são as regras do Firestore (coleção "gerencial"). -->
 <body>
 <div id="carregando" class="carregando"></div>
-<script src="js/esqueleto.js?v=2026.12.23j"></script>
+<script src="js/esqueleto.js?v=2026.12.24a"></script>
 <header>
   <div class="marca">
     <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect class="lf" width="64" height="64" rx="14"/><path class="ll" d="M8 50 H56" stroke-width="2" stroke-opacity=".7" stroke-dasharray="3 2.5"/><g class="li"><rect x="11" y="36" width="8" height="12" rx="1.5"/><rect x="23" y="28" width="8" height="20" rx="1.5"/><rect x="35" y="21" width="8" height="27" rx="1.5"/><rect x="47" y="13" width="8" height="35" rx="1.5"/></g></svg>
@@ -381,6 +384,6 @@
 </main>
 <div class="dica" id="dica" role="tooltip" hidden></div>
 <div id="anRel" aria-hidden="true"></div>
-<script type="module" src="js/iniciar.js?v=2026.12.23j"></script>
+<script type="module" src="js/iniciar.js?v=2026.12.24a"></script>
 </body>
 </html>

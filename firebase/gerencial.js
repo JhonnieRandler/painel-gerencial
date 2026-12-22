@@ -1,6 +1,6 @@
 /* Dados do Painel Gerencial no Firestore — coleção própria "gerencial", fora de "controles", para que
    nenhuma regra dos outros controles (leitura pública, editores) se aplique a ela. Só administradores
-   leem e gravam (ver firebase/firestore.rules).
+   leem e gravam (ver controles/firebase/firestore.rules).
 
    gerencial/painel                          índice: última semana publicada e um resumo de cada semana
      retratos/{aaaa-mm-dd}                   RETRATO da semana (data de corte): KPIs, curvas por EAP, marcos,
@@ -21,7 +21,7 @@
 
    Os dados vão como texto JSON no campo "dados": o Firestore não aceita listas dentro de listas, e
    assim cada parte é um documento só (uma leitura). */
-import { db } from "./firebase-init.js";
+import { db } from "../../controles/firebase/firebase-init.js";
 import {
   doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, collection, serverTimestamp, writeBatch, deleteField, FieldPath,
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";

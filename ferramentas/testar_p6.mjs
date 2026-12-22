@@ -1,5 +1,6 @@
 // Teste local do leitor do P6 e dos cálculos com os arquivos da pasta (fora do repositório).
 // Uso: node ferramentas/testar_p6.mjs "C:\Projetos\Avanco\gerencial\BI"
+import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { identificar, montarCronograma, diaParaISO, RECURSO_PESO } from "../js/p6.js";
@@ -35,3 +36,12 @@ console.log(JSON.stringify(r.kpis, null, 1));
 console.log(r.grupos.filter((g) => g.nivel <= 2).map((g) => `${g.path.padEnd(6)} ${g.nome.slice(0, 40).padEnd(40)} peso ${(g.peso * 100).toFixed(2)}% prev ${(g.acPrev * 100).toFixed(2)} real ${(g.acReal * 100).toFixed(2)}`).join("\n"));
 console.log("impacto", r.impacto.slice(0, 5));
 console.log("marcos", r.marcos.slice(0, 5));
+
+// o que tem de valer em qualquer semana
+const total = (o) => Object.values(o).reduce((s, v) => s + v, 0);
+const confere = (x, nome) => assert.ok(Math.abs(total(x.mensal.tend) / total(x.mensal.prev) - 1) < 0.001, `tendência não fecha em 100% (${nome})`);
+confere(c, "com Project_EPS");
+const { eps, ...semEps } = arqs, c2 = montarCronograma(semEps);
+confere(c2, "sem Project_EPS"); assert.equal(c2.projeto.dataDate, c.projeto.dataDate, "data de corte sem Project_EPS");
+assert.ok(r.kpis.realAcum >= 0 && r.kpis.realAcum <= 1.0001 && r.kpis.lbAcum <= 1.0001, "avanço fora de 0 a 100%");
+console.log("ok");

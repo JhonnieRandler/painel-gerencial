@@ -5,6 +5,7 @@
    Programação e 4 meses: js/visoes.js.
    Fechar semana: lê os CSV do P6 e a planilha da programação semanal no navegador (js/p6.js,
    js/programacao.js), calcula o retrato (js/calculos.js), mostra para conferir e publica. */
+import { carregarXLSX } from "../../controles/js/sessao.js";
 import { identificar, montarCronograma, NOMES_TIPO, isoParaDia, limitesSemana } from "./p6.js";
 import { calcularRetrato, acumAte } from "./calculos.js";
 import { linhas, colunas, legenda } from "./graficos.js";
@@ -526,7 +527,7 @@ function desenharEap() {
     const m = metricas(r, g); if (!m) return "";
     const fs = filhos ?? filhosEap(r, g.path), temFilhos = nivel > 0 && fs.length > 0, aberto = ST.abertos.has(g.path);
     const nome = `<span class="nivel" style="--n:${nivel}">${temFilhos ? `<b class="seta">${aberto ? "▾" : "▸"}</b>` : `<b class="seta"></b>`}${esc(g.nome)}</span>`;
-    let h = `<tr class="${nivel === 0 ? "total" : ""}${temFilhos ? " click" : ""}" data-p="${esc(g.path)}">
+    let h = `<tr class="${nivel === 0 ? "total" : ""}${temFilhos ? " click" : ""}" ${temFilhos ? ' tabindex="0"' : ""} data-p="${esc(g.path)}">
       <td>${nome}</td>
       <td class="num">${fP(m.mesReal)}</td><td class="num">${fRel(m.mesDesv)}</td>
       <td class="num sep">${fP(m.semPrev)}</td><td class="num">${fP(m.semReal)}</td><td class="num ${m.semReal < m.semPrev - 5e-5 ? "neg" : ""}">${fPP(m.semReal - m.semPrev)}</td><td class="num"><span class="cf">${farol(m.semDesv)}<span>${fRel(m.semDesv)}</span></span></td>
@@ -595,18 +596,6 @@ function desenharImpacto() {
 /* ======================================================================= fechar semana */
 const FX = { arquivos: [], cron: null, retrato: null };
 const P6 = ["activities", "wbs", "eps", "resources", "baselines", "prev", "real", "tend", "saldo", "quantidades?"];
-
-// SheetJS (a mesma biblioteca do controle de estacas), carregada só quando aparece uma planilha
-let xlsxPronto = null;
-function carregarXLSX() {
-  if (window.XLSX) return Promise.resolve(window.XLSX);
-  return (xlsxPronto ??= new Promise((ok, erro) => {
-    const s = document.createElement("script");
-    s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
-    s.onload = () => ok(window.XLSX); s.onerror = () => { xlsxPronto = null; erro(new Error("Não foi possível carregar o leitor de planilhas (sem internet?)")); };
-    document.head.append(s);
-  }));
-}
 
 function montarFechar() {
   const inp = $("#fArqs"), zona = $("#soltar");

@@ -9,9 +9,9 @@ login Google e mesma lista de acessos (`acessos/{e-mail}`). Não aparece na pág
 ## Segurança
 
 - Sem login, ou com papel diferente de `admin`, a página mostra só "Acesso restrito" e **não lê nada** do banco.
-- Quem protege de verdade são as regras (`firebase/firestore.rules`): a coleção `gerencial` fica fora de
-  `controles` e administradores leem e gravam, gerentes só leem. O arquivo é **igual** nos três repositórios
-  (controle-dragagem, controle-estacas e este) — alterou um, copie para os outros.
+- Quem protege de verdade são as regras (`firebase/firestore.rules` do repositório `controles`): a coleção `gerencial` fica fora de
+  `controles` e administradores leem e gravam, gerentes só leem. Há uma cópia só,
+  para todos os sites.
 - O código pode ficar num repositório público; **os dados nunca entram no repositório** (`.gitignore`
   barra CSV, XLSX, XLSM, PDF). Os arquivos de origem ficam em `C:\Projetos\Avanco\gerencial`.
 
@@ -102,10 +102,9 @@ gerencial/painel                 índice: última semana e resumo de cada semana
 
 ```
 index.html              página
-css/base.css            estilos comuns dos controles (cópia do Controle de Estacas)
+../controles/           login, Firebase, regras, leitor de Excel e visual comuns a todos os sites (repositório controles)
 css/app.css             estilos do painel
 js/iniciar.js           login e acesso; abre o app para administradores (edição) e gerentes (só leitura; ?teste&leitura simula)
-js/conta.js             botão Entrar / conta (cópia do Controle de Estacas)
 js/p6.js                leitura dos CSV do P6 -> cronograma compacto (semanal)
 js/calculos.js          cronograma -> retrato da semana (inclui a janela de 4 meses)
 js/programacao.js       leitura da planilha de programação semanal (SheetJS, carregada só quando precisa) e PPC
@@ -126,9 +125,9 @@ js/util.js              formatação comum
 js/graficos.js          gráficos SVG (curva S e colunas semanais)
 js/app.js               telas: Painel e Fechar semana
 js/visoes.js            telas: Programação (PPC, restrições, causas, grade de dias) e 4 meses (Gantt por EAP)
-firebase/               firebase-init, conta, controles (iguais aos outros controles), gerencial.js (dados
-                        deste painel), memoria.js (modo de teste) e firestore.rules
+firebase/               gerencial.js (dados deste painel) e memoria.js (modo de teste)
 ferramentas/testar_p6.mjs   teste dos cálculos no Node: node ferramentas/testar_p6.mjs "<pasta dos CSV>"
+ferramentas/testar_semanas.mjs  calendário de semanas (virada de 29/11/2026): node ferramentas/testar_semanas.mjs
 ferramentas/testar_publicacao.mjs  publicação interrompida e semana antiga: node ferramentas/testar_publicacao.mjs
 ferramentas/testar_analise.mjs  confere o motor do XER contra o gabarito do rev03: node ferramentas/testar_analise.mjs CRONOGRAMA.xer BASELINE.xer GABARITO.json
 ```
