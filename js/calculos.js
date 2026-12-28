@@ -12,6 +12,27 @@ import { RECURSO_PESO, diaParaISO, domingo } from "./p6.js";
 
 const r0 = (v) => Math.round(v);
 
+/** Confere a semana antes de publicar: arquivo trocado, incompleto ou de outra semana. `ant` = retrato da semana
+    anterior já publicada (ou null). {erros: impedem publicar, alertas: pedem confirmação}. */
+export function conferirSemana(cron, r, ant = null) {
+  const erros = [], alertas = [], k = r.kpis, T = r.pesoTotal, pct = (v) => (v * 100).toFixed(2).replace(".", ",") + "%";
+  if (!(T > 0) || ![k.lbAcum, k.realAcum].every(Number.isFinite)) return { erros: [`O previsto não tem o recurso de peso ${RECURSO_PESO}: confira o fQuantidades Previsto.`], alertas };
+  if (cron.projeto.dataDate !== domingo(cron.projeto.dataDate)) erros.push("A data de corte não é um domingo: a semana ficaria de fora do avanço. Confira a Data Date do P6 (dia/mês/ano).");
+  const g = r.grupos.find((x) => x.path === ""), tend = g.tend.reduce((s, v) => s + v, 0) / T;
+  if (Math.abs(tend - 1) > 0.001) alertas.push(`A tendência termina em ${pct(tend)}, e não em 100%: o Realizado ou a Tendência pode ser de outra semana.`);
+  if (!(k.realSem > 0)) alertas.push("O realizado da semana é zero: o fQuantidades Real pode ser o da semana anterior.");
+  if (k.lbAcum > 0 && k.lbAcum === k.realAcum) alertas.push("O previsto é idêntico ao realizado: o arquivo do Previsto pode estar trocado.");
+  if (ant) {
+    if (k.realAcum < ant.kpis.realAcum - 1e-6) alertas.push(`O realizado acumulado caiu de ${pct(ant.kpis.realAcum)} para ${pct(k.realAcum)}.`);
+    if (Math.abs(T / ant.pesoTotal - 1) > 1e-4) alertas.push(`O peso total do contrato mudou ${pct(T / ant.pesoTotal - 1)} em relação à semana anterior: pode faltar atividade no arquivo.`);
+    // a linha de base não muda toda semana: a já publicada diz quanto deveria estar previsto até este corte
+    const gA = ant.grupos.find((x) => x.path === ""), desl = Math.round((Date.parse(r.s0) - Date.parse(ant.s0)) / 6048e5);
+    const lbA = acumAte(gA.prev, r.semana - 1 + desl) / ant.pesoTotal;
+    if (Math.abs(lbA - k.lbAcum) > 1e-3) alertas.push(`A linha de base até o corte é ${pct(k.lbAcum)}; pela última publicação seria ${pct(lbA)}. Confira o arquivo do Previsto (ou se a linha de base mudou).`);
+  }
+  return { erros, alertas };
+}
+
 /** Soma acumulada de um array. */
 export const acumular = (a) => { let s = 0; return a.map((v) => (s += v || 0)); };
 /** Valor acumulado até o índice i (inclusive); i < 0 = 0. */

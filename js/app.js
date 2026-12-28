@@ -7,7 +7,7 @@
    js/programacao.js), calcula o retrato (js/calculos.js), mostra para conferir e publica. */
 import { carregarXLSX } from "../../controles/js/sessao.js";
 import { identificar, montarCronograma, NOMES_TIPO, isoParaDia, limitesSemana } from "./p6.js";
-import { calcularRetrato, acumAte } from "./calculos.js";
+import { calcularRetrato, conferirSemana, acumAte } from "./calculos.js";
 import { linhas, colunas, legenda } from "./graficos.js";
 import { lerProgramacao } from "./programacao.js";
 import { ehMedicao, ABAS_MEDICAO, lerMedicao, resumoMedicao } from "./medicao.js";
@@ -699,6 +699,8 @@ async function processar() {
     const t0 = performance.now();
     FX.cron = montarCronograma(arqs, { prevAnterior });
     FX.retrato = calcularRetrato(FX.cron);
+    const antes = Object.keys(ST.indice?.semanas || {}).filter((c) => c < FX.retrato.corte).sort().pop();
+    FX.conf = conferirSemana(FX.cron, FX.retrato, antes ? ST.cache.get(antes) ?? await ST.G.lerRetrato(antes) : null);
     $("#fMsg").textContent = `Processado em ${nf(1).format((performance.now() - t0) / 1000)} s.`;
     mostrarPrevia();
   } catch (e) {
@@ -712,7 +714,7 @@ function mostrarPrevia() {
   $("#fResumo").innerHTML = (r ? previaP6(c, r, tam) : "") + previaProgs(tam) + previaDocs(tam);
   $("#fPrevia").hidden = false;
   $("#fProg").textContent = "";
-  $("#fPublicar").disabled = false;
+  $("#fPublicar").disabled = !!(r && FX.conf.erros.length);
 }
 
 function previaProgs(tam) {
@@ -804,10 +806,13 @@ function previaP6(c, r, tam) {
       <div class="card kpi"><span class="l">Conteúdo</span><span class="v peq">${nf(0).format(c.ativ.length)} atividades</span><span class="l">${c.recursos.length} recursos · previsto do ${esc(c.prevDe)}</span></div>
       <div class="card kpi"><span class="l">Espaço no banco</span><span class="v peq">${tam({ a: c.ativ, q: c.q, e: c.eap })}</span><span class="l">cronograma (substitui o anterior) + retrato ${tam(r)}</span></div>
     </div>
+    ${FX.conf.erros.length ? `<div class="info aviso"><b class="neg">Não dá para publicar:</b><br>${FX.conf.erros.map(esc).join("<br>")}</div>` : ""}
+    ${FX.conf.alertas.length ? `<div class="info aviso"><b class="neg">Confira os arquivos:</b><br>${FX.conf.alertas.map(esc).join("<br>")}</div>` : ""}
     ${avisos.length ? `<div class="info aviso">${avisos.map(esc).join("<br>")}</div>` : ""}`;
 }
 
 async function publicar() {
+  if (FX.cron && FX.conf.alertas.length && !confirm(`Confira antes de publicar:\n\n${FX.conf.alertas.join("\n\n")}\n\nPublicar assim mesmo?`)) return;
   const b = $("#fPublicar"); b.disabled = true;
   try {
     const info = (a) => ({ nome: a.nome, tipo: a.tipo, tam: a.tam, modificado: new Date(a.data).toISOString() });

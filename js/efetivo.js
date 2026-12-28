@@ -38,17 +38,25 @@ export function lerApropriacao(wb, XLSX, nomeArquivo = "") {
     const ind = val("EFETIVO INDIRETO"), dir = val("EFETIVO DIRETO"), ter = val("TERCEIRIZADOS"), afa = val("AFASTADOS");
     dias.push([iso, ind.n, dir.n, ter.n, afa.n, ind.hh, dir.hh, ter.hh, afa.hh]);
     // pessoas do dia por função (A = 1: mobilizado; seção = linha com função e sem nome). Só contagens.
+    // Colunas pelo título: a ordem de NOME e FUNÇÃO já mudou na planilha, e um nome nunca pode ser lido como função.
+    const iC = L.slice(0, 6).findIndex((l) => l.some((c) => norm(c) === "NOME")), cab = (L[iC] || []).map(norm);
+    const [jA, jD, jE] = ["MOBILIZADO", "NOME", "FUNCAO"].map((t) => {
+      const j = cab.indexOf(t);
+      if (j < 0) throw new Error(`Apropriação: falta a coluna ${t} na aba ${nome}`);
+      return j;
+    });
     const pessoas = [];
     let sec = "";
-    for (let i = 2; i < iR; i++) {
-      const l = L[i], a = l[0], d = l[3], e = l[4];
+    for (let i = iC + 1; i < iR; i++) {
+      const l = L[i], a = l[jA], d = l[jD], e = l[jE];
       if ((d == null || d === "") && typeof e === "string" && e.trim()) { sec = norm(e); continue; }
-      if (a !== 1 || !e) continue;
+      if (+a !== 1 || !e) continue;
       const k = normFuncao(e); nomesFuncao[k] ??= String(e).trim();
       const cl = CLASSE(sec);
       if (cl) { classeDe[k] ??= {}; classeDe[k][cl] = (classeDe[k][cl] || 0) + 1; }
       pessoas.push([k, cl ?? (/TERCEIRIZ/.test(sec) ? "TER" : "AFA")]);   // AFA = afastado do consórcio: classe pela função
     }
+    if (!pessoas.length && ind.n + dir.n + ter.n > 0) throw new Error(`Apropriação: a aba ${nome} tem efetivo no resumo, mas nenhuma pessoa com MOBILIZADO = 1`);
     if (!ultimo[mes] || iso >= ultimo[mes].dia) ultimo[mes] = { dia: iso, pessoas, afastados: afa.n };
   }
   if (!dias.length) return null;

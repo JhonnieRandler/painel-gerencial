@@ -39,7 +39,7 @@ export function lerMedicao(wb, XLSX, nomeArquivo = "") {
   const h = R.findIndex((l) => l.some((c) => norm(c).startsWith("no med")) && l.some((c) => norm(c).startsWith("competencia")));
   if (h < 0) throw new Error("Medição: não achei o quadro de faturamento (Nº MED. / Competência) na aba RESUMO");
   const col = {};
-  for (const [k, t] of Object.entries(COLS)) { const j = R[h].findIndex((c) => norm(c).startsWith(t)); if (j >= 0) col[k] = j; }
+  for (const [k, t] of Object.entries(COLS)) { const j = R[h].findIndex((c) => norm(c).startsWith(t)); if (j < 0) throw new Error(`Medição: falta a coluna "${t}" no quadro de faturamento da aba RESUMO`); col[k] = j; }
   const quadro = []; let acum = null, acumPct = null;
   for (let i = h + 1; i < R.length; i++) {
     const l = R[i], n0 = l[col.n];

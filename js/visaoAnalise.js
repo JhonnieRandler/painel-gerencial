@@ -83,6 +83,7 @@ function desenhar(r, salvo) {
     + (v.ignoradas ? ` · ${v.ignoradas} LOE/WBS/resource dependent fora do cálculo` : "");
   // risco
   const k = r.risco; $("#anRisco").hidden = !k; if (!k) return;
+  if (k.semFrente?.length) $("#anVerif").innerHTML += `<br><b class="neg">Confira antes de usar o P80:</b> a EAP não tem ${k.semFrente.map(esc).join("; ")}. Se a frente mudou de nome, ela entrou sem variação e o risco sai menor que o real.`;
   const prazo = k.prazo, cor = (d) => (prazo && d > prazo ? "neg" : "pos");
   $("#anKpis").innerHTML = [
     prazo && kpi("Prazo contratual", fD(prazo), "Must Finish By do P6"),

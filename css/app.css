@@ -419,7 +419,7 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 @page{size:A3 landscape;margin:0}
 @media print{
   html.imprimindo-a3 body{background:#fff}
-  html.imprimindo-a3 header,html.imprimindo-a3 .abas,html.imprimindo-a3 .rl-barra,html.imprimindo-a3 #rlPontos,
+  html.imprimindo-a3 header:not(.rl-cab),html.imprimindo-a3 .abas,html.imprimindo-a3 .rl-barra,html.imprimindo-a3 #rlPontos,
   html.imprimindo-a3 .tab:not(#tab-relatorio),html.imprimindo-a3 #dica,html.imprimindo-a3 .carregando{display:none !important}
   html.imprimindo-a3 main{padding:0;max-width:none}
   html.imprimindo-a3 .rl-vista{height:auto !important;overflow:visible}

@@ -27,6 +27,9 @@ const COLS = {
   avanco: "avanco real", concl: "concluida", causa: "causa",
 };
 
+// sem estas, o PPC e a tela da semana sairiam vazios sem ninguém perceber
+const OBRIGATORIAS = ["idP6", "resp", "ini", "fim", "status", "avanco", "concl", "causa"];
+
 /** Programação contida no workbook ou null se não for uma. */
 export function lerProgramacao(wb, XLSX, nomeArquivo = "") {
   const abas = [];
@@ -39,6 +42,8 @@ export function lerProgramacao(wb, XLSX, nomeArquivo = "") {
     const cab = L[h];
     const col = {};
     for (const [k, txt] of Object.entries(COLS)) { const j = cab.findIndex((c) => norm(c).startsWith(txt)); if (j >= 0) col[k] = j; }
+    const falta = OBRIGATORIAS.filter((k) => col[k] == null);
+    if (falta.length) throw new Error(`Programação: na aba ${nome} falta a coluna ${falta.map((k) => `"${COLS[k]}"`).join(", ")}`);
     const colDias = [];
     cab.forEach((c, j) => { const d = c instanceof Date || (typeof c === "number" && c > 40000) ? paraDia(c) : null; if (d != null) colDias.push([j, d]); });
     // rótulos do topo: o valor é a primeira célula preenchida à direita do rótulo

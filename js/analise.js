@@ -284,17 +284,26 @@ export const CONFIG_PADRAO = {
   ],
 };
 
+const testaRegra = (regra, nome, cad) => {
+  const n1 = cad[0] ?? "", n2 = cad[1] ?? "", txt = cad.join(" / ").toLowerCase();
+  const T = { nome_contem: (v) => v.some((s) => nome.includes(s.toLowerCase())), eap_contem: (v) => v.some((s) => txt.includes(s.toLowerCase())),
+    nivel1: (v) => v.includes(n1), nivel2: (v) => v.includes(n2), nivel2_comeca: (v) => v.some((s) => n2.startsWith(s)) };
+  return Object.entries(regra).every(([k, v]) => !T[k] || T[k](v));
+};
+
+/** Regras que não casam com nenhuma atividade, nem concluída: a EAP mudou de nome e a frente entraria sem variação. */
+export const regrasSemUso = (R, eap, cfg) => cfg.regras
+  .filter((g) => !R.A.some((a) => testaRegra(g, a.task_name.toLowerCase(), eap[a.task_id] || [])))
+  .map((g) => `${g.categoria} (${Object.entries(g).filter(([k]) => k !== "categoria").flatMap(([, v]) => v).join(", ")})`);
+
+/** Texto do XER: UTF-8 quando for válido; senão windows-1252 (o padrão do P6). */
+export const textoXer = (buf) => { try { return new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch { return new TextDecoder("windows-1252").decode(buf); } };
+
 export function categorizar(R, eap, cfg) {
-  const testa = (regra, nome, cad) => {
-    const n1 = cad[0] ?? "", n2 = cad[1] ?? "", txt = cad.join(" / ").toLowerCase();
-    const T = { nome_contem: (v) => v.some((s) => nome.includes(s.toLowerCase())), eap_contem: (v) => v.some((s) => txt.includes(s.toLowerCase())),
-      nivel1: (v) => v.includes(n1), nivel2: (v) => v.includes(n2), nivel2_comeca: (v) => v.some((s) => n2.startsWith(s)) };
-    return Object.entries(regra).every(([k, v]) => !T[k] || T[k](v));
-  };
   return R.A.map((a, i) => {
     if (a.task_type !== "TT_Task" || R.st[i] === 2) return cfg.categoria_padrao;
     const cad = eap[a.task_id] || [], nome = a.task_name.toLowerCase();
-    return cfg.regras.find((g) => testa(g, nome, cad))?.categoria ?? cfg.categoria_padrao;
+    return cfg.regras.find((g) => testaRegra(g, nome, cad))?.categoria ?? cfg.categoria_padrao;
   });
 }
 
@@ -351,7 +360,7 @@ export function risco(R, t, cfg, aoProgresso = () => {}) {
     N, det: g.iso(det), probDet: fim.filter((x) => x <= det + 8).length / N, prazo: prazoH == null ? null : g.iso(prazoH),
     probPrazo: prazoH == null ? null : fim.filter((x) => x <= prazoH).length / N,
     P: Object.fromEntries([10, 50, 80, 90].map((q) => [q, g.iso(pt(q))])), diasP80: prazoH == null ? null : Math.round((pt(80) - prazoH) / 24),
-    sens, acel, criticidade, marcos, premissas, distribuicao: Object.entries(sem).sort(), fimId: A[fid].task_code,
+    sens, acel, criticidade, marcos, premissas, semFrente: regrasSemUso(R, eap, cfg), distribuicao: Object.entries(sem).sort(), fimId: A[fid].task_code,
   };
 }
 
@@ -360,7 +369,7 @@ export function risco(R, t, cfg, aoProgresso = () => {}) {
 // {tipo: "simular", cfg} roda o Monte Carlo de novo com o mesmo XER; {tipo: "acelerar", cat, k} -> {tipo: "acelerado", data}.
 if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope) {
   let t = null, R = null, cat = null, fid = null;
-  const ler = (buf) => lerXer(new TextDecoder("windows-1252").decode(buf));
+  const ler = (buf) => lerXer(textoXer(buf));
   self.onmessage = ({ data: m }) => {
     try {
       if (m.tipo === "analisar") {
