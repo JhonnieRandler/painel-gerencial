@@ -13,7 +13,7 @@ import { lerProgramacao } from "./programacao.js";
 import { ehMedicao, ABAS_MEDICAO, lerMedicao, resumoMedicao } from "./medicao.js";
 import { ligarFotos } from "./fotos.js";
 import { abaSuprimentos, lerSuprimentos, resumoSuprimentos, situacaoSuprimentos, ETAPAS } from "./suprimentos.js";
-import { ehApropriacao, lerApropriacao, lerHistograma } from "./efetivo.js";
+import { ehApropriacao, juntarMeses, lerApropriacao, lerHistograma } from "./efetivo.js";
 import { abasLookahead, lerLookahead, resumoLookahead, desenharLookahead } from "./lookahead.js";
 import { desenharProgramacao, desenharJanela, ligarJanela } from "./visoes.js";
 import { desenharFinanceiro, desenharEfetivo, desenharConfigEfetivo, configPendente } from "./visoes2.js";
@@ -114,7 +114,12 @@ function abrirAba(id) {
 
 /* ======================================================================= relatório A3 */
 let rlLigado = false;
-async function abrirRelatorio() {
+const abrirRelatorio = () => montarA3().catch((e) => {      // rede caiu no meio: avisa e deixa tentar de novo
+  console.error(e);
+  $("#rlFolhas").innerHTML = `<div class="info aviso">Não foi possível montar o relatório: ${esc(e.message || e)}. <button class="btn sec sm">Tentar de novo</button></div>`;
+  $("#rlFolhas button").onclick = abrirRelatorio;
+});
+async function montarA3() {
   const r = ST.retrato; if (!r) { $("#rlFolhas").innerHTML = `<div class="info">Nenhuma semana publicada.</div>`; return; }
   if (!rlLigado) {
     rlLigado = true;
@@ -689,6 +694,11 @@ async function processar() {
     FX.cron = FX.retrato = null;
     FX.progs = FX.arquivos.filter((a) => a.prog);
     FX.docs = FX.arquivos.filter((a) => a.doc);
+    for (const a of FX.docs) if (a.tipo === "apropriacao") {
+      a.lido ??= a.doc;
+      const j = juntarMeses(a.lido, ST.indice?.efetivo?.apropriacao ? await ST.G.lerDocumento("efetivo", "apropriacao") : null);
+      a.doc = j.doc; a.mantidos = j.mantidos;
+    }
     if (!Object.keys(arqs).length) { $("#fMsg").textContent = ""; mostrarPrevia(); return; }
     let prevAnterior = null;
     if (!arqs.prev) {
@@ -744,7 +754,7 @@ function previaProgs(tam) {
 function previaDocs(tam) {
   const kpi = (l, v, sub) => `<div class="card kpi"><span class="l">${l}</span><span class="v">${v}</span><span class="l">${sub}</span></div>`;
   const mi = (v) => (v == null ? "—" : "R$ " + nf(2).format(v / 1e6) + " mi");
-  return (FX.docs || []).map(({ tipo, doc: d }) => {
+  return (FX.docs || []).map(({ tipo, doc: d, mantidos }) => {
     if (tipo === "medicao") {
       const r = resumoMedicao(d), ja = ST.indice?.medicoes?.[d.competencia];
       return `<h3 class="sub-graf">Boletim de medição <span class="muted">${esc(d.arquivo)}</span></h3><div class="grid kpis">
@@ -775,10 +785,11 @@ function previaDocs(tam) {
     if (tipo === "apropriacao") {
       const u = d.ultimo, nf0 = (v) => nf(0).format(v ?? 0);
       return `<h3 class="sub-graf">Apropriação diária <span class="muted">${esc(d.arquivo)} · só contagens, sem nomes</span></h3><div class="grid kpis">
-        ${kpi("Período", `${d.nDias} dias`, `${fBR(d.primeiroDia)} a ${fBR(u[0])}`)}
+        ${kpi("Período", `${d.nDias} dias no arquivo`, `${fBR(d.primeiroDia)} a ${fBR(u[0])}`)}
         ${kpi(`Último dia (${fBR(u[0])})`, nf0(u[1] + u[2] + u[3]), `presentes: ${nf0(u[1])} MOI · ${nf0(u[2])} MOD · ${nf0(u[3])} terceirizados · ${nf0(u[4])} afastados`)}
         ${kpi("Funções", nf0(Object.keys(d.nomesFuncao).length), `${Object.keys(d.meses).length} meses`)}
-        ${kpi("Espaço no banco", tam(d), "substitui a anterior (o arquivo já é acumulado)")}</div>`;
+        ${kpi("Espaço no banco", tam(d), "substitui a anterior")}</div>
+        ${mantidos?.length ? `<div class="info aviso">O arquivo não traz ${mantidos.map(fMesC).join(", ")}: ${mantidos.length > 1 ? "esses meses continuam como já estavam publicados" : "esse mês continua como já estava publicado"}.</div>` : ""}`;
     }
     if (tipo === "histograma") {
       const tot = d.meses.map((_, i) => d.funcoes.reduce((s, f) => s + f.v[i], 0)), pico = Math.max(...tot);

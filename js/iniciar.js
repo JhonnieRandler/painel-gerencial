@@ -46,6 +46,11 @@ async function iniciar() {
     if (entrar) blq.onclick = () => entrar.click(); else blq.hidden = true;   // já logado sem acesso: não há o que entrar
     if (ses.email) document.getElementById("bloqueioTxt").textContent =
       `A conta ${ses.email} não tem acesso a este painel. Peça a um administrador a marcação "Painel Gerencial" na lista de acessos.`;
+    if (ses.erro) {                                   // a rede falhou: não dá para dizer que a pessoa não tem acesso
+      b.querySelector("h2").textContent = "Falha de conexão";
+      document.getElementById("bloqueioTxt").textContent = "Não foi possível conferir o seu acesso. Verifique a internet e tente de novo.";
+      blq.hidden = false; blq.textContent = "Tentar de novo"; blq.onclick = () => location.reload();
+    }
     fim();
     return;
   }

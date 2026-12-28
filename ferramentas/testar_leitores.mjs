@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { lerApropriacao } from "../js/efetivo.js";
+import { juntarMeses, lerApropriacao } from "../js/efetivo.js";
 import { lerMedicao } from "../js/medicao.js";
 import { lerProgramacao } from "../js/programacao.js";
 import { identificar, montarCronograma } from "../js/p6.js";
@@ -47,4 +47,13 @@ if (G && existsSync(G)) {
   assert.match(conferirSemana({ projeto: { dataDate: ok.c.projeto.dataDate - 1 } }, ok.r).erros[0], /domingo/);
   assert.match(conferirSemana(ok.c, { ...ok.r, pesoTotal: 0 }).erros[0], /peso/);
 }
+
+// virada do ano: arquivo que recomeça em janeiro não apaga os meses já publicados
+{ const m = (dia, f) => ({ dia, funcoes: { [f]: [0, 1, 0] } });
+  const ant = { primeiroDia: "2026-03-02", ultimoDia: "2026-12-31", ultimo: ["2026-12-31"], nomesFuncao: { A: "A" }, meses: { "2026-11": m("2026-11-30", "A"), "2026-12": m("2026-12-31", "A") } };
+  const novo = { primeiroDia: "2027-01-04", ultimoDia: "2027-01-08", ultimo: ["2027-01-08"], nomesFuncao: { B: "B" }, meses: { "2027-01": m("2027-01-08", "B") } };
+  const { doc, mantidos } = juntarMeses(novo, ant);
+  assert.deepEqual([mantidos, Object.keys(doc.meses), doc.primeiroDia, doc.ultimoDia, Object.keys(doc.nomesFuncao)], [["2026-11", "2026-12"], ["2026-11", "2026-12", "2027-01"], "2026-03-02", "2027-01-08", ["A", "B"]]);
+  assert.equal(juntarMeses({ ...novo, meses: { "2026-12": m("2026-12-15", "B"), ...novo.meses } }, ant).doc.meses["2026-12"].dia, "2026-12-15");   // mês repetido: vale o arquivo novo
+  assert.equal(juntarMeses(novo, null).doc, novo); }
 console.log("ok");

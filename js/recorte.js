@@ -12,7 +12,8 @@ const R = { F: null, sel: new Set(), abertos: new Set([""]), busca: "", ouvintes
 /** Cronograma vigente preparado (árvore e séries). Carrega uma vez. */
 export async function garantirFonte() {
   if (R.F) return R.F;
-  if (!R.carregando) R.carregando = R.obterCron().then((cron) => (R.F = cron ? fonte(cron) : null));
+  if (!R.carregando) R.carregando = R.obterCron().then((cron) => (R.F = cron ? fonte(cron) : null))
+    .catch((e) => { R.carregando = null; throw e; });      // falhou: a próxima chamada tenta de novo
   return R.carregando;
 }
 export const fonteAtual = () => R.F;

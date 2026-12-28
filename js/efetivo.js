@@ -79,6 +79,17 @@ export function lerApropriacao(wb, XLSX, nomeArquivo = "") {
     camposUltimo: ["data", "moi", "mod", "ter", "afastados", "hhMoi", "hhMod", "hhTer", "hhAfastados"] };
 }
 
+/** Junta ao arquivo novo os meses já publicados que ele não traz (a planilha pode recomeçar na virada do ano).
+    Mês que está nos dois: vale o do arquivo novo. mantidos = os meses que vieram do anterior. */
+export function juntarMeses(novo, ant) {
+  const mantidos = Object.keys(ant?.meses || {}).filter((m) => !novo.meses[m]).sort();
+  if (!mantidos.length) return { doc: novo, mantidos };
+  const recente = ant.ultimoDia > novo.ultimoDia ? ant : novo;
+  return { mantidos, doc: { ...novo, meses: { ...Object.fromEntries(mantidos.map((m) => [m, ant.meses[m]])), ...novo.meses },
+    nomesFuncao: { ...ant.nomesFuncao, ...novo.nomesFuncao }, ultimo: recente.ultimo, ultimoDia: recente.ultimoDia,
+    primeiroDia: ant.primeiroDia < novo.primeiroDia ? ant.primeiroDia : novo.primeiroDia } };
+}
+
 /* ----------------------------------------------------------------------- funções agrupadas e classe MOI/MOD
    Configuração do usuário (documento efetivo/config): {grupos: {funçãoNormalizada: "NOME DO GRUPO"},
    classe: {linha: "MOI" | "MOD"}}. "linha" = nome do grupo (se a função estiver num) ou a função normalizada.
