@@ -7,9 +7,9 @@
    js/programacao.js), calcula o retrato (js/calculos.js), mostra para conferir e publica. */
 import { carregarXLSX } from "../../controles/js/sessao.js";
 import { identificar, montarCronograma, NOMES_TIPO, isoParaDia, limitesSemana } from "./p6.js";
-import { calcularRetrato, conferirSemana, acumAte } from "./calculos.js";
+import { calcularRetrato, conferirSemana, acumAte, mapaEap } from "./calculos.js";
 import { linhas, colunas, legenda } from "./graficos.js";
-import { lerProgramacao } from "./programacao.js";
+import { lerProgramacao, progDoCorte } from "./programacao.js";
 import { ehMedicao, ABAS_MEDICAO, lerMedicao, resumoMedicao } from "./medicao.js";
 import { ligarFotos } from "./fotos.js";
 import { abaSuprimentos, lerSuprimentos, resumoSuprimentos, situacaoSuprimentos, ETAPAS } from "./suprimentos.js";
@@ -134,7 +134,7 @@ async function montarA3() {
   const vigente = F && isoParaDia(r.corte) === F.corte;
   // EAP: total e o nível 1
   const eap = [{ nome: "Total do contrato", nivel: 0, m }];
-  for (const f of filhosEap(r, "")) { const g = grupoDe(r, [f.path], f.nome), mf = g && metricas(r, g); if (mf) eap.push({ nome: f.nome, nivel: 1, m: mf }); }
+  for (const f of filhosEap(r, "")) { const g = f.prev ? f : grupoDe(r, [f.path], f.nome), mf = g && metricas(r, g); if (mf) eap.push({ nome: f.nome, nivel: 1, m: mf }); }
   // marcos: os "Principais Marcos de Contrato" (grupo da EAP de marcos); sem ele, todos
   const principais = r.marcos.filter((x) => /principa/i.test(x.grupo));
   const marcos = (principais.length ? principais : r.marcos).slice(0, 12);
@@ -156,7 +156,7 @@ async function montarA3() {
   if (ap) { const ms = mesesEfetivo(ap, hist), mes = Object.keys(ap.meses).sort().reverse().find((x) => x <= r.corte.slice(0, 7)) ?? Object.keys(ap.meses).sort().at(-1);
     efx = { M: modeloEfetivo(ap, hist, cfg), ap, hist, ms, mes }; }
   // programação da semana que se abre no corte (como na aba)
-  const lista = Object.keys(ST.indice?.programacoes || {}).sort().reverse(), pi = lista.find((i) => i <= r.corte);
+  const pi = progDoCorte(Object.keys(ST.indice?.programacoes || {}), r.corte);
   let prog = null;
   if (pi) { prog = ST.progs.get(pi) ?? await ST.G.lerProgramacao(pi); if (prog) ST.progs.set(pi, prog); }
   // fornecimentos: o que precisa chegar nos próximos 30 dias e ainda não está contratado
@@ -287,7 +287,7 @@ function abrirProgramacao() {
   $("#selProg").innerHTML = lista.map((i) => { const p = ST.indice.programacoes[i];
     return `<option value="${i}">${fBR(i)} a ${fBR(p.fim)}</option>`; }).join("");
   const alvo = ST.prog?.inicio && lista.includes(ST.prog.inicio) ? ST.prog.inicio
-    : lista.find((i) => ST.retrato && i <= ST.retrato.corte) ?? lista[lista.length - 1];
+    : (ST.retrato && progDoCorte(lista, ST.retrato.corte)) ?? lista[lista.length - 1];
   carregarProgramacao(alvo);
 }
 async function carregarProgramacao(inicio) {
@@ -409,11 +409,23 @@ function grupoDe(r, paths, nome) {
     real: Array.from({ length: ref + 1 }, (_, i) => v(S.sem.real, i)),
     tend: Array.from({ length: r.nSem }, (_, i) => (i <= ref || i + off <= F.ref ? v(S.sem.real, i) : v(S.sem.tend, i))) };
 }
-const recorteG = (r) => grupoDe(r, efetivos(), nomeRecorte());
-/** Filhos de um grupo na tabela da EAP: do cronograma vigente (todos os níveis) ou do retrato (até o nível 3). */
+/** null se a EAP do retrato é a vigente; senão, função que acha no retrato um grupo da EAP vigente (mapaEap). */
+function eapMudou(r) {
+  const F = fonteAtual(); if (!F) return null;
+  if (r._eap?.F !== F) r._eap = { F, m: mapaEap(r, F) };
+  return r._eap.m;
+}
+/** Caminhos do recorte no retrato; null se algum grupo não existia naquela semana. */
+function recorteNoRetrato(r) {
+  const m = eapMudou(r), ps = m ? efetivos().map(m) : efetivos();
+  return ps.includes(null) ? null : ps;
+}
+const recorteG = (r) => { const ps = recorteNoRetrato(r); return ps && grupoDe(r, ps, nomeRecorte()); };
+/** Filhos de um grupo na tabela da EAP: do cronograma vigente (todos os níveis) ou, sem ele ou se a EAP
+    mudou desde aquela semana, do retrato (até o nível 3): posição igual pode ser outra frente. */
 function filhosEap(r, p) {
   const F = fonteAtual();
-  if (F?.nos.has(p)) return F.nos.get(p).filhos.filter((f) => F.nos.get(f).peso > 0).map((f) => ({ path: f, nome: F.nos.get(f).nome }));
+  if (F?.nos.has(p) && !eapMudou(r)) return F.nos.get(p).filhos.filter((f) => F.nos.get(f).peso > 0).map((f) => ({ path: f, nome: F.nos.get(f).nome }));
   const nv = p ? p.split(",").length + 1 : 1;
   return nv > 3 ? [] : r.grupos.filter((g) => g.nivel === nv && (p === "" || g.path.startsWith(p + ",")) && soma(g.prev) > 0);
 }
@@ -524,10 +536,10 @@ function desenharCurvas() {
 }
 
 function desenharEap() {
-  const r = ST.retrato, ef = efetivos();
+  const r = ST.retrato, ef = recorteNoRetrato(r);
   const raiz = recorteG(r); if (!raiz) return;
   // filhos da raiz: sem recorte, o nível 1; com 1 grupo, os filhos dele; com vários, os próprios grupos
-  const filhosRaiz = !ef.length ? filhosEap(r, "") : ef.length === 1 ? filhosEap(r, ef[0]) : ef.map((p) => ({ path: p, nome: fonteAtual().nos.get(p).nome }));
+  const filhosRaiz = !ef.length ? filhosEap(r, "") : ef.length === 1 ? filhosEap(r, ef[0]) : ef.map((p) => ({ path: p, nome: (r.grupos.find((g) => g.path === p) || fonteAtual().nos.get(p)).nome }));
   const linhaHtml = (g, nivel, filhos) => {
     const m = metricas(r, g); if (!m) return "";
     const fs = filhos ?? filhosEap(r, g.path), temFilhos = nivel > 0 && fs.length > 0, aberto = ST.abertos.has(g.path);
@@ -537,7 +549,7 @@ function desenharEap() {
       <td class="num">${fP(m.mesReal)}</td><td class="num">${fRel(m.mesDesv)}</td>
       <td class="num sep">${fP(m.semPrev)}</td><td class="num">${fP(m.semReal)}</td><td class="num ${m.semReal < m.semPrev - 5e-5 ? "neg" : ""}">${fPP(m.semReal - m.semPrev)}</td><td class="num"><span class="cf">${farol(m.semDesv)}<span>${fRel(m.semDesv)}</span></span></td>
       <td class="num sep">${fP(m.acPrev)}</td><td class="num">${fP(m.acReal)}</td><td class="num ${m.acReal < m.acPrev - 5e-5 ? "neg" : ""}">${fPP(m.acReal - m.acPrev)}</td><td class="num"><span class="cf">${farol(m.acDesv)}<span>${fRel(m.acDesv)}</span></span></td></tr>`;
-    if (aberto || nivel === 0) for (const f of fs) { const gf = grupoDe(r, [f.path], f.nome); if (gf) h += linhaHtml({ ...gf, path: f.path, nome: f.nome }, nivel + 1); }
+    if (aberto || nivel === 0) for (const f of fs) { const gf = f.prev ? f : grupoDe(r, [f.path], f.nome); if (gf) h += linhaHtml({ ...gf, path: f.path, nome: f.nome }, nivel + 1); }
     return h;
   };
   const m0 = metricas(r, raiz);

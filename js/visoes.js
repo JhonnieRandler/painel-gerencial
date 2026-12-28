@@ -27,7 +27,8 @@ export function desenharProgramacao({ prog, indice, retrato, aoMarcar }) {
   const sem = prog.semana, look = prog.lookahead, ppc = prog.ppc;
   const crit = new Set((retrato?.janela?.ativ || []).filter((a) => a[8]).map((a) => a[0]));
   const dIni = isoParaDia(prog.inicio), dFim = isoParaDia(prog.fim);
-  const ant = indice?.programacoes?.[new Date((dIni - 7) * 864e5).toISOString().slice(0, 10)];
+  const progs = indice?.programacoes || {};   // a anterior começa 7 dias antes (8 na troca de domingo para segunda)
+  const ant = progs[Object.keys(progs).filter((i) => i < prog.inicio && isoParaDia(i) >= dIni - 8).sort().at(-1)];
 
   // KPIs
   const itensSem = sem ? sem.itens.filter((x) => Object.keys(x.dias).some((d) => d >= sem.inicio && d <= sem.fim) || (x.ini <= sem.fim && x.fim >= sem.inicio)) : [];

@@ -110,3 +110,6 @@ export const resumoProgramacao = (p) => ({
   lookahead: p.lookahead?.itens.length ?? 0,
 });
 
+/** Programação da semana que se abre no corte (domingo): a que começa nele ou na segunda seguinte; senão, a última antes. */
+export const progDoCorte = (inicios, corte) => { const lim = new Date(Date.parse(corte) + 864e5).toISOString().slice(0, 10);
+  return [...inicios].sort().reverse().find((i) => i <= lim); };

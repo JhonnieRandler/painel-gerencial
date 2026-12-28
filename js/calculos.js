@@ -176,3 +176,14 @@ export function calcularJanela(cron, { semanasAntes = 1, dias = 122 } = {}) {
   for (const a of ativ) for (const p of ancestrais(a[2]).slice(0, 2)) if (!(p in nomes)) nomes[p] = cron.eap[p] || p;
   return { ini: diaParaISO(ini), fim: diaParaISO(fim), campos: JANELA_CAMPOS, nomes, ativ };
 }
+
+/** A EAP vigente (F) mudou de posição ou de nome em relação à do retrato? null = é a mesma. Se mudou, devolve a função
+    caminho vigente -> caminho no retrato, achado pelos nomes (null = o grupo não existia naquela semana). */
+export function mapaEap(r, F) {
+  const nomeR = new Map(r.grupos.map((g) => [g.path, g.nome]));
+  if (r.grupos.every((g) => !g.path || F.nos.get(g.path)?.nome === g.nome)
+    && [...F.nos.values()].every((n) => !n.path || n.nivel > 3 || n.path.endsWith("*") || !(n.peso > 0) || nomeR.has(n.path))) return null;
+  const nomes = (p, nome) => p.split(",").map((_, i, a) => nome(a.slice(0, i + 1).join(","))).join(" > ");
+  const porNome = new Map(r.grupos.map((g) => [nomes(g.path, (p) => nomeR.get(p)), g.path]));
+  return (p) => porNome.get(nomes(p, (q) => F.nos.get(q)?.nome)) ?? null;
+}

@@ -6,9 +6,9 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { juntarMeses, lerApropriacao } from "../js/efetivo.js";
 import { lerMedicao } from "../js/medicao.js";
-import { lerProgramacao } from "../js/programacao.js";
+import { lerProgramacao, progDoCorte } from "../js/programacao.js";
 import { identificar, montarCronograma } from "../js/p6.js";
-import { calcularRetrato, conferirSemana } from "../js/calculos.js";
+import { calcularRetrato, conferirSemana, mapaEap } from "../js/calculos.js";
 import { textoXer } from "../js/analise.js";
 const XLSX = createRequire(import.meta.url)("../../controles/js/xlsx-0.20.3.full.min.js");
 const livro = (abas) => { const wb = XLSX.utils.book_new(); for (const [n, l] of Object.entries(abas)) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(l), n); return wb; };
@@ -56,4 +56,25 @@ if (G && existsSync(G)) {
   assert.deepEqual([mantidos, Object.keys(doc.meses), doc.primeiroDia, doc.ultimoDia, Object.keys(doc.nomesFuncao)], [["2026-11", "2026-12"], ["2026-11", "2026-12", "2027-01"], "2026-03-02", "2027-01-08", ["A", "B"]]);
   assert.equal(juntarMeses({ ...novo, meses: { "2026-12": m("2026-12-15", "B"), ...novo.meses } }, ant).doc.meses["2026-12"].dia, "2026-12-15");   // mês repetido: vale o arquivo novo
   assert.equal(juntarMeses(novo, null).doc, novo); }
+// medição com números inventados: cada valor vai para a sua coluna, e BM vazio fica de fora
+{ const cabM = ["Nº MED.", "COMPETÊNCIA", "ADIANTAMENTO", "MEDIÇÃO SERVIÇOS", "ADITIVOS", "REAJUSTE", "FATURAMENTO DIRETO", "VALOR BRUTO", "RETENÇÃO CONTRATUAL", "VALOR DESCONTO", "GLOSA", "RETENÇÃO: ISS", "RETENÇÃO: INSS", "VALOR LÍQUIDO"];
+  const bm = (n, serial, s) => [n, serial, 0, s, 0, 0, 0, s, 0, 0, 0, 0, 0, s * 0.9], vazio = [3, 46357, ...Array(12).fill(null)];
+  const m = lerMedicao(livro({ RESUMO: [["VALOR TOTAL DO CONTRATO"], [1000], cabM, bm(1, 46296, 100), bm(2, 46327, 50.5), vazio, ["ACUM.", null, 0, 150.5, 0, 0, 0, 150.5, 0, 0, 0, 0, 0, 135.45]],
+    CAPEX: [[null, "Activity Name", "Total", 46296, null], [], ["X1", "Pacote", 200, 100, 90]] }), XLSX), I = Object.fromEntries(m.campos.map((c, i) => [c, i]));
+  assert.deepEqual(m.quadro.map((l) => [l[I.n], l[I.comp], l[I.servicos], l[I.liquido]]), [[1, "2026-10", 100, 90], [2, "2026-11", 50.5, 45.45]]);
+  assert.deepEqual([m.contrato, m.competencia, m.acum.servicos, m.acum.liquido], [1000, "2026-11", 150.5, 135.45]);
+  assert.deepEqual([m.capex.meses, m.capex.pacotes], [["2026-10"], [{ codigo: "X1", nome: "Pacote", total: 200, prev: [100], real: [90] }]]); }
+
+// programação do A3: a que abre no corte (domingo) ou na segunda seguinte
+assert.equal(progDoCorte(["2026-12-06", "2026-12-14"], "2026-12-13"), "2026-12-14");
+assert.equal(progDoCorte(["2026-12-06", "2026-12-13", "2026-12-20"], "2026-12-13"), "2026-12-13");
+assert.equal(progDoCorte(["2026-12-20"], "2026-12-13"), undefined);
+
+// EAP renumerada: o grupo da semana antiga é achado pelo nome, não pela posição
+{ const eap = (o) => ({ nos: new Map(Object.entries({ "": "Contrato", ...o }).map(([path, nome]) => [path, { path, nome, nivel: path ? path.split(",").length : 0, peso: 1 }])) });
+  const r = { grupos: [...eap({ 6: "OBRA", "6,1": "CAIS", 7: "UTILIDADES" }).nos.values()] };
+  assert.equal(mapaEap(r, eap({ 6: "OBRA", "6,1": "CAIS", 7: "UTILIDADES" })), null);
+  const m = mapaEap(r, eap({ 6: "NOVA", 7: "OBRA", "7,1": "CAIS", 8: "UTILIDADES" }));
+  assert.deepEqual(["", "6", "7", "7,1", "8"].map(m), ["", null, "6", "6,1", "7"]);
+  assert.ok(mapaEap(r, eap({ 6: "OBRA", "6,1": "CAIS", 7: "UTILIDADES", 8: "NOVA" }))); }
 console.log("ok");
