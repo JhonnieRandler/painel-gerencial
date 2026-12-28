@@ -165,6 +165,7 @@ async function montarA3() {
   const sup = supDoc && { ...situacaoSuprimentos(supDoc, r.corte, ate60), atualizado: supDoc.atualizado, ate: ate60, corte: r.corte, etapas: ETAPAS };
   // registro fotográfico: 3 fotos por data de corte (js/fotos.js)
   const fotos = ST.indice?.fotos?.[r.corte] ? (await lerDoc("fotos", r.corte))?.fotos || [] : [];
+  if (ST.retrato !== r) return;            // trocaram de semana enquanto os dados chegavam: a outra montagem desenha
   montarRelatorio({
     r, periodo: `${fDataC(semIni(r, ref))} a ${fData(semFim(r, ref))}`,
     kpis: { semPrev: m.semPrev, semReal: m.semReal, acPrev: m.acPrev, acReal: m.acReal, spi: m.acPrev ? m.acReal / m.acPrev : null, fimSem: semFim(r, ref) },
@@ -263,9 +264,12 @@ function preencherSemanas() {
   });
 }
 
+let semPedida = null;            // rede lenta: só vale a última semana escolhida
 async function carregarSemana(corte) {
+  semPedida = corte;
   let r = ST.cache.get(corte);
   if (!r) { r = await ST.G.lerRetrato(corte); if (!r) return; ST.cache.set(corte, r); }
+  if (semPedida !== corte) return;
   ST.retrato = r;
   $("#selSemana").value = corte;
   $("#vazio").hidden = true; $("#painel").hidden = false;

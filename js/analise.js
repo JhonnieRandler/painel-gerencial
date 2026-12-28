@@ -57,6 +57,8 @@ export const DESCR_DCMA = {
   13: "Caminho crítico mais a folga do término, dividido pelo caminho crítico", 14: "Concluídas ÷ previstas para concluir na linha de base até o data date",
 };
 export function dcma(t, bl = null, limiteDias = 44) {
+  if (!t.TASK.some((a) => a.status_code !== "TK_Complete" && ["TT_Task", "TT_FinMile", "TT_Mile"].includes(a.task_type)))
+    throw new Error("todas as atividades deste cronograma estão concluídas: não há prazo nem risco a analisar");
   const DD = t.PROJECT[0].last_recalc_date, P = t.TASKPRED;
   const hpdCal = Object.fromEntries(t.CALENDAR.map((c) => [c.clndr_id, num(c.day_hr_cnt) || 8]));
   const eap = caminhoEap(t);

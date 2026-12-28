@@ -33,7 +33,7 @@ export function leitura(r) {
     L.push(`A data do P6 tem ${fP(k.probDet, 0)} de chance de ser cumprida` + (k.probDet < 0.5 ? ": com as durações restantes variando como nas premissas, ela é otimista." : "."));
     const top = k.sens.filter((s) => s.dias > 0).slice(0, 3);
     if (top.length) L.push(`As frentes que mais mexem no término são ${top.map((s) => `<b>${esc(s.cat)}</b> (${nf(1).format(s.dias)} dias)`).join(", ")}: é nelas que a gestão tem mais efeito.`);
-    if (k.prazo && k.acel?.length) {
+    if (k.prazo && k.det > k.prazo && k.acel?.length) {
       const a = k.acel.find((x) => x.todas <= k.prazo), u = k.acel.at(-1);
       L.push(a ? `Para voltar ao prazo, as durações restantes de todas as frentes precisariam ficar cerca de <b>${Math.round((1 - a.k) * 100)}% mais rápidas</b> (término ${fD(a.todas)}).`
         : `Nem com todas as frentes ${Math.round((1 - u.k) * 100)}% mais rápidas o prazo é recuperado (término ${fD(u.todas)}).`);
@@ -86,7 +86,7 @@ export function montarRelatorioAnalise(r, cfg) {
     ${bloco("an-le", "Leitura da análise", `<ul class="an-leit">${leitura(r).map((t) => `<li>${t}</li>`).join("")}</ul>`)}
     ${bloco("an-dc", "Qualidade do cronograma (DCMA 14 pontos)", dcma, `${passa} de ${res.length} passam`)}
     ${k ? bloco("an-di", "Término nos cenários", `<div class="rl-graf" id="anRelDist"></div>`, "cenários por semana de término") : ""}
-    ${k ? bloco("an-se", "Frentes que mais pesam no término", sens, "variação do P80 quando a frente varia sozinha") : ""}
+    ${k ? bloco("an-se", "Frentes que mais pesam no término", sens, "término médio nos 10% piores sorteios menos nos 10% melhores") : ""}
     ${k ? bloco("an-ac", "Aceleração", acel, "término com as durações restantes mais rápidas") : ""}
   </div></div>`;
 

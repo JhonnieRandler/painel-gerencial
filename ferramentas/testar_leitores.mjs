@@ -9,7 +9,7 @@ import { lerMedicao } from "../js/medicao.js";
 import { lerProgramacao, progDoCorte } from "../js/programacao.js";
 import { identificar, montarCronograma } from "../js/p6.js";
 import { calcularRetrato, conferirSemana, mapaEap } from "../js/calculos.js";
-import { textoXer } from "../js/analise.js";
+import { dcma, textoXer } from "../js/analise.js";
 const XLSX = createRequire(import.meta.url)("../../controles/js/xlsx-0.20.3.full.min.js");
 const livro = (abas) => { const wb = XLSX.utils.book_new(); for (const [n, l] of Object.entries(abas)) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(l), n); return wb; };
 
@@ -77,4 +77,6 @@ assert.equal(progDoCorte(["2026-12-20"], "2026-12-13"), undefined);
   const m = mapaEap(r, eap({ 6: "NOVA", 7: "OBRA", "7,1": "CAIS", 8: "UTILIDADES" }));
   assert.deepEqual(["", "6", "7", "7,1", "8"].map(m), ["", null, "6", "6,1", "7"]);
   assert.ok(mapaEap(r, eap({ 6: "OBRA", "6,1": "CAIS", 7: "UTILIDADES", 8: "NOVA" }))); }
+// cronograma todo concluído: mensagem clara em vez de travar
+assert.throws(() => dcma({ TASK: [{ status_code: "TK_Complete", task_type: "TT_Task" }] }), /estão concluídas/);
 console.log("ok");
