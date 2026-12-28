@@ -212,8 +212,9 @@ function lerQuantidades(texto, corte = null) {
 }
 
 /** Curva diária do recurso de peso por atividade: {id: [primeiroDiaISO, v0, v1, ...]}, cada valor em pontos-base
-    (1/10000) do total da atividade. Avanço na data = soma até a data / soma de tudo (js/recortes.js). */
-function curvasDiarias(q) {
+    (1/10000) do total da atividade. Avanço na data = soma até a data / soma de tudo (js/recortes.js).
+    Arredonda o acumulado, não cada dia: senão o erro dos dias se soma (chegou a 0,18% numa atividade). */
+export function curvasDiarias(q) {
   const porAtiv = new Map();
   for (const { a, dia } of q.linhas) if (dia) {
     const m = porAtiv.get(a) || porAtiv.set(a, new Map()).get(a);
@@ -224,7 +225,8 @@ function curvasDiarias(q) {
     const ds = [...m.keys()].sort((x, y) => x - y), tot = [...m.values()].reduce((s, v) => s + v, 0);
     if (!ds.length || !(tot > 0)) continue;
     const vals = new Array(ds.at(-1) - ds[0] + 1).fill(0);
-    for (const [d, v] of m) vals[d - ds[0]] = Math.round((v / tot) * 1e4);
+    let acum = 0, antes = 0;
+    for (const d of ds) { acum += m.get(d); const ate = Math.round((acum / tot) * 1e4); vals[d - ds[0]] = ate - antes; antes = ate; }
     out[a] = [diaParaISO(ds[0]), ...vals];
   }
   return out;

@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { juntarMeses, lerApropriacao } from "../js/efetivo.js";
 import { lerMedicao } from "../js/medicao.js";
 import { lerProgramacao, progDoCorte } from "../js/programacao.js";
-import { identificar, montarCronograma } from "../js/p6.js";
+import { curvasDiarias, identificar, montarCronograma } from "../js/p6.js";
 import { calcularRetrato, conferirSemana, mapaEap } from "../js/calculos.js";
 import { dcma, textoXer } from "../js/analise.js";
 const XLSX = createRequire(import.meta.url)("../../controles/js/xlsx-0.20.3.full.min.js");
@@ -77,6 +77,9 @@ assert.equal(progDoCorte(["2026-12-20"], "2026-12-13"), undefined);
   const m = mapaEap(r, eap({ 6: "NOVA", 7: "OBRA", "7,1": "CAIS", 8: "UTILIDADES" }));
   assert.deepEqual(["", "6", "7", "7,1", "8"].map(m), ["", null, "6", "6,1", "7"]);
   assert.ok(mapaEap(r, eap({ 6: "OBRA", "6,1": "CAIS", 7: "UTILIDADES", 8: "NOVA" }))); }
+// curva diária do P6: o acumulado de cada dia fica a menos de 0,01% do valor exato, sem somar arredondamentos
+const [, ...curva] = curvasDiarias({ linhas: [{ a: "A1", dia: new Map(Array.from({ length: 70 }, (_, i) => [20000 + i, 1])) }] }).A1;
+curva.reduce((s, v, i) => { assert.ok(Math.abs(s + v - (i + 1) / 70 * 1e4) <= 0.5); return s + v; }, 0);
 // cronograma todo concluído: mensagem clara em vez de travar
 assert.throws(() => dcma({ TASK: [{ status_code: "TK_Complete", task_type: "TT_Task" }] }), /estão concluídas/);
 console.log("ok");
