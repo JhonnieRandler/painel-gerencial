@@ -46,11 +46,6 @@ button.btn.danger{background:var(--card);color:var(--bad);border-color:var(--bad
 .pill.bas{background:var(--pill-bas-bg);color:var(--pill-bas)}
 .info{background:var(--info-bg);border:1px solid var(--info-line);padding:8px 12px;border-radius:8px;font-size:12px;margin-bottom:12px}
 .carregando{position:fixed;inset:0;z-index:90;overflow:hidden;background:var(--bg)}
-.sk{display:block;border-radius:6px;background:linear-gradient(90deg,var(--grid) 0%,var(--grid) 35%,color-mix(in srgb,var(--grid) 45%,var(--card)) 50%,var(--grid) 65%,var(--grid) 100%);background-size:300% 100%;animation:skBrilho 1.6s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.sk{animation:none}}
-.sk-abas{display:flex;gap:22px;align-items:center;padding:10px 12px 12px;margin:0 0 14px;box-shadow:inset 0 -1px var(--line);overflow:hidden}
-.sk-texto{text-align:center;color:var(--muted);font-size:12px;margin:10px 0 0}
-.sk-erro{max-width:640px;margin:40px auto;padding:14px 16px;border:1px solid var(--bad);border-radius:10px;background:var(--card);color:var(--ink);font-size:14px}
 
 /* ---------- conta (login com o Google, igual ao Controle de Dragagem) ---------- */
 .conta{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -458,7 +453,6 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .rl-gantt .rl-nota{margin-top:1.5mm}
 .rl-gantt .leg{display:inline-block;width:5mm;height:2mm;vertical-align:middle;border-radius:0.4mm}
 .rl-sub{margin:1mm 0 0;font-size:8.5pt}
-.esqueleto .sk-abas{padding:14px 16px;margin:0 0 12px;box-shadow:none}
 /* mesmo arranjo da folha 1 do A3 (js/relatorio.js) */
 .sk-a3{display:grid;grid-template-columns:23.5% 1fr 22%;grid-template-rows:5% auto 1fr 18% 14%;gap:10px;aspect-ratio:420/297;
   grid-template-areas:"cab cab cab" "quadro curva sem" "marcos curva sem" "eap eap fin" "sup fotos fotos"}
