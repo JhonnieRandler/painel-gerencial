@@ -149,6 +149,9 @@ export const resumoProgramacao = (p) => ({
 export const progDoCorte = (inicios, corte) => { const lim = new Date(Date.parse(corte) + 864e5).toISOString().slice(0, 10);
   return [...inicios].sort().reverse().find((i) => i <= lim); };
 
-/** Programação da semana anterior à da apresentação (corte 27/12, Semana 24 → a que começa em 13/12 ou na segunda 14/12): é dela o PPC. */
-export const progAnterior = (inicios, corte) => { const dia = (n) => new Date(Date.parse(corte) - n * 864e5).toISOString().slice(0, 10);
-  return inicios.find((i) => i >= dia(14) && i <= dia(13)); };
+/** O PPC só aparece depois que a semana termina: a da semana em andamento ainda está incompleta. */
+export const encerrada = (p, dia = new Date().toLocaleDateString("sv")) => p.fim <= dia;
+
+/** Programação da semana que se encerrou no corte (27/12 → a que começa em 20/12 ou na segunda 21/12): é dela o PPC da apresentação. */
+export const progEncerrada = (inicios, corte) => { const dia = (n) => new Date(Date.parse(corte) - n * 864e5).toISOString().slice(0, 10);
+  return inicios.find((i) => i >= dia(7) && i <= dia(6)); };

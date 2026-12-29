@@ -10,7 +10,7 @@ import { imprimirTela } from "../../controles/js/imprimir.js";
 import { identificar, montarCronograma, NOMES_TIPO, isoParaDia, limitesSemana } from "./p6.js";
 import { calcularRetrato, conferirSemana, acumAte, mapaEap } from "./calculos.js";
 import { linhas, colunas, legenda } from "./graficos.js";
-import { copiarGrupos, lerProgramacao, progDoCorte } from "./programacao.js";
+import { copiarGrupos, lerProgramacao, progDoCorte, progEncerrada } from "./programacao.js";
 import { ehMedicao, ABAS_MEDICAO, lerMedicao, resumoMedicao } from "./medicao.js";
 import { ligarFotos } from "./fotos.js";
 import { abaSuprimentos, lerSuprimentos, resumoSuprimentos, situacaoSuprimentos, ETAPAS } from "./suprimentos.js";
@@ -163,6 +163,7 @@ async function reunirA3(r) {
   const pi = progDoCorte(Object.keys(ST.indice?.programacoes || {}), r.corte);
   let prog = null;
   if (pi) { prog = ST.progs.get(pi) ?? await ST.G.lerProgramacao(pi); if (prog) ST.progs.set(pi, prog); }
+  const enc = progEncerrada(Object.keys(ST.indice?.programacoes || {}), r.corte), ppcAnt = enc ? ST.indice.programacoes[enc] : null;
   // fornecimentos: o que precisa chegar nos próximos 30 dias e ainda não está contratado
   const supDoc = ST.indice?.suprimentos ? await lerDoc("suprimentos", "plano") : null;
   const ate60 = new Date(Date.parse(r.corte) + 60 * 864e5).toISOString().slice(0, 10);
@@ -173,7 +174,7 @@ async function reunirA3(r) {
     r, periodo: `${fDataC(semIni(r, ref))} a ${fData(semFim(r, ref))}`,
     kpis: { semPrev: m.semPrev, semReal: m.semReal, acPrev: m.acPrev, acReal: m.acReal, spi: m.acPrev ? m.acReal / m.acPrev : null, fimSem: semFim(r, ref) },
     mensal: vigente ? serieMensal(F, somar(F, [])) : mensalDoRetrato(r), semanas: semanasDe(r, G),
-    eap, marcos, janela, fin, ef: efx, prog, sup, fotos, impacto: r.impacto.filter((x) => x.desvio < 0).slice(0, 12),
+    eap, marcos, janela, fin, ef: efx, prog, ppcAnt, sup, fotos, impacto: r.impacto.filter((x) => x.desvio < 0).slice(0, 12),
   };
 }
 
@@ -358,7 +359,7 @@ function listarProgramacoes() {
   const ps = Object.entries(ST.indice?.programacoes || {}).sort((a, b) => b[0].localeCompare(a[0]));
   $("#fProgs").innerHTML = ps.length ? `<thead><tr><th>Período</th><th class="num">Atividades</th><th class="num">Concluídas</th><th class="num">PPC</th><th>Arquivo</th><th>Publicado por</th><th></th></tr></thead><tbody>`
     + ps.map(([i, p]) => `<tr><td>${fBR(i)} a ${fBR(p.fim)}</td><td class="num">${p.programadas}</td>
-      <td class="num">${p.ppc == null ? "—" : `${p.concluidas} S · ${p.nao} N`}</td><td class="num">${p.ppc == null ? "não apurado" : fP(p.ppc, 0)}</td>
+      <td class="num">${p.ppc == null ? "—" : `${p.concluidas} S · ${p.nao} N`}</td><td class="num">${p.ppc == null ? "não apurado" : fP(p.ppc)}</td>
       <td class="muted">${esc(p.arquivo || "")}</td><td class="muted">${esc(p.por || "")}</td><td><button class="btn sec sm" data-remp="${i}">Remover</button></td></tr>`).join("") + "</tbody>"
     : `<tbody><tr><td class="muted">Nenhuma ainda.</td></tr></tbody>`;
   $("#fProgs").querySelectorAll("[data-remp]").forEach((b) => b.onclick = async () => {
@@ -771,7 +772,7 @@ function previaProgs(tam) {
     <div class="grid kpis">
       <div class="card kpi"><span class="l">Semana (W0)</span><span class="v">${fBR(p.inicio)}</span><span class="l">a ${fBR(p.fim)} · emitida em ${fBR(p.emissao)}</span></div>
       <div class="card kpi"><span class="l">Atividades programadas</span><span class="v">${pp?.programadas ?? 0}</span><span class="l">${grupos.length ? `agrupadas: ${esc(grupos.join(", "))} · ` : ""}${p.lookahead ? p.lookahead.itens.length + " nas duas semanas seguintes" : "sem aba W1-W2"}</span></div>
-      <div class="card kpi"><span class="l">PPC</span><span class="v">${pp?.ppc == null ? "não apurado" : fP(pp.ppc, 0)}</span><span class="l">${pp ? `${pp.concluidas} S · ${pp.nao} N · ${pp.pendentes} sem resposta` : ""}</span></div>
+      <div class="card kpi"><span class="l">PPC</span><span class="v">${pp?.ppc == null ? "não apurado" : fP(pp.ppc)}</span><span class="l">${pp ? `${pp.concluidas} S · ${pp.nao} N · ${pp.pendentes} sem resposta` : ""}</span></div>
       <div class="card kpi"><span class="l">Espaço no banco</span><span class="v peq">${tam(p)}</span><span class="l">uma por semana, fica no histórico</span></div>
     </div>${avisos.length ? `<div class="info aviso">${avisos.map(esc).join("<br>")}</div>` : ""}`;
   }).join("");

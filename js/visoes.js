@@ -4,7 +4,7 @@
    4 meses: Gantt das atividades do cronograma vigente entre a semana de referência e corte + 4 meses
    (retrato.janela), agrupadas pela EAP nível 2: linha de base, realizado e tendência. */
 import { isoParaDia } from "./p6.js";
-import { apurarPPC, daSemana } from "./programacao.js";
+import { apurarPPC, daSemana, encerrada } from "./programacao.js";
 import { colunas } from "./graficos.js";
 import { $, esc, nf, fP, fData, fDataC, fMes, fBR, COR, DSEM, diaSemana, dica, esconderDica } from "./util.js";
 
@@ -40,14 +40,16 @@ export function desenharProgramacao({ prog, indice, retrato, aoMarcar, aoTodas }
   $("#pKpis").innerHTML = [
     card("Programação da semana", `até ${fDataC(dFim)}`, `${fDataC(dIni)} a ${fBR(prog.fim)} · emitida em ${fBR(prog.emissao)}`),
     card("Atividades na semana", nf(0).format(itensSem.length), `${terminam} terminam no período${ppc && ppc.programadas < daSemana(sem).length ? ` · valem ${ppc.programadas} no PPC` : ""}`),
-    ppc?.ppc != null && card("PPC da semana", fP(ppc.ppc, 0), `${ppc.concluidas} de ${ppc.programadas} concluídas · ${ppc.nao} não`, ppc.ppc < 0.8 ? "neg" : ""),
-    ant?.ppc != null && card("PPC da semana anterior", fP(ant.ppc, 0), `${ant.concluidas} de ${ant.programadas}`),
+    ppc?.ppc != null && encerrada(prog) && card("PPC da semana", fP(ppc.ppc), `${ppc.concluidas} de ${ppc.programadas} concluídas · ${ppc.nao} não`, ppc.ppc < 0.8 ? "neg" : ""),
+    ant?.ppc != null && card("PPC da semana anterior", fP(ant.ppc), `${ant.concluidas} de ${ant.programadas}`),
     card("Com restrição", nf(0).format(rest.length), Object.entries(porStatus).map(([s, n]) => `${n} ${esc(s.toLowerCase())}`).join(" · ") || "todas liberadas", rest.length ? "neg" : ""),
     look && card("Próximas 2 semanas", nf(0).format(look.itens.length), `${fDataC(isoParaDia(look.inicio))} a ${fDataC(isoParaDia(look.fim))} · ${lookCrit} no caminho crítico`),
   ].filter(Boolean).join("");
 
   // histórico do PPC
-  const hist = Object.entries(indice?.programacoes || {}).sort((a, b) => a[0].localeCompare(b[0])).slice(-16);
+  // até a última semana encerrada; no máximo 16, ou as que cabem com o rótulo (44 px por coluna)
+  const cabem = Math.floor((Math.max(320, $("#gPpc").parentElement.clientWidth - 28) - 58) / 44);
+  const hist = Object.entries(progs).filter(([, p]) => encerrada(p)).sort((a, b) => a[0].localeCompare(b[0])).slice(-Math.min(16, cabem));
   const apurados = hist.filter(([, p]) => p.ppc != null);
   if (apurados.length) {
     $("#pPpcVazio").hidden = true; $("#gPpc").hidden = false;
@@ -55,7 +57,7 @@ export function desenharProgramacao({ prog, indice, retrato, aoMarcar, aoTodas }
     colunas($("#gPpc"), {
       cats: hist.map(([i, p]) => ({ rot: fDataC(isoParaDia(p.fim)), dica: `${fBR(i)} a ${fBR(p.fim)} · ${p.concluidas}/${p.programadas}` })),
       series: [{ nome: "PPC", cor: c.prev, vals: hist.map(([, p]) => p.ppc), barra: true }],
-      fmtY: (v) => fP(v, 0), yMax: 1, marcaCat: hist.findIndex(([i]) => i === prog.inicio),
+      fmtY: (v) => fP(v, 0), fmtRot: fP, rotulos: true, yMax: 1, marcaCat: hist.findIndex(([i]) => i === prog.inicio),
     });
   } else {
     $("#gPpc").hidden = true; $("#pPpcVazio").hidden = false;

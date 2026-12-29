@@ -137,7 +137,7 @@ function slidePpc(pptx, ppc) {
   const barra = (nome, vals) => ({ name: nome, labels: rot, values: vals });
   s.addChart([
     { type: pptx.ChartType.bar, data: [barra("PPC na meta", v((x) => x >= META_PPC)), barra("PPC abaixo da meta", v((x) => x < META_PPC))],
-      options: { barDir: "col", barGrouping: "clustered", barOverlapPct: 100, barGapWidthPct: 70, chartColors: [COR.lb, "C00000"], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0%", dataLabelColor: COR.texto, dataLabelFontFace: FONTE, dataLabelFontSize: 11 } },
+      options: { barDir: "col", barGrouping: "clustered", barOverlapPct: 100, barGapWidthPct: 70, chartColors: [COR.lb, "C00000"], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.00%", dataLabelColor: COR.texto, dataLabelFontFace: FONTE, dataLabelFontSize: 11 } },
     { type: pptx.ChartType.line, data: [barra(`Meta ${fP(META_PPC, 0)}`, rot.map(() => META_PPC))], options: { chartColors: [COR.tend], lineSize: 2.25, lineDataSymbol: "none", showValue: false } },
   ], { x: 0.6, y: 2.1, w: 12.13, h: 4.65, objectName: "PPC", altText: "PPC por semana e a meta", ...eixos(rot.length), valAxisMinVal: 0, valAxisMaxVal: 1.1, valAxisMajorUnit: 0.2, valAxisLabelFormatCode: "0%" });
 }
@@ -151,7 +151,7 @@ function slidesFeitas(pptx, semana) {
   const r = apurarPPC(semana), [sim, nao] = divide(semana), n = paginasFeitas(semana), dia = (d) => fDataC(isoParaDia(d));
   for (let i = 0; i < n; i++) {
     const s = slideTitulo(pptx, "PLANEJAMENTO – PPC", `Atividades da semana (${dia(semana.inicio)} a ${dia(semana.fim)})${n > 1 ? ` – ${i + 1}/${n}` : ""}`);
-    s.addText([{ text: fP(r.ppc, 0), options: { fontSize: 18, bold: true, color: r.ppc < META_PPC ? COR.neg : COR.pos } },
+    s.addText([{ text: fP(r.ppc), options: { fontSize: 18, bold: true, color: r.ppc < META_PPC ? COR.neg : COR.pos } },
       { text: `  PPC · ${r.programadas} programadas${r.pendentes ? ` · ${r.pendentes} sem resposta` : ""}`, options: { fontSize: 12, color: COR.texto } }], txt({ x: 7.2, y: 1.62, w: 5.2, h: 0.42, align: "right", valign: "middle" }));
     for (const [l, x, nome, cor, det] of [[sim, 0.92, "Concluídas", COR.pos, (a) => (a.itens.length > 1 ? `${a.disc} · ${a.itens.length} atividades que valem uma` : a.pacote || a.disc)], [nao, 6.76, "Não concluídas", COR.neg, (a) => a.causa || "Causa não informada"]]) {
       const pag = l.slice(i * FEITAS_PAG, (i + 1) * FEITAS_PAG);

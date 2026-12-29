@@ -67,7 +67,7 @@ function tabMarcos(c) {
     Toda disciplina aparece (com o total e os dias em que tem frente); as atividades entram até encher o bloco. */
 function tabProg(c) {
   const p = c.prog; if (!p?.semana) return `<p class="rl-vazio">Nenhuma programação publicada para a semana.</p>`;
-  const sem = p.semana, ppc = p.ppc, temPpc = ppc?.ppc != null;
+  const sem = p.semana, ant = c.ppcAnt;      // o PPC é o da semana que se encerrou; a programação é a da que se abre
   const itens = sem.itens.filter((x) => x.ini || x.fim);
   const dias = (sem.dias || []).filter((d) => d >= sem.inicio && d <= sem.fim);
   const grupos = [];
@@ -89,13 +89,12 @@ function tabProg(c) {
     const resto = g.itens.length - g.mostra;
     return `<div class="pg grupo"><span class="pn">${esc(g.nome)} <small>${g.itens.length} ${g.itens.length === 1 ? "atividade" : "atividades"}${resto ? ` · +${resto} não listada${resto > 1 ? "s" : ""}` : ""}</small></span>${dias.map((d) => quad(temDia(d), "g")).join("")}</div>`
       + g.itens.slice(0, g.mostra).map((x) => {
-        const st = temPpc ? (x.concl === "S" ? "s" : x.concl === "N" ? "n" : "") : "";
-        return `<div class="pg"><span class="pn">${esc(x.nome)}${x.resp ? ` <small>${esc(x.resp)}</small>` : ""}</span>${dias.map((d) => quad(x.dias?.[d] != null, st)).join("")}</div>`;
+        return `<div class="pg"><span class="pn">${esc(x.nome)}${x.resp ? ` <small>${esc(x.resp)}</small>` : ""}</span>${dias.map((d) => quad(x.dias?.[d] != null)).join("")}</div>`;
       }).join("");
   }).join("");
-  return `<div class="rl-ppc">${temPpc ? `<b>PPC ${fP(ppc.ppc, 0)}</b><span>${ppc.programadas} programadas · ${ppc.concluidas} concluídas · ${ppc.nao} não</span>` : `<span>${itens.length} atividades programadas em ${grupos.length} disciplinas</span>`}<span>${fBR(p.inicio)} a ${fBR(p.fim)}</span></div>
+  return `<div class="rl-ppc">${ant?.ppc != null ? `<b>PPC até ${fBR(ant.fim).slice(0, 5)}: ${fP(ant.ppc)}</b><span>${ant.concluidas} de ${ant.programadas} concluídas</span>` : ""}<span>${itens.length} atividades programadas em ${grupos.length} disciplinas</span><span>${fBR(p.inicio)} a ${fBR(p.fim)}</span></div>
     <div class="rl-pgantt" style="--nd:${dias.length}"><div class="pg cab"><span class="pn"></span>${cab}</div>${linhas}</div>
-    <div class="legenda rl-pleg"><span><i class="pq on"></i>dia programado</span>${temPpc ? '<span><i class="pq on s"></i>concluída</span><span><i class="pq on n"></i>não concluída</span>' : ""}<span><i class="pq on g"></i>disciplina com frente no dia</span></div>`;
+    <div class="legenda rl-pleg"><span><i class="pq on"></i>dia programado</span><span><i class="pq on g"></i>disciplina com frente no dia</span></div>`;
 }
 
 /** Fornecimentos: itens do plano por etapa (barra empilhada), entregas atrasadas (chegada prevista vencida) e o

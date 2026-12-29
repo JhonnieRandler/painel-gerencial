@@ -6,7 +6,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { juntarMeses, lerApropriacao } from "../js/efetivo.js";
 import { lerMedicao } from "../js/medicao.js";
-import { apurarPPC, copiarGrupos, lerProgramacao, progAnterior, progDoCorte, unidades } from "../js/programacao.js";
+import { apurarPPC, copiarGrupos, encerrada, lerProgramacao, progEncerrada, progDoCorte, unidades } from "../js/programacao.js";
 import { curvasDiarias, identificar, montarCronograma } from "../js/p6.js";
 import { calcularRetrato, conferirSemana, mapaEap } from "../js/calculos.js";
 import { dcma, textoXer } from "../js/analise.js";
@@ -80,10 +80,11 @@ if (G && existsSync(G)) {
 assert.equal(progDoCorte(["2026-12-06", "2026-12-14"], "2026-12-13"), "2026-12-14");
 assert.equal(progDoCorte(["2026-12-06", "2026-12-13", "2026-12-20"], "2026-12-13"), "2026-12-13");
 assert.equal(progDoCorte(["2026-12-20"], "2026-12-13"), undefined);
-// PPC da apresentação: só o da semana logo anterior, nunca o de outra
-assert.equal(progAnterior(["2026-12-06", "2026-12-13", "2026-12-20", "2026-12-27"], "2026-12-27"), "2026-12-13");
-assert.equal(progAnterior(["2026-12-14", "2026-12-21"], "2026-12-27"), "2026-12-14");
-assert.equal(progAnterior(["2026-12-06", "2026-12-20"], "2026-12-27"), undefined);
+assert.ok(encerrada({ fim: "2026-12-26" }, "2026-12-29") && !encerrada({ fim: "2027-01-03" }, "2026-12-29"));
+// PPC da apresentação: só o da semana que se encerrou no corte, nunca o de outra
+assert.equal(progEncerrada(["2026-12-06", "2026-12-13", "2026-12-20", "2026-12-27"], "2026-12-27"), "2026-12-20");
+assert.equal(progEncerrada(["2026-12-21", "2026-12-28"], "2026-12-27"), "2026-12-21");
+assert.equal(progEncerrada(["2026-12-13", "2026-12-27"], "2026-12-27"), undefined);
 
 // EAP renumerada: o grupo da semana antiga é achado pelo nome, não pela posição
 { const eap = (o) => ({ nos: new Map(Object.entries({ "": "Contrato", ...o }).map(([path, nome]) => [path, { path, nome, nivel: path ? path.split(",").length : 0, peso: 1 }])) });

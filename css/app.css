@@ -407,7 +407,6 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .rl-pgantt .pd b{display:block;font-weight:600;color:#14284d}
 .pq{display:block;justify-self:center;width:3.4mm;height:3.4mm;border-radius:0.6mm;background:#f1f3f7;border:0.2mm solid #dfe4ec}
 .pq.on{background:#1e3a6e;border-color:#1e3a6e}.pq.on.g{background:#8ea3c7;border-color:#8ea3c7}
-.pq.on.s{background:#0e9a6b;border-color:#0e9a6b}.pq.on.n{background:#d93025;border-color:#d93025}
 .rl-pleg{margin-top:1.5mm;font-size:7pt}.rl-pleg span{display:inline-flex;align-items:center;gap:1mm;margin-right:3mm}.rl-pleg .pq{display:inline-block}
 .rl-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:2mm}
 .rl-kpis .card{padding:1.5mm 2.5mm;border-radius:2mm;box-shadow:none;border-top-width:2px}

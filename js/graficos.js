@@ -154,13 +154,13 @@ export function linhas(cont, opts) {
 
 /**
  * Colunas agrupadas. opts: { cats: [{rot, sub, dica}], series: [{nome, cor, vals}], fmtY, marcaCat (índice destacado),
- *   yMax (opcional: topo fixo do eixo, ex.: 1 = 100%) }
+ *   yMax (opcional: topo fixo do eixo, ex.: 1 = 100%), rotulos (valor em cima de cada coluna), fmtRot (formato do valor; padrão fmtY) }
  */
 export function colunas(cont, opts) {
   const W = Math.max(320, cont.clientWidth), H = cont.clientHeight || 200;
-  const m = { l: 46, r: 12, t: 12, b: 34 };
+  const m = { l: 46, r: 12, t: opts.rotulos ? 18 : 12, b: 34 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
-  const { cats, series, fmtY } = opts;
+  const { cats, series, fmtY, fmtRot = fmtY } = opts;
   const yMax = opts.yMax ?? teto(Math.max(1e-9, ...series.flatMap((s) => s.vals.filter((v) => v != null))));
   const Y = (v) => m.t + ih - (Math.max(0, v) / yMax) * ih;
   const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, class: "svg-graf" });
@@ -185,11 +185,11 @@ export function colunas(cont, opts) {
       const d = h <= 0.5 ? `M${x},${m.t + ih}h${bw}` :
         `M${x},${m.t + ih}V${y + rr}Q${x},${y} ${x + rr},${y}H${x + bw - rr}Q${x + bw},${y} ${x + bw},${y + rr}V${m.t + ih}Z`;
       const b = el("path", { d, fill: s.cor, class: "barra", stroke: h <= 0.5 ? s.cor : null }, svg);
-      if (opts.rotulos) txt(svg, x + bw / 2, y - 4, fmtY(v), { "text-anchor": "middle", class: "rot-pt", fill: s.cor });
+      if (opts.rotulos) txt(svg, x + bw / 2, y - 4, fmtRot(v), { "text-anchor": "middle", class: "rot-pt", fill: s.cor });
       const alvo = el("rect", { x: x - 1, y: m.t, width: bw + 2, height: ih, fill: "transparent" }, svg);
       alvo.addEventListener("pointermove", (ev) => {
         b.classList.add("sobre");
-        mostrarDica(ev, c.dica || c.rot, series.map((t) => ({ cor: t.cor, nome: t.nome, valor: t.vals[ci] == null ? "—" : fmtY(t.vals[ci]) })));
+        mostrarDica(ev, c.dica || c.rot, series.map((t) => ({ cor: t.cor, nome: t.nome, valor: t.vals[ci] == null ? "—" : fmtRot(t.vals[ci]) })));
       });
       alvo.addEventListener("pointerleave", () => { b.classList.remove("sobre"); esconderDica(); });
     });

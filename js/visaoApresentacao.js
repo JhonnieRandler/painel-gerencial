@@ -6,7 +6,7 @@ import { garantirFonte } from "./recorte.js";
 import { PRONTOS, calcular, nomesDe } from "./modelos.js";
 import { MARCOS_PAG, RODAPE, TITULO, baixarPptx, paginasFeitas, paginasProg, subtituloPadrao } from "./apresentacao.js";
 import { limitesSemana } from "./p6.js";
-import { progAnterior } from "./programacao.js";
+import { progEncerrada } from "./programacao.js";
 import { $, esc, fBR, fP, fPP, fData, fDataC } from "./util.js";
 
 const V = { G: null, F: null, lista: [], minha: false, fora: new Set(), numeros: new Map(), edita: null };   // fora: desmarcados; minha: quem só lê mudou a lista
@@ -16,17 +16,17 @@ const listaDe = (doc) => (doc?.completa ? doc.modelos : [...new Map([...PRONTOS,
 const pronta = (m) => JSON.stringify(m) === JSON.stringify(PRONTOS.find((p) => p.id === m.id));
 
 const EXTRAS = [["avancos", "Avanços e desvios", "resumo das curvas marcadas", 1], ["prazos", "Prazos", "marcos do contrato e desvio em dias"], ["recursos", "Mão de obra", "histogramas direta e indireta", 2],
-  ["ppc", "PPC", "até a semana anterior, e o que foi ou não concluído nela"], ["prog", "Programação semanal", "atividades e dias da semana que se abre"]];
-/** PPC até a semana anterior à da apresentação (12 no máximo); vazio enquanto ela não estiver apurada. */
+  ["ppc", "PPC", "até a semana que se encerrou, e o que foi ou não concluído nela"], ["prog", "Programação semanal", "atividades e dias da semana que se abre"]];
+/** PPC até a semana que se encerrou no corte (12 no máximo); vazio enquanto ela não estiver apurada. */
 function semanasPpc() {
-  const ps = V.indice?.programacoes || {}, ant = V.indice?.ultimo && progAnterior(Object.keys(ps), V.indice.ultimo);
+  const ps = V.indice?.programacoes || {}, ant = V.indice?.ultimo && progEncerrada(Object.keys(ps), V.indice.ultimo);
   if (!ant || ps[ant].ppc == null) return [];
   return Object.entries(ps).map(([inicio, p]) => ({ inicio, ...p })).filter((p) => p.ppc != null && p.inicio <= ant).sort((a, b) => a.fim.localeCompare(b.fim)).slice(-12);
 }
 /** Por que o PPC não pode entrar. */
 function faltaPpc() {
-  const ps = V.indice?.programacoes || {}, ant = V.indice?.ultimo && progAnterior(Object.keys(ps), V.indice.ultimo);
-  return ant ? `falta apurar o PPC da semana anterior (${fBR(ant)} a ${fBR(ps[ant].fim)}), na aba Programação` : "falta publicar a programação da semana anterior";
+  const ps = V.indice?.programacoes || {}, ant = V.indice?.ultimo && progEncerrada(Object.keys(ps), V.indice.ultimo);
+  return ant ? `falta apurar o PPC da semana que se encerrou (${fBR(ant)} a ${fBR(ps[ant].fim)}), na aba Programação` : "falta publicar a programação da semana que se encerrou";
 }
 /** Slides de cada extra; o que depende dos dados é contado aqui. */
 const slidesDe = (id) => ({ prazos: () => Math.ceil(marcosEscolhidos().length / MARCOS_PAG), ppc: () => 1 + (V.apurada ? paginasFeitas(V.apurada) : 0), prog: () => paginasProg(V.c.prog.semana).length }[id]?.() ?? EXTRAS.find((e) => e[0] === id)[3]);
