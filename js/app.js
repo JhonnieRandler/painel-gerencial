@@ -564,11 +564,11 @@ function desenharEap() {
     const m = metricas(r, g); if (!m) return ""; imp ??= centesimos(m);
     const fs = filhos ?? filhosEap(r, g.path), temFilhos = nivel > 0 && fs.length > 0, aberto = ST.abertos.has(g.path);
     const nome = `<span class="nivel" style="--n:${nivel}">${temFilhos ? `<b class="seta">${aberto ? "▾" : "▸"}</b>` : `<b class="seta"></b>`}${esc(g.nome)}</span>`;
-    let h = `<tr class="${nivel === 0 ? "total" : ""}${temFilhos ? " click" : ""}" ${temFilhos ? ' tabindex="0"' : ""} data-p="${esc(g.path)}">
+    let h = `<tr class="${nivel === 0 ? "total" : `n${nivel}`}${temFilhos ? " click" : ""}" ${temFilhos ? ' tabindex="0"' : ""} data-p="${esc(g.path)}">
       <td>${nome}</td>
       <td class="num">${fP(m.mesReal)}</td><td class="num">${fRel(m.mesDesv)}</td>
       <td class="num sep">${fP(m.semPrev)}</td><td class="num">${fP(m.semReal)}</td><td class="num ${m.semReal < m.semPrev - 5e-5 ? "neg" : ""}">${fPP(m.semReal - m.semPrev)}</td><td class="num"><span class="cf">${farol(m.semDesv)}<span>${fRel(m.semDesv)}</span></span></td>
-      <td class="num sep">${fP(m.acPrev)}</td><td class="num">${fP(m.acReal)}</td><td class="num ${m.acReal < m.acPrev - 5e-5 ? "neg" : ""}">${fPP(m.acReal - m.acPrev)}</td><td class="num"><span class="cf">${farol(m.acDesv)}<span>${fRel(m.acDesv)}</span></span></td><td class="num ${imp < 0 ? "neg" : ""}"><b>${fPP(imp / 1e4)}</b></td></tr>`;
+      <td class="num sep">${fP(m.acPrev)}</td><td class="num">${fP(m.acReal)}</td><td class="num ${m.acReal < m.acPrev - 5e-5 ? "neg" : ""}">${fPP(m.acReal - m.acPrev)}</td><td class="num"><span class="cf">${farol(m.acDesv)}<span>${fRel(m.acDesv)}</span></span></td><td class="num imp ${imp < 0 ? "neg" : ""}">${fPP(imp / 1e4)}</td></tr>`;
     if (aberto || nivel === 0) {
       const gs = fs.map((f) => { const gf = f.prev ? f : grupoDe(r, [f.path], f.nome); return gf && { ...gf, path: f.path, nome: f.nome }; }).filter((x) => x && metricas(r, x));
       const is = impactos(imp, gs.map((x) => metricas(r, x))); gs.forEach((x, i) => (h += linhaHtml(x, nivel + 1, null, is[i])));
@@ -629,7 +629,7 @@ function desenharImpacto() {
     + neg.map((x) => `<tr title="${esc(x.grupo)} · ${st[x.status]} · peso ${fP(x.peso, 3)} do contrato · término ${fData(x.fim)} (LB ${fData(x.blFim)})">
       <td class="quebra"><span class="muted">${esc(x.id)}</span> ${esc(x.nome)}<div class="muted peq">${esc(x.grupo)} · ${st[x.status]}</div></td>
       <td class="num">${fP(x.acPrev, 0)}</td><td class="num">${fP(x.acReal, 0)}</td>
-      <td class="num"><span class="barrinha" style="--w:${(-x.desvio / max) * 100}%"></span>${fPP(x.desvio, 2)}</td></tr>`).join("") + "</tbody>"
+      <td class="num"><span class="barrinha" style="--w:${-x.desvio / max}"></span>${fPP(x.desvio, 2)}</td></tr>`).join("") + "</tbody>"
     : `<tbody><tr><td class="muted">Nenhuma atividade atrás do previsto.</td></tr></tbody>`;
 }
 
