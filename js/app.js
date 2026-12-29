@@ -24,13 +24,14 @@ import { mesesEfetivo } from "./visoes2.js";
 import { iniciarRecorte, aoMudar, fonteAtual, garantirFonte, esquecerFonte, efetivos, dentro, nomeRecorte, ativo as recorteAtivo } from "./recorte.js";
 
 import { abrirAnalise } from "./visaoAnalise.js";
+import { abrirApresentacao } from "./visaoApresentacao.js";
 import { $, DIA, esc, nf, fP, fPP, fRel, fData, fDataC, fMes, fBR, fMesC, fMi, COR, cardDuplo, aparar } from "./util.js";
 
 const ST = { G: null, indice: null, retrato: null, cache: new Map(), grupo: "", abertos: new Set(), grupoMarcos: null,
   progs: new Map(), prog: null, ppcPend: new Set(),   // ppcPend: programações com marcação S/N ainda não gravada
   aba: "relatorio", docs: new Map(), modoCurva: "mes" };
 // o relatório A3 é a primeira tela; "painel" = aba Curvas (curvas, quadros e EAP, com o recorte da EAP)
-const ABAS = ["relatorio", "painel", "prog", "wla", "meses", "fin", "efetivo", "analise", "fechar"];
+const ABAS = ["relatorio", "painel", "prog", "wla", "meses", "fin", "efetivo", "analise", "ppt", "fechar"];
 
 /* ======================================================================= início */
 export async function iniciar({ G, indice }) {
@@ -101,7 +102,7 @@ function abrirAba(id) {
   document.querySelectorAll(".tab").forEach((s) => s.classList.toggle("on", s.id === "tab-" + id));
   history.replaceState(null, "", location.pathname + location.search + (id === "relatorio" ? "" : "#" + id));
   ST.aba = id;
-  $("#rlPdf").hidden = id === "fechar";
+  $("#rlPdf").hidden = id === "fechar" || id === "ppt";
   if (id === "painel") desenharCurvas();
   if (id === "prog") abrirProgramacao();
   if (id === "meses") ST.retrato ? desenharJanela({ retrato: ST.retrato }) : ($("#jAviso").hidden = false);
@@ -109,6 +110,7 @@ function abrirAba(id) {
   if (id === "fin") abrirFinanceiro();
   if (id === "efetivo") abrirEfetivo();
   if (id === "wla") abrirLookahead();
+  if (id === "ppt") abrirApresentacao({ G: ST.G });
   if (id === "analise") abrirAnalise({ G: ST.G, indice: () => ST.indice, lerDoc, recarregar: async () => { ST.indice = await ST.G.lerIndice(); } });
 }
 

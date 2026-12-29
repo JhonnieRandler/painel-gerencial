@@ -49,16 +49,18 @@ export function fonte(cron) {
     mesBase: mesNum(cron.s0), ativPath, nos, total: nos.get("").peso };
 }
 
-/** Soma as séries das atividades do recorte. efetivos = chaves da EAP (vazio = contrato inteiro). */
-export function somar(F, efetivos) {
+/** Soma as séries das atividades do recorte. efetivos = chaves da EAP (vazio = contrato inteiro);
+    soCriticas = só as do caminho crítico do cronograma vigente. */
+export function somar(F, efetivos, soCriticas = false) {
   const set = new Set(efetivos || []), todos = !set.size || set.has("");
-  const inclui = F.ativPath.map((p) => {
+  const inclui = F.ativPath.map((p, ia) => {
+    if (soCriticas && !F.ativ[ia][F.C.critica]) return false;
     if (todos || set.has(p + ",*")) return true;
     const partes = p ? p.split(",") : [];
     for (let i = 1; i <= partes.length; i++) if (set.has(partes.slice(0, i).join(","))) return true;
     return false;
   });
-  const S = { sem: {}, mes: {} };
+  const S = { sem: {}, mes: {}, inclui };
   for (const t of TIPOS) {
     const a = new Float64Array(F.nSem);
     for (const l of F.sem[t]) if (inclui[l[0]]) for (let j = 3; j < l.length; j++) a[l[2] + j - 3] += l[j];

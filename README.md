@@ -119,6 +119,9 @@ js/visoes2.js           telas: Financeiro e Efetivo (e o editor de funções/MOI
 js/esqueleto.js         skeleton loader da primeira aba enquanto o acesso e os dados carregam
 js/recorte.js           recorte da EAP da aba Curvas (árvore, seleção, "está no recorte?")
 js/curvas.js            cálculos do recorte (somar, curva mensal) e a tabela das semanas
+js/modelos.js           modelos de curva da apresentação: grupos da EAP guardados pelo nome, só críticas, desvios
+js/apresentacao.js      slides do PowerPoint (PptxGenJS 4.0.1, cópia em js/, licença MIT)
+js/visaoApresentacao.js aba Apresentação: escolher, criar e salvar modelos (gerencial/painel/modelos/lista) e gerar
 js/relatorio.js         relatório A3 (2 folhas) e o PDF pela impressão
 js/fotos.js            registro fotográfico do A3: reduz a foto no navegador; quem edita clica na moldura
 js/util.js              formatação comum
