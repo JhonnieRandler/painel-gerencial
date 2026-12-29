@@ -3,7 +3,7 @@
    (completa: true), então os prontos também podem ser editados e excluídos. Só administrador grava, todos com acesso usam.
    Quem só lê também cria, edita e tira curvas, mas isso vale até fechar a página. */
 import { garantirFonte } from "./recorte.js";
-import { PRONTOS, calcular, mudaram, naSemana, nomesDe } from "./modelos.js";
+import { PRONTOS, calcular, mudaram, naSemana, nomesDe, resolver } from "./modelos.js";
 import { MARCOS_PAG, RODAPE, TITULO, baixarPptx, paginasFeitas, paginasProg, subtituloPadrao } from "./apresentacao.js";
 import { limitesSemana } from "./p6.js";
 import { progEncerrada } from "./programacao.js";
@@ -37,11 +37,17 @@ const pref = () => { try { return JSON.parse(localStorage.getItem(PREF)) || {}; 
 const guardar = (x) => { try { localStorage.setItem(PREF, JSON.stringify({ ...pref(), ...x })); } catch { /* sem espaço ou bloqueado: só não lembra */ } };
 const marcosEscolhidos = () => { const q = new Set([...$("#apMarcos").querySelectorAll("input:checked")].map((i) => i.value)); return (V.c?.r.marcos || []).filter((m) => q.has(String(m.id))); };
 
-/** Caixa e contagem de cada grupo (WBS) de marcos: cheia com todos, traço com parte deles. */
-const gruposMarcos = () => $("#apMarcos").querySelectorAll("[data-g]").forEach((g) => {
-  const d = g.closest("details"), n = d.querySelectorAll("input[value]").length, k = d.querySelectorAll("input[value]:checked").length;
-  g.checked = k === n; g.indeterminate = k > 0 && k < n; d.querySelector("[data-n]").textContent = `${k} de ${n}`;
-});
+/** Árvore de WBS: marcar um grupo marca tudo dentro dele, e dá para desmarcar um por um depois. A caixa do grupo fica cheia com todos e com traço em parte deles. */
+function marcarNaArvore(arv, i) {
+  const itens = (d) => [...d.querySelectorAll(":not(summary) > label > input")];
+  if (i?.closest("summary")) itens(i.closest("details")).forEach((x) => (x.checked = i.checked));
+  arv.querySelectorAll("details").forEach((d) => {
+    const g = d.querySelector("summary input"), xs = itens(d), k = xs.filter((x) => x.checked).length, conta = d.querySelector("summary [data-n]");
+    g.checked = k === xs.length; g.indeterminate = k > 0 && k < xs.length; if (conta) conta.textContent = `${k} de ${xs.length}`;
+  });
+}
+/** Os marcados sem repetir: grupo cheio vale por tudo o que está dentro dele. */
+const marcadosNaArvore = (arv) => [...arv.querySelectorAll("input:checked")].filter((i) => !(i.closest("summary") ? i.closest("details").parentElement : i).closest("details")?.querySelector("summary input").checked);
 
 /** corte: a semana escolhida no topo; dados(): o que vai nos slides extras dela. */
 export async function abrirApresentacao({ G, indice, corte, dados }) {
@@ -50,7 +56,7 @@ export async function abrirApresentacao({ G, indice, corte, dados }) {
   $("#apProntas").onclick = restaurar;
   $("#apGerar").onclick = gerar; $("#apNovo").onclick = () => editar(null);
   $("#apForm").onsubmit = (e) => { e.preventDefault(); salvar(); }; $("#apCancelar").onclick = () => $("#apDlg").close();
-  $("#apArvore").onchange = (e) => marcarAbaixo(e.target);
+  $("#apArvore").onchange = (e) => marcarNaArvore($("#apArvore"), e.target);
   if (!V.F) $("#apLista").innerHTML = `<p class="muted">Carregando o cronograma…</p>`;
   try {
     const ult = semanasPpc().at(-1);
@@ -80,13 +86,12 @@ export async function abrirApresentacao({ G, indice, corte, dados }) {
   if ($("#apExtras").dataset.chave !== chave) { $("#apExtras").dataset.chave = chave; $("#apExtras").innerHTML = EXTRAS.map(([id, nome, oque]) => `<label class="ap-ck"><input type="checkbox" value="${id}"${tem[id] ? " checked" : " disabled"}>
     <span>${nome} <span class="muted">${tem[id] ? oque : id === "ppc" ? faltaPpc() : "sem dados publicados"}</span></span></label>`).join("");
     const ja = pref().marcos, quais = new Set(ja && marcos.some((m) => ja.includes(String(m.id))) ? ja : (V.c?.marcos || []).map((m) => String(m.id)));
-    $("#apMarcos").innerHTML = [...new Set(marcos.map((m) => m.grupo))].map((g) => `<details><summary><label><input type="checkbox" data-g><span>${esc(g)} <span class="muted" data-n></span></span></label></summary>${marcos.filter((m) => m.grupo === g)
+    $("#apMarcos").innerHTML = [...new Set(marcos.map((m) => m.grupo))].map((g) => `<details><summary><label><input type="checkbox"><span>${esc(g)} <span class="muted" data-n></span></span></label></summary>${marcos.filter((m) => m.grupo === g)
       .map((m) => `<div class="ap-fim-no"><label><input type="checkbox" value="${esc(String(m.id))}"${quais.has(String(m.id)) ? " checked" : ""}><span>${esc(m.nome)} <span class="muted">${fData(m.fim)}</span></span></label></div>`).join("")}</details>`).join("");
-    gruposMarcos(); }
+    marcarNaArvore($("#apMarcos")); }
   $("#apExtras").onchange = contar;
   $("#apMarcos").onchange = ({ target: i }) => {
-    if ("g" in i.dataset) i.closest("details").querySelectorAll("input[value]").forEach((x) => (x.checked = i.checked));
-    gruposMarcos(); guardar({ marcos: marcosEscolhidos().map((m) => String(m.id)) }); contar(); };
+    marcarNaArvore($("#apMarcos"), i); guardar({ marcos: marcosEscolhidos().map((m) => String(m.id)) }); contar(); };
   desenhar();
 }
 
@@ -138,24 +143,19 @@ async function gerar() {
 
 /* ---------- criar e editar ---------- */
 function editar(m) {
-  V.edita = m; const F = V.F, marcados = new Set((m?.grupos || []).map((g) => g.join(" > ")));
+  V.edita = m; const F = V.F, { paths, faltam } = resolver(F, m || { grupos: [] }), marcados = new Set(paths);      // pelo mesmo caminho do cálculo: maiúsculas e acentos não importam
   const no = (p) => {
-    const n = F.nos.get(p), linha = `<label><input type="checkbox" data-p="${esc(p)}"${marcados.has(nomesDe(F, p).join(" > ")) ? " checked" : ""}><span>${esc(n.nome)} <span class="muted">${fP(n.peso / F.total)}</span></span></label>`;
+    const n = F.nos.get(p), linha = `<label><input type="checkbox" data-p="${esc(p)}"${marcados.has(p) ? " checked" : ""}><span>${esc(n.nome)} <span class="muted">${fP(n.peso / F.total)}</span></span></label>`;
     return n.filhos.length ? `<details><summary>${linha}</summary>${n.filhos.map(no).join("")}</details>` : `<div class="ap-fim-no">${linha}</div>`;
   };
   $("#apArvore").innerHTML = F.nos.get("").filhos.map(no).join("");
-  $("#apArvore").querySelectorAll("input:checked").forEach((i) => { marcarAbaixo(i); for (let d = i.closest("details")?.parentElement.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; });
-  $("#apNome").value = m?.nome || ""; $("#apCrit").checked = !!m?.criticas; $("#apErro").textContent = "";
+  $("#apArvore").querySelectorAll("input:checked").forEach((i) => { i.closest("summary")?.parentElement.querySelectorAll("input").forEach((x) => (x.checked = true)); for (let d = i.closest("details")?.parentElement.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; });
+  marcarNaArvore($("#apArvore"));
+  $("#apNome").value = m?.nome || ""; $("#apCrit").checked = !!m?.criticas; $("#apErro").textContent = faltam.length ? `Não existe mais no cronograma: ${faltam.join(", ")}. Escolha os grupos de novo.` : "";
   $("#apTit").textContent = m ? "Editar modelo" : "Novo modelo de curva";
   $("#apSalvar").textContent = podeSalvar() ? "Salvar para todos" : "Usar nesta apresentação";
   $("#apDlg").showModal();
 }
-/** Grupo marcado já leva tudo o que está dentro dele. */
-function marcarAbaixo(i) {
-  if (!i.closest("summary")) return;
-  i.closest("details").querySelectorAll(":scope > :not(summary) input").forEach((x) => { x.checked = x.disabled = i.checked; });
-}
-
 /** Aplica a mudança na lista. Administrador grava para todos (lê de novo antes, para não desfazer o que outro salvou); quem só lê muda a própria página. */
 async function gravar(mudar) {
   if (!podeSalvar()) { V.lista = mudar(V.lista); V.minha = true; return; }
@@ -166,7 +166,7 @@ async function gravar(mudar) {
 
 async function salvar() {
   const nome = $("#apNome").value.trim(), erro = (t) => ($("#apErro").textContent = t);
-  const grupos = [...$("#apArvore").querySelectorAll("input:checked:not(:disabled)")].map((i) => nomesDe(V.F, i.dataset.p));
+  const grupos = marcadosNaArvore($("#apArvore")).map((i) => nomesDe(V.F, i.dataset.p));
   const ant = V.edita, m = { id: ant?.id || "m" + Date.now().toString(36), nome, grupos, criticas: $("#apCrit").checked };
   if (!nome) return erro("Dê um nome ao modelo.");
   if (V.lista.some((x) => x.id !== m.id && x.nome.toLowerCase() === nome.toLowerCase())) return erro("Já existe um modelo com esse nome.");
