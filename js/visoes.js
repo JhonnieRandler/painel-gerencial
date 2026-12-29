@@ -89,9 +89,9 @@ export function desenharProgramacao({ prog, indice, retrato, aoMarcar, aoTodas }
     const meta = x.metaSem != null ? `${nf(x.metaSem % 1 ? 1 : 0).format(x.metaSem)} ${esc(x.un || "")}` : "";
     const doPpc = k >= 0 && daSem.has(x), grupo = !doPpc ? "" : AG.on && !x.grupo ? `<input type="checkbox" class="ag" data-ag="${k}" ${AG.sel.has(x) ? "checked" : ""} aria-label="Agrupar: ${esc(x.nome)}"> ` : "";
     const selo = doPpc && x.grupo ? ` <span class="pill bas" title="Vale uma só no PPC, junto com as outras de mesmo nome">${esc(x.grupo)}</span>${document.body.dataset.edita ? `<button type="button" class="tira" data-tira="${k}" title="Tirar do grupo" aria-label="Tirar do grupo ${esc(x.grupo)}: ${esc(x.nome)}">✕</button>` : ""}` : "";
-    return `<tr><td class="quebra">${grupo}<span class="muted">${esc(x.id6)}</span> ${esc(x.nome)}${crit.has(x.idP6) ? ' <span class="pill run" title="caminho crítico no P6">crítica</span>' : ""}${selo}
+    return `<tr><td class="quebra ct">${grupo}<span class="muted">${esc(x.id6)}</span> ${esc(x.nome)}${crit.has(x.idP6) ? ' <span class="pill run" title="caminho crítico no P6">crítica</span>' : ""}${selo}
         <div class="muted peq">${x.pacote ? esc(x.pacote) + " · " : ""}${esc(x.resp || "")}${x.idP6 ? " · P6 " + esc(x.idP6) : ""}${x.obs ? " · " + esc(x.obs) : ""}</div></td>
-      <td>${pillStatus(x.status)}</td><td class="num">${fDataC(ini)}–${fDataC(fim)}</td><td class="num">${meta}</td><td class="c">${concl}</td>${cel}</tr>`;
+      <td data-l="Make-ready">${pillStatus(x.status)}</td><td class="num" data-l="Período">${fDataC(ini)}–${fDataC(fim)}</td><td class="num${meta ? "" : " vz"}" data-l="Meta da semana">${meta}</td><td class="c${concl ? "" : " vz"}" data-l="Concluída">${concl}</td>${cel}</tr>`;
   };
   const bloco = (titulo, itens, w0) => {
     if (!itens?.length) return "";

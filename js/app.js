@@ -20,7 +20,7 @@ import { desenharProgramacao, desenharJanela, ligarJanela } from "./visoes.js";
 import { desenharFinanceiro, desenharEfetivo, desenharConfigEfetivo, configPendente } from "./visoes2.js";
 import { somar, serieMensal, semanasHtml, desenharMensal, posCorte } from "./curvas.js";
 import { montarRelatorio, ajustarEscala, baixarA3 } from "./relatorio.js";
-import { montarResumo } from "./resumoCelular.js";
+import { montarResumo, noCelular } from "./resumoCelular.js";
 import { modeloEfetivo } from "./efetivo.js";
 import { mesesEfetivo } from "./visoes2.js";
 import { iniciarRecorte, aoMudar, fonteAtual, garantirFonte, esquecerFonte, efetivos, dentro, nomeRecorte, ativo as recorteAtivo } from "./recorte.js";
@@ -78,14 +78,14 @@ function redesenharRecorte() {
 function pdfDaAba() {
   if (ST.aba === "analise" && !$("#anRelBtn").hidden) return $("#anRelBtn").click();
   const aba = $(`#nav button[data-tab="${ST.aba}"]`)?.textContent.trim() || "";
-  return imprimirTela({ titulo: `Painel Gerencial · ${aba}`, info: $("#selSemana")?.selectedOptions[0]?.textContent || "" });
+  return imprimirTela({ titulo: `Painel Gerencial · ${aba}`, info: ST.retrato ? `até ${fBR(ST.retrato.corte)}` : "" });
 }
 
 /** A apresentação é da semana escolhida no topo. */
 const abrirPpt = () => { const r = ST.retrato; return abrirApresentacao({ G: ST.G, indice: ST.indice, corte: r?.corte, dados: () => reunirA3(r) }); };
 
 function abrirAba(id) {
-  document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === id));
+  document.querySelectorAll("#nav button").forEach((b) => b.setAttribute("aria-current", b.classList.toggle("on", b.dataset.tab === id) ? "page" : "false"));
   document.querySelectorAll(".tab").forEach((s) => s.classList.toggle("on", s.id === "tab-" + id));
   history.replaceState(null, "", location.pathname + location.search + (id === "relatorio" ? "" : "#" + id));
   ST.aba = id;
@@ -244,7 +244,7 @@ async function abrirEfetivo(mes) {
 
 function preencherSemanas() {
   const sem = Object.entries(ST.indice?.semanas || {}).sort((a, b) => b[0].localeCompare(a[0]));
-  $("#selSemana").innerHTML = sem.map(([c, s]) => `<option value="${c}">até ${fBR(c)}</option>`).join("");
+  $("#selSemana").innerHTML = sem.map(([c, s]) => `<option value="${c}">${noCelular() ? fBR(c).replace(/20(\d\d)$/, "$1") : `até ${fBR(c)}`}</option>`).join("");
   if (ST.retrato) $("#selSemana").value = ST.retrato.corte;
   $("#selSemanaRot").hidden = !sem.length;
   // tabela da aba Fechar semana
@@ -699,7 +699,7 @@ function listarArquivos() {
     : a.tipo === "histograma" ? `<b>Histograma previsto</b> <span class="muted">${a.doc.funcoes.length} funções · ${esc(a.doc.fonte)}</span>`
     : `<span class="erro">${esc(a.erro || "não reconhecido")}</span>`;
   const reconhecido = (a, i) => a.fixo ? rotDoc(a)
-    : `<select data-i="${i}"><option value="">(ignorar)</option>${tipos.map((t) => `<option value="${t}"${a.tipo === t ? " selected" : ""}>${esc(NOMES_TIPO[t])}</option>`).join("")}</select>`;
+    : `<select data-i="${i}" aria-label="Reconhecido como: ${esc(a.nome ?? "")}"><option value="">(ignorar)</option>${tipos.map((t) => `<option value="${t}"${a.tipo === t ? " selected" : ""}>${esc(NOMES_TIPO[t])}</option>`).join("")}</select>`;
   const usados = new Map();
   for (const a of FX.arquivos) if (a.tipo && !usados.has(a.tipo)) usados.set(a.tipo, a);
   $("#fLista").innerHTML = FX.arquivos.length ? `<thead><tr><th>Arquivo</th><th class="num">Tamanho</th><th>Modificado</th><th>Reconhecido como</th><th></th></tr></thead><tbody>`
@@ -773,8 +773,8 @@ function previaProgs(tam) {
     const avisos = [];
     if (ja) avisos.push(`Já existe programação publicada para ${fBR(p.inicio)}: ela será substituída${ja.ppc != null && p.ppc?.ppc == null ? " (a publicada tem PPC apurado e esta não!)" : ""}.`);
     if (FX.retrato && p.inicio !== FX.retrato.corte && p.fim < FX.retrato.corte) avisos.push("Esta programação é de uma semana já encerrada: entra no histórico do PPC.");
-    if (semId) avisos.push(`${semId} linha(s) sem ID P6.`);
-    if (foraJanela) avisos.push(`${foraJanela} linha(s) com ID P6 fora da janela de 4 meses do cronograma (conferir o ID).`);
+    if (semId) avisos.push(`${semId} ${semId === 1 ? "linha" : "linhas"} sem ID P6.`);
+    if (foraJanela) avisos.push(`${foraJanela} ${foraJanela === 1 ? "linha" : "linhas"} com ID P6 fora da janela de 4 meses do cronograma (conferir o ID).`);
     const pp = p.ppc, grupos = [...new Set((p.semana?.itens || []).map((x) => x.grupo).filter(Boolean))];
     return `<h3 class="sub-graf">Programação semanal${p.numero ? " S" + p.numero : ""} <span class="muted">${esc(p.arquivo)}</span></h3>
     <div class="grid kpis">

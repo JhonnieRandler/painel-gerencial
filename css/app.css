@@ -1,30 +1,4 @@
 /* Painel Gerencial — só o que é deste painel; cores e peças comuns em controles/css (base.css e painel.css) */
-:root{
-  --warn:#b45309; --warn-bg:#fff4e0; --info-bg:#e8f1fb; --info-line:#b9d3ef;
-  --ok:#2e8b57; --run:#e0a100; --todo:#b8c2cc; --bad:#c0392b;
-  --raiz:#3b7dd8; --m1016:#e08a3c; --m1219:#6b4fbb;
-  --th:#f3f5f7; --hover:#eef5fb; --sel:#e3eef8; --soft:#f7f9fb;
-  --pill-todo-bg:#eef1f4; --pill-todo:#5b6773; --pill-bad-bg:#fde3e0; --pill-bad:#a52714; --pill-run-bg:#fff3cd; --pill-run:#8a6400; --pill-ok-bg:#dcf2e4; --pill-ok:#1f6b41;
-  --pill-bas-bg:#e8eefc; --pill-bas:#2f4f9a;
-  /* planta (painel e simulação): cores do desenho no tema claro — o relatório usa uma paleta fixa no js */
-}
-@media (prefers-color-scheme: dark){
-  :root:where(:not([data-theme="light"])){
-    --warn:#f2b45a; --warn-bg:#2e2412; --info-bg:#16222e; --info-line:#24405a;
-    --ok:#3fae6e; --run:#e0a100; --todo:#5c636a; --bad:#e5604f;
-    --th:#202326; --hover:#1f2a33; --sel:#1d2f40; --soft:#1e2124;
-    --pill-todo-bg:#2a2e33; --pill-todo:#b9c0c7; --pill-bad-bg:#3d1a16; --pill-bad:#ff8a7a; --pill-run-bg:#3a3014; --pill-run:#f2c94c; --pill-ok-bg:#16301f; --pill-ok:#6fd49a;
-    --pill-bas-bg:#1c2640; --pill-bas:#9db4ee;
-  }
-}
-:root[data-theme="dark"]{
-  --warn:#f2b45a; --warn-bg:#2e2412; --info-bg:#16222e; --info-line:#24405a;
-  --ok:#3fae6e; --run:#e0a100; --todo:#5c636a; --bad:#e5604f;
-  --th:#202326; --hover:#1f2a33; --sel:#1d2f40; --soft:#1e2124;
-  --pill-todo-bg:#2a2e33; --pill-todo:#b9c0c7; --pill-bad-bg:#3d1a16; --pill-bad:#ff8a7a; --pill-run-bg:#3a3014; --pill-run:#f2c94c; --pill-ok-bg:#16301f; --pill-ok:#6fd49a;
-  --pill-bas-bg:#1c2640; --pill-bas:#9db4ee;
-}
-
 /* ---------- abas ---------- */
 .abas button{flex:0 0 auto;white-space:nowrap;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:600;padding:8px 12px;cursor:pointer}
 .abas button.on{color:var(--ink);border-bottom-color:var(--brand)}
@@ -72,7 +46,7 @@ button.btn.danger{background:var(--card);color:var(--bad);border-color:var(--bad
    Validadas (CVD e contraste) no claro e no escuro; o marinho é escuro de propósito (pedido), por isso toda curva
    tem legenda e rótulos diretos. */
 :root{ --s-prev:#1e3a6e; --s-real:#0e9a6b; --s-tend:#e06a17;
-  --st-bom:#0aac23; --st-atencao:#fbb315; --st-critico:#dc3c3d;
+  --st-bom:#08831b; --st-atencao:#fbb315; --st-critico:#d23233;
   --brand:#1e3a6e; --brand-ink:#fff; --acento:#e06a17; --bad:#d62f2f; --bom:#2e7d32; }
 @media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])){ --s-prev:#7fa3e6; --s-real:#22b37d; --s-tend:#ee8132; --brand:#7fa3e6; --brand-ink:#0d1626; --bad:#ff6b6b; --bom:#5cc46a; } }
 :root[data-theme="dark"]{ --s-prev:#7fa3e6; --s-real:#22b37d; --s-tend:#ee8132; --brand:#7fa3e6; --brand-ink:#0d1626; --bad:#ff6b6b; --bom:#5cc46a; }
@@ -153,6 +127,7 @@ body:not([data-edita]) .so-edita{display:none !important}
 /* nível da EAP pela cor da linha: as de mesma cor, dentro do grupo, somam a de cor mais forte acima; linha final (.fim) em cinza e sem negrito */
 #tEap tr.total td{background:rgba(64,120,190,.38)}
 #tEap tr.n1{background:rgba(64,120,190,.29)}#tEap tr.n2{background:rgba(64,120,190,.22)}#tEap tr.n3{background:rgba(64,120,190,.16)}#tEap tr.n4{background:rgba(64,120,190,.11)}#tEap tr.n5{background:rgba(64,120,190,.065)}
+#tEap{--bad:#a31717;--muted:color-mix(in srgb,var(--ink) 76%,transparent)}:root[data-theme="dark"] #tEap{--bad:#ffa3a3}@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) #tEap{--bad:#ffa3a3}}#tEap .seta{color:inherit}
 #tEap tr.click:hover{background:var(--hover)}
 #tEap .imp,#tEap .click .nivel{font-weight:600}#tEap .n1 .nivel,#tEap .n1 .imp,#tEap .total .imp{font-weight:700}
 #tEap .fim .nivel{color:var(--muted)}#tEap .fim .imp{font-weight:400}
@@ -561,6 +536,7 @@ button.btn.ic{display:inline-flex;align-items:center;gap:6px}
   header .marca{gap:10px}
   .topo-acoes{gap:6px;width:100%;flex-wrap:nowrap}
   body[data-modo="admin"] header h1{display:none}   /* com o seletor de semana, o título não cabe: ficam a logo e a semana */
+  header:has(.marca) .topo-acoes.topo-acoes{flex:0 1 auto;min-width:0}header:has(.marca) .marca.marca{flex:none}   /* faltando lugar, quem encolhe é a semana */
   #selSemanaRot{font-size:0;flex:1;min-width:0}#selSemanaRot select{font-size:13px;margin:0;width:100%}
   button.btn.ic{padding:7px 9px}button.btn.ic .rot{display:none}
   #conta .contaNome,#conta .contaPapel{display:none}
@@ -591,3 +567,19 @@ button.btn.ic{display:inline-flex;align-items:center;gap:6px}
 #apDlg{width:min(640px,96vw);background:var(--card);color:var(--ink)}
 .ap-arv{border:1px solid var(--line);border-radius:8px;padding:8px;max-height:44vh;overflow:auto;font-size:13px}
 .ap-arv details>:not(summary){margin-left:20px}.ap-arv summary,.ap-arv .ap-fim-no{padding:3px 0}.ap-arv .ap-fim-no{padding-left:15px}.ap-arv label,.ap-ck{display:inline-flex;gap:7px;align-items:center;vertical-align:middle;max-width:calc(100% - 20px)}.ap-arv input,.ap-ck input{flex:none;min-height:0;margin:0}
+
+/* ---------- tabelas largas no celular: cabem na tela, sem rolar para o lado ---------- */
+@media (max-width:640px){
+  /* EAP: nome, realizado acumulado, desvio e impacto; o resto fica no computador e no PDF */
+  #tEap thead tr:first-child,#tEap tr>td:nth-child(n+2):not(:nth-child(9),:nth-child(10),:nth-child(12)),#tEap thead tr+tr>th:not(:nth-child(8),:nth-child(9),:nth-child(11)){display:none}
+  #tEap thead tr+tr::before{content:"Acumulado";display:table-cell;padding:7px 6px;font-size:12px;font-weight:600;vertical-align:bottom}
+  /* CAPEX: pacote, previsto, medido e desvio */
+  #fiCapex tr>:is(td,th):is(:nth-child(2),:nth-child(n+6)){display:none}
+  :is(#tEap,#fiCapex) :is(td,th){padding:7px 5px;font-size:12px}:is(#tEap,#fiCapex) :is(td:first-child,th,.nivel){white-space:normal}:is(#tEap,#fiCapex) :is(td:first-child,.nivel){overflow-wrap:anywhere}:is(#tEap,#fiCapex) .sep{border-left:0}
+  .tab-eap .nivel{align-items:baseline;padding-left:calc((var(--n) - 1) * 8px)}.tab-eap .seta{flex:none}
+  /* programação em cartões: o período já diz os dias */
+  .tab-prog.cart td.dia.dia{display:none}.tab-prog.cart tr:is(.secao,.disc){display:block}.tab-prog.cart tr:is(.secao,.disc) td{position:static}
+  /* 4 meses: nome e datas em cima, a barra embaixo na largura toda */
+  .tab-gantt,.tab-gantt>*{display:block}.tab-gantt tr{display:grid;grid-template-columns:minmax(0,1fr) 46px 54px 56px;border-bottom:1px solid var(--line)}
+  .tab-gantt tr :is(td,th){border:0;white-space:normal;padding:7px 5px;font-size:12px}.tab-gantt :is(td.gt,th.gt-cab){grid-column:1/-1;min-width:0;width:auto;height:26px;padding:0}.tab-gantt th.gt-cab{height:18px}.tab-gantt .gt-escala.sem{display:none}
+}

@@ -349,6 +349,6 @@ export function montarCronograma(arqs, { prevAnterior = null } = {}) {
     // curvas diárias do recurso de peso (previsto e tendência) para o cronograma comum dos controles; não vai para o
     // cronograma do painel (publicarSemana tira). Sem o arquivo do previsto, prev = null (o comum mantém o anterior).
     diario: { prev: Q.prev ? curvasDiarias(Q.prev) : null, tend: curvasDiarias(Q.tend) },
-    avisos: faltando.size ? [`${faltando.size} atividade(s) dos fQuantidades não estão no Activities (ignoradas): ${[...faltando].slice(0, 8).join(", ")}${faltando.size > 8 ? "…" : ""}`] : [],
+    avisos: faltando.size ? [`${faltando.size} ${faltando.size === 1 ? "atividade" : "atividades"} dos fQuantidades não estão no Activities (ignoradas): ${[...faltando].slice(0, 8).join(", ")}${faltando.size > 8 ? "…" : ""}`] : [],
   };
 }
