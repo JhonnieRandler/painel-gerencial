@@ -6,6 +6,7 @@
    Fechar semana: lê os CSV do P6 e a planilha da programação semanal no navegador (js/p6.js,
    js/programacao.js), calcula o retrato (js/calculos.js), mostra para conferir e publica. */
 import { carregarXLSX } from "../../controles/js/sessao.js";
+import { imprimirTela } from "../../controles/js/imprimir.js";
 import { identificar, montarCronograma, NOMES_TIPO, isoParaDia, limitesSemana } from "./p6.js";
 import { calcularRetrato, conferirSemana, acumAte, mapaEap } from "./calculos.js";
 import { linhas, colunas, legenda } from "./graficos.js";
@@ -19,6 +20,7 @@ import { desenharProgramacao, desenharJanela, ligarJanela } from "./visoes.js";
 import { desenharFinanceiro, desenharEfetivo, desenharConfigEfetivo, configPendente } from "./visoes2.js";
 import { somar, serieMensal, semanasHtml, desenharMensal, posCorte } from "./curvas.js";
 import { montarRelatorio, ajustarEscala, imprimir } from "./relatorio.js";
+import { baixarA3, montarResumo, noCelular } from "./resumoCelular.js";
 import { modeloEfetivo } from "./efetivo.js";
 import { mesesEfetivo } from "./visoes2.js";
 import { iniciarRecorte, aoMudar, fonteAtual, garantirFonte, esquecerFonte, efetivos, dentro, nomeRecorte, ativo as recorteAtivo } from "./recorte.js";
@@ -38,7 +40,7 @@ export async function iniciar({ G, indice }) {
   ST.G = G; ST.indice = indice;
   // abas
   document.querySelectorAll("#nav button").forEach((b) => b.onclick = () => abrirAba(b.dataset.tab));
-  $("#rlPdf").onclick = () => (ST.aba === "relatorio" ? imprimir() : imprimirTela());
+  $("#rlPdf").onclick = () => (ST.aba !== "relatorio" ? pdfDaAba() : noCelular() ? baixarA3(ST.retrato?.semana) : imprimir());
   $("#selSemana").onchange = (e) => carregarSemana(e.target.value);
   $("#selProg").onchange = (e) => carregarProgramacao(e.target.value);
   $("#pSalvarPpc").onclick = salvarPpc;
@@ -62,8 +64,7 @@ export async function iniciar({ G, indice }) {
   if (indice?.ultimo) await carregarSemana(indice.ultimo);
   else { $("#vazio").hidden = false; $("#painel").hidden = true; $("#fonte").textContent = "Nenhuma semana publicada"; }
   const aba = location.hash.slice(1);
-  // no celular o A3 fica ilegível: abre nas Curvas
-  abrirAba(ABAS.includes(aba) && (aba !== "fechar" || document.body.dataset.edita) ? aba : matchMedia("(max-width:700px)").matches ? "painel" : "relatorio");
+  abrirAba(ABAS.includes(aba) && (aba !== "fechar" || document.body.dataset.edita) ? aba : "relatorio");
 }
 
 /** O recorte (só da aba Curvas) mudou. */
@@ -73,28 +74,11 @@ function redesenharRecorte() {
   desenharPainel();
 }
 
-/** PDF da aba aberta, sem caixas de seleção nem botões (A4 deitado, tema claro).
-    A aba é montada numa largura fixa de folha e os gráficos são redesenhados nela antes de imprimir;
-    blocos que cabem numa página não são partidos. O Relatório A3 tem a impressão própria (imprimir, em relatorio.js). */
-const IMP_LARG = 1300, IMP_ALT = Math.floor((190 / 277) * IMP_LARG) - 40;   // A4 deitado, 10 mm de margem; folga para o cabeçalho
-async function imprimirTela() {
-  if (ST.aba === "analise" && !$("#anRelBtn").hidden) return $("#anRelBtn").click();   // a análise tem o relatório A3 próprio
-  const html = document.documentElement, tema = html.dataset.theme, main = $("#main");   // o esqueleto também tem um <main>
+/** PDF da aba aberta (controles/js/imprimir.js). O Relatório A3 e a análise têm impressão própria. */
+function pdfDaAba() {
+  if (ST.aba === "analise" && !$("#anRelBtn").hidden) return $("#anRelBtn").click();
   const aba = $(`#nav button[data-tab="${ST.aba}"]`)?.textContent.trim() || "";
-  const cab = document.createElement("div"); cab.className = "imp-cab";
-  cab.innerHTML = `<b>Painel Gerencial · ${esc(aba)}</b><span>${$("#selSemana")?.selectedOptions[0]?.textContent || ""}</span><span>impresso em ${new Date().toLocaleDateString("pt-BR")}</span>`;
-  const pag = document.createElement("style"); pag.textContent = "@page{size:A4 landscape;margin:10mm}";   // vence o A3 do relatório
-  html.classList.add("imprimindo-tela"); main.prepend(cab); document.head.append(pag);
-  html.dataset.theme = "light"; dispatchEvent(new Event("tema"));
-  await new Promise((r) => setTimeout(r, 450));   // os gráficos se redesenham na largura da folha (ResizeObserver)
-  main.querySelectorAll(".tab.on .card").forEach((c) => c.classList.toggle("imp-inteiro", c.offsetHeight <= IMP_ALT));
-  const fim = () => {
-    removeEventListener("afterprint", fim); cab.remove(); pag.remove(); html.classList.remove("imprimindo-tela");
-    main.querySelectorAll(".imp-inteiro").forEach((c) => c.classList.remove("imp-inteiro"));
-    if (tema) html.dataset.theme = tema; else delete html.dataset.theme; dispatchEvent(new Event("tema"));
-  };
-  addEventListener("afterprint", fim);
-  print();
+  return imprimirTela({ titulo: `Painel Gerencial · ${aba}`, info: $("#selSemana")?.selectedOptions[0]?.textContent || "" });
 }
 
 function abrirAba(id) {
@@ -110,7 +94,10 @@ function abrirAba(id) {
   if (id === "fin") abrirFinanceiro();
   if (id === "efetivo") abrirEfetivo();
   if (id === "wla") abrirLookahead();
-  if (id === "ppt") abrirApresentacao({ G: ST.G });
+  if (id === "ppt") abrirApresentacao({ G: ST.G, indice: ST.indice, dados: async () => {      // slides extras: sempre da última semana publicada
+    const u = ST.indice.ultimo; if (!ST.cache.has(u)) ST.cache.set(u, await ST.G.lerRetrato(u));
+    return reunirA3(ST.cache.get(u));
+  } });
   if (id === "analise") abrirAnalise({ G: ST.G, indice: () => ST.indice, lerDoc, recarregar: async () => { ST.indice = await ST.G.lerIndice(); } });
 }
 
@@ -119,10 +106,11 @@ let rlLigado = false;
 const abrirRelatorio = () => montarA3().catch((e) => {      // rede caiu no meio: avisa e deixa tentar de novo
   console.error(e);
   $("#rlFolhas").innerHTML = `<div class="info aviso">Não foi possível montar o relatório: ${esc(e.message || e)}. <button class="btn sec sm">Tentar de novo</button></div>`;
-  $("#rlFolhas button").onclick = abrirRelatorio;
+  $("#rlCel").innerHTML = $("#rlFolhas").innerHTML;            // no celular as folhas ficam escondidas
+  document.querySelectorAll("#rlFolhas button,#rlCel button").forEach((b) => (b.onclick = abrirRelatorio));
 });
 async function montarA3() {
-  const r = ST.retrato; if (!r) { $("#rlFolhas").innerHTML = `<div class="info">Nenhuma semana publicada.</div>`; return; }
+  const r = ST.retrato; if (!r) { $("#rlFolhas").innerHTML = $("#rlCel").innerHTML = `<div class="info">Nenhuma semana publicada.</div>`; return; }
   if (!rlLigado) {
     rlLigado = true;
     let t; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(ajustarEscala, 100); }).observe($("#rlVista"));
@@ -131,6 +119,20 @@ async function montarA3() {
   $("#rlFolhas").style.transform = "none";
   $("#rlFolhas").innerHTML = `<span class="sk" style="width:${$("#rlVista").clientWidth - 2}px;aspect-ratio:420/297;border-radius:4px"></span>`;
   $("#rlVista").style.height = "auto";
+  $("#rlCel").innerHTML = `<span class="sk" style="height:120px"></span><span class="sk" style="height:200px"></span><span class="sk" style="height:260px"></span>`;
+  const c = await reunirA3(r);
+  if (ST.retrato !== r) return;            // trocaram de semana enquanto os dados chegavam: a outra montagem desenha
+  montarRelatorio(c); montarResumo(c);
+  ligarFotos(c.fotos, async (F) => {
+    const doc = { fotos: F }, n = F.filter((f) => f.img).length;
+    await ST.G.publicarDocumento("fotos", r.corte, doc, { chave: "fotos", sub: r.corte, resumo: { n } });
+    ST.docs.set("fotos/" + r.corte, doc);
+    ST.indice = { ...ST.indice, fotos: { ...(ST.indice?.fotos || {}), [r.corte]: { n } } };
+  });
+}
+
+/** Dados do relatório de uma semana (retrato r), usados no A3, no resumo do celular e nos slides extras da apresentação. */
+async function reunirA3(r) {
   // o relatório é sempre do contrato inteiro (o recorte da EAP é só da aba Curvas)
   const ref = r.semana - 1, F = await garantirFonte(), G = r.grupos[0], m = metricas(r, G);
   const vigente = F && isoParaDia(r.corte) === F.corte;
@@ -167,19 +169,12 @@ async function montarA3() {
   const sup = supDoc && { ...situacaoSuprimentos(supDoc, r.corte, ate60), atualizado: supDoc.atualizado, ate: ate60, corte: r.corte, etapas: ETAPAS };
   // registro fotográfico: 3 fotos por data de corte (js/fotos.js)
   const fotos = ST.indice?.fotos?.[r.corte] ? (await lerDoc("fotos", r.corte))?.fotos || [] : [];
-  if (ST.retrato !== r) return;            // trocaram de semana enquanto os dados chegavam: a outra montagem desenha
-  montarRelatorio({
+  return {
     r, periodo: `${fDataC(semIni(r, ref))} a ${fData(semFim(r, ref))}`,
     kpis: { semPrev: m.semPrev, semReal: m.semReal, acPrev: m.acPrev, acReal: m.acReal, spi: m.acPrev ? m.acReal / m.acPrev : null, fimSem: semFim(r, ref) },
     mensal: vigente ? serieMensal(F, somar(F, [])) : mensalDoRetrato(r), semanas: semanasDe(r, G),
     eap, marcos, janela, fin, ef: efx, prog, sup, fotos, impacto: r.impacto.filter((x) => x.desvio < 0).slice(0, 12),
-  });
-  ligarFotos(fotos, async (F) => {
-    const doc = { fotos: F }, n = F.filter((f) => f.img).length;
-    await ST.G.publicarDocumento("fotos", r.corte, doc, { chave: "fotos", sub: r.corte, resumo: { n } });
-    ST.docs.set("fotos/" + r.corte, doc);
-    ST.indice = { ...ST.indice, fotos: { ...(ST.indice?.fotos || {}), [r.corte]: { n } } };
-  });
+  };
 }
 
 /** Curva mensal do contrato pelos valores mensais guardados no retrato (semanas antigas). */

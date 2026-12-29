@@ -1,18 +1,25 @@
 /* Aba Apresentação: escolhe os modelos de curva e gera o PowerPoint (js/apresentacao.js).
-   Prontos (js/modelos.js) + salvos em gerencial/painel/modelos/lista: só administrador grava, todos com acesso usam.
-   Quem só lê também monta modelos, que valem até fechar a página. */
+   A lista começa com os prontos (js/modelos.js); na primeira mudança ela é gravada inteira em gerencial/painel/modelos/lista
+   (completa: true), então os prontos também podem ser editados e excluídos. Só administrador grava, todos com acesso usam.
+   Quem só lê também cria, edita e tira curvas, mas isso vale até fechar a página. */
 import { garantirFonte } from "./recorte.js";
 import { PRONTOS, calcular, nomesDe } from "./modelos.js";
-import { baixarPptx } from "./apresentacao.js";
+import { TITULO, baixarPptx, subtituloPadrao } from "./apresentacao.js";
 import { limitesSemana } from "./p6.js";
 import { $, esc, fP, fPP, fData, fDataC } from "./util.js";
 
-const V = { G: null, F: null, salvos: [], meus: [], fora: new Set(), numeros: new Map(), edita: null };   // fora: desmarcados
+const V = { G: null, F: null, lista: [], minha: false, fora: new Set(), numeros: new Map(), edita: null };   // fora: desmarcados; minha: quem só lê mudou a lista
 const podeSalvar = () => !!document.body.dataset.edita;
-const todos = () => [...PRONTOS, ...V.salvos, ...V.meus];
+/** Lista gravada. Sem "completa" (gravada antes de os prontos serem editáveis), os prontos vêm na frente. */
+const listaDe = (doc) => (doc?.completa ? doc.modelos : [...new Map([...PRONTOS, ...(doc?.modelos || [])].map((m) => [m.id, m])).values()]);
+const pronta = (m) => JSON.stringify(m) === JSON.stringify(PRONTOS.find((p) => p.id === m.id));
 
-export async function abrirApresentacao({ G }) {
-  V.G = G;
+const EXTRAS = [["avancos", "Avanços e desvios", "resumo das curvas marcadas", 1], ["prazos", "Prazos", "marcos do contrato", 1], ["recursos", "Mão de obra", "histogramas direta e indireta", 2], ["ppc", "PPC", "últimas 12 semanas apuradas", 1]];
+const semanasPpc = () => Object.values(V.indice?.programacoes || {}).filter((p) => p.ppc != null).sort((a, b) => a.fim.localeCompare(b.fim)).slice(-12);
+
+export async function abrirApresentacao({ G, indice, dados }) {
+  V.G = G; V.indice = indice; V.dados = dados;
+  $("#apProntas").onclick = restaurar;
   $("#apGerar").onclick = gerar; $("#apNovo").onclick = () => editar(null);
   $("#apForm").onsubmit = (e) => { e.preventDefault(); salvar(); }; $("#apCancelar").onclick = () => $("#apDlg").close();
   $("#apArvore").onchange = (e) => marcarAbaixo(e.target);
@@ -20,44 +27,56 @@ export async function abrirApresentacao({ G }) {
   try {
     const [F, doc] = await Promise.all([garantirFonte(), G.lerDocumento("modelos", "lista")]);
     if (F !== V.F) V.numeros.clear();
-    V.F = F; V.salvos = doc?.modelos || [];
+    V.F = F; if (!V.minha) V.lista = listaDe(doc);
   } catch (e) {
     console.error(e); $("#apLista").innerHTML = `<div class="info aviso">Não foi possível carregar: ${esc(e.message || e)}. <button class="btn sec sm">Tentar de novo</button></div>`;
-    $("#apLista button").onclick = () => abrirApresentacao({ G }); return;
+    $("#apLista button").onclick = () => abrirApresentacao({ G, indice, dados }); return;
   }
   $("#apGerar").disabled = $("#apNovo").disabled = !V.F;
   if (!V.F) { $("#apLista").innerHTML = `<div class="info">Nenhum cronograma publicado ainda.</div>`; return; }
   const [a, b] = limitesSemana(V.F.s0 + 7 * V.F.ref);
   $("#apSemana").textContent = `Semana ${V.F.ref + 1} · ${fDataC(a)} a ${fData(b)} (última publicada)`;
+  if (!$("#apTitulo").value) { $("#apTitulo").value = TITULO; $("#apSub").value = subtituloPadrao(V.F); }
+  const tem = { avancos: true, prazos: true, recursos: !!indice?.efetivo?.apropriacao, ppc: semanasPpc().length > 0 };
+  if (!$("#apExtras").childElementCount) $("#apExtras").innerHTML = EXTRAS.map(([id, nome, oque, n]) => `<label class="ap-ck"><input type="checkbox" value="${id}" data-n="${n}"${tem[id] ? " checked" : " disabled"}>
+    <span>${nome} <span class="muted">${tem[id] ? oque : "sem dados publicados"}</span></span></label>`).join("");
+  $("#apExtras").onchange = contar;
   desenhar();
 }
 
 const numerosDe = (m) => { if (!V.numeros.has(m.id)) V.numeros.set(m.id, calcular(V.F, m)); return V.numeros.get(m.id); };
 
 function desenhar() {
-  $("#apLista").innerHTML = todos().map((m) => {
-    const n = numerosDe(m), meu = V.meus.includes(m), mexe = meu || (V.salvos.includes(m) && podeSalvar());
-    const oque = [m.grupos.length ? m.grupos.map((g) => g.at(-1)).join(" + ") : "Contrato inteiro", m.criticas && "só críticas", meu && "só nesta página"].filter(Boolean).join(" · ");
+  $("#apLista").innerHTML = V.lista.map((m) => {
+    const n = numerosDe(m);
+    const oque = [m.grupos.length ? m.grupos.map((g) => g.at(-1)).join(" + ") : "Contrato inteiro", m.criticas && "só críticas"].filter(Boolean).join(" · ");
     return `<div class="ap-l${n.erro ? " erro-l" : ""}"><label><input type="checkbox" data-m="${esc(m.id)}"${n.erro ? " disabled" : V.fora.has(m.id) ? "" : " checked"}>
       <span><b>${esc(m.nome)}</b><span class="muted">${esc(oque)}</span>${n.erro ? `<span class="erro">Fora da apresentação: ${esc(n.erro)}.</span>` : ""}</span></label>
       ${n.erro ? "" : `<span class="ap-n">${fP(n.acReal)} <span class="muted">de ${fP(n.acPrev)}</span> <b class="${n.acReal - n.acPrev < -5e-5 ? "neg" : "pos"}">${fPP(n.acReal - n.acPrev)}</b></span>`}
-      ${mexe ? `<span class="ap-b"><button class="btn sec sm" data-ed="${esc(m.id)}">Editar</button><button class="btn sec sm" data-ex="${esc(m.id)}">Excluir</button></span>` : ""}</div>`;
-  }).join("");
-  const achar = (id) => todos().find((m) => m.id === id);
+      <span class="ap-b"><button class="btn sec sm" data-ed="${esc(m.id)}" aria-label="Editar ${esc(m.nome)}">Editar</button><button class="btn sec sm" data-ex="${esc(m.id)}" aria-label="Excluir ${esc(m.nome)}">Excluir</button></span></div>`;
+  }).join("") || `<p class="muted">Nenhuma curva na lista.</p>`;
+  $("#apProntas").hidden = V.lista.filter(pronta).length === PRONTOS.length;
+  $("#apAviso").hidden = !V.minha;
+  const achar = (id) => V.lista.find((m) => m.id === id);
   $("#apLista").querySelectorAll("[data-m]").forEach((i) => (i.onchange = () => { i.checked ? V.fora.delete(i.dataset.m) : V.fora.add(i.dataset.m); contar(); }));
   $("#apLista").querySelectorAll("[data-ed]").forEach((b) => (b.onclick = () => editar(achar(b.dataset.ed))));
   $("#apLista").querySelectorAll("[data-ex]").forEach((b) => (b.onclick = () => excluir(achar(b.dataset.ex), b)));
   contar();
 }
-const escolhidos = () => todos().filter((m) => !V.fora.has(m.id) && !numerosDe(m).erro);
+const escolhidos = () => V.lista.filter((m) => !V.fora.has(m.id) && !numerosDe(m).erro);
 function contar() {
-  const n = escolhidos().length;
-  $("#apGerar").disabled = !n; $("#apConta").textContent = n ? `${n} ${n === 1 ? "curva" : "curvas"} · ${1 + 2 * n} slides com a capa` : "Marque ao menos uma curva.";
+  const n = escolhidos().length, e = extrasMarcados(), s = 2 * n + e.reduce((a, i) => a + (i.value === "avancos" && !n ? 0 : +i.dataset.n), 0);
+  $("#apGerar").disabled = !s; $("#apConta").textContent = s ? `${n} ${n === 1 ? "curva" : "curvas"} · ${1 + s} slides com a capa` : "Marque ao menos uma curva ou um slide extra.";
+}
+const extrasMarcados = () => [...$("#apExtras").querySelectorAll("input:checked")];
+async function juntarExtras() {
+  const q = new Set(extrasMarcados().map((i) => i.value)), c = q.has("prazos") || q.has("recursos") ? await V.dados() : null;
+  return { avancos: q.has("avancos"), marcos: q.has("prazos") ? c.marcos : null, ef: q.has("recursos") ? c.ef : null, ppc: q.has("ppc") ? semanasPpc() : null };
 }
 
 async function gerar() {
   const b = $("#apGerar"), msg = $("#apMsg"); b.disabled = true; msg.className = "muted"; msg.textContent = "Gerando…";
-  try { await baixarPptx(V.F, escolhidos().map(numerosDe), { documento: $("#apDoc").value.trim() }); msg.textContent = "Pronto: o arquivo foi para os downloads."; }
+  try { await baixarPptx(V.F, escolhidos().map(numerosDe), { titulo: $("#apTitulo").value.trim() || TITULO, subtitulo: $("#apSub").value.trim(), documento: $("#apDoc").value.trim(), extras: await juntarExtras() }); msg.textContent = "Pronto: o arquivo foi para os downloads."; }
   catch (e) { console.error(e); msg.className = "erro"; msg.textContent = "Não foi possível gerar: " + (e.message || e); }
   contar();
 }
@@ -82,11 +101,12 @@ function marcarAbaixo(i) {
   i.closest("details").querySelectorAll(":scope > :not(summary) input").forEach((x) => { x.checked = x.disabled = i.checked; });
 }
 
-/** Lê a lista de novo antes de gravar, para não desfazer o que outro administrador salvou. */
+/** Aplica a mudança na lista. Administrador grava para todos (lê de novo antes, para não desfazer o que outro salvou); quem só lê muda a própria página. */
 async function gravar(mudar) {
-  const lista = mudar((await V.G.lerDocumento("modelos", "lista"))?.modelos || []);
-  await V.G.publicarDocumento("modelos", "lista", { modelos: lista }, { chave: "modelos", resumo: { n: lista.length } });
-  V.salvos = lista;
+  if (!podeSalvar()) { V.lista = mudar(V.lista); V.minha = true; return; }
+  const lista = mudar(listaDe(await V.G.lerDocumento("modelos", "lista")));
+  await V.G.publicarDocumento("modelos", "lista", { completa: true, modelos: lista }, { chave: "modelos", resumo: { n: lista.length } });
+  V.lista = lista;
 }
 
 async function salvar() {
@@ -94,20 +114,29 @@ async function salvar() {
   const grupos = [...$("#apArvore").querySelectorAll("input:checked:not(:disabled)")].map((i) => nomesDe(V.F, i.dataset.p));
   const ant = V.edita, m = { id: ant?.id || "m" + Date.now().toString(36), nome, grupos, criticas: $("#apCrit").checked };
   if (!nome) return erro("Dê um nome ao modelo.");
-  if (todos().some((x) => x.id !== m.id && x.nome.toLowerCase() === nome.toLowerCase())) return erro("Já existe um modelo com esse nome.");
+  if (V.lista.some((x) => x.id !== m.id && x.nome.toLowerCase() === nome.toLowerCase())) return erro("Já existe um modelo com esse nome.");
   const n = calcular(V.F, m); if (n.erro) return erro(`Não dá para usar: ${n.erro}.`);
   const troca = (l) => (l.some((x) => x.id === m.id) ? l.map((x) => (x.id === m.id ? m : x)) : [...l, m]), b = $("#apSalvar");
   b.disabled = true;
-  try { if (podeSalvar()) await gravar(troca); else V.meus = troca(V.meus); }
+  try { await gravar(troca); }
   catch (e) { console.error(e); return erro("Não foi possível salvar: " + (e.message || e)); }
   finally { b.disabled = false; }
   V.numeros.delete(m.id); V.fora.delete(m.id); $("#apDlg").close(); desenhar();
 }
 
 async function excluir(m, b) {
-  if (!confirm(`Excluir o modelo "${m.nome}"${V.salvos.includes(m) ? " para todos" : ""}?`)) return;
+  if (!confirm(`Excluir a curva "${m.nome}"${podeSalvar() ? " para todos" : " desta página"}?${PRONTOS.some((p) => p.id === m.id) ? ' Ela pode voltar pelo botão "Restaurar curvas prontas".' : ""}`)) return;
   b.disabled = true;
-  try { if (V.meus.includes(m)) V.meus = V.meus.filter((x) => x !== m); else await gravar((l) => l.filter((x) => x.id !== m.id)); }
+  try { await gravar((l) => l.filter((x) => x.id !== m.id)); }
   catch (e) { alert("Não foi possível excluir: " + (e.message || e)); }
   desenhar();
+}
+
+/** As curvas prontas voltam como eram, na frente; as criadas aqui ficam. */
+async function restaurar() {
+  if (!confirm("Restaurar as curvas prontas? As que foram editadas voltam ao original. As que vocês criaram continuam.")) return;
+  const b = $("#apProntas"), ids = new Set(PRONTOS.map((p) => p.id)); b.disabled = true;
+  try { await gravar((l) => [...PRONTOS, ...l.filter((m) => !ids.has(m.id))]); ids.forEach((i) => V.numeros.delete(i)); }
+  catch (e) { alert("Não foi possível restaurar: " + (e.message || e)); }
+  b.disabled = false; desenhar();
 }

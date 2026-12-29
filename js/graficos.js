@@ -53,12 +53,12 @@ function teto(max) {
 
 /**
  * Linhas. opts: { n, rotX(i) -> texto da dica, ticks: [{i, rot}], series: [{nome, cor, vals, tracejado}],
- *   yMax, fmtY, marcaI (linha vertical do corte), marcaRot, rotulos: [i] (valores escritos nesses pontos), margemD,
+ *   yMax, fmtY, marcaI (linha vertical do corte), marcaRot, rotulos: [i] (valores escritos nesses pontos), margemE, margemD,
  *   fimAcima (rótulo do ponto final em cima do ponto, sem reservar margem à direita) }
  */
 export function linhas(cont, opts) {
   const W = Math.max(320, cont.clientWidth), H = cont.clientHeight || 320;
-  const m = { l: 46, r: opts.margemD ?? (opts.rotulos || opts.fimAcima ? 24 : 92), t: opts.rotulos || opts.fimAcima ? 18 : 12, b: 26 };
+  const m = { l: opts.margemE ?? 46, r: opts.margemD ?? (opts.rotulos || opts.fimAcima ? 24 : 92), t: opts.rotulos || opts.fimAcima ? 18 : 12, b: 26 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
   const { n, series, fmtY } = opts;
   const yMax = opts.yMax ?? teto(Math.max(...series.flatMap((s) => s.vals.filter((v) => v != null))));

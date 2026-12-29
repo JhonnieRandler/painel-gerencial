@@ -1,9 +1,10 @@
-/* Apresentação em PowerPoint no visual da reunião de progresso do consórcio: capa e, para cada modelo de curva
-   (js/modelos.js), um slide com a curva mensal e as 4 últimas semanas e outro com os principais desvios.
+/* Apresentação em PowerPoint no visual da reunião de progresso do consórcio: capa, slides extras (mão de obra, prazos,
+   avanços e desvios, PPC) e, para cada modelo de curva (js/modelos.js), um slide com a curva mensal e as 4 últimas
+   semanas e outro com os principais desvios.
    Gráficos e tabelas são do próprio PowerPoint (dá para editar). PptxGenJS: cópia em js/, baixada só ao gerar.
    Medidas em polegadas (13,33 × 7,5), tiradas da apresentação de vocês. */
-import { fP, fData, fDataC, aparar } from "./util.js";
-import { limitesSemana } from "./p6.js";
+import { fP, fData, fDataC, fMesC, aparar } from "./util.js";
+import { isoParaDia, limitesSemana } from "./p6.js";
 import { script } from "../../controles/js/sessao.js";
 
 const COR = { marca: "00144D", lb: "0B2545", real: "00B06B", tend: "ED7D31", neg: "FF0000", pos: "00A651", cinza: "6B7280", texto: "404040", l1: "CFD5EA", l2: "E9EBF5", grade: "E3E3E3" };
@@ -25,9 +26,13 @@ function layouts(pptx, hoje) {
 
 function capa(pptx, c) {
   const s = pptx.addSlide({ masterName: "Capa" });
-  s.addText([{ text: "REUNIÃO DE", options: { fontSize: 24, breakLine: true } }, { text: "PROGRESSO", options: { fontSize: 44 } }], txt({ x: 0.52, y: 1.85, w: 5.7, h: 1.25, bold: true, valign: "top" }));
+  // título padrão: o desenho da reunião, em dois tamanhos; outro título diminui conforme o comprimento, para caber
+  s.addText(c.titulo === TITULO ? [{ text: "REUNIÃO DE", options: { fontSize: 24, breakLine: true } }, { text: "PROGRESSO", options: { fontSize: 44 } }]
+    : [{ text: c.titulo, options: { fontSize: c.titulo.length <= 12 ? 44 : c.titulo.length <= 34 ? 32 : 24 } }], txt({ x: 0.52, y: 1.85, w: 5.7, h: 1.25, bold: true, valign: c.titulo === TITULO ? "top" : "middle" }));
   if (c.documento) s.addText(c.documento, txt({ x: 0.54, y: 3.16, w: 5.6, h: 0.3, fontSize: 12, color: COR.texto }));
-  s.addText([{ text: `SEMANA ${c.semana} `, options: { fontSize: 24, bold: true } }, { text: `(${c.periodo})`, options: { fontSize: 16 } }], txt({ x: 0.54, y: 3.85, w: 5.6, h: 0.5 }));
+  const p = /^(.*?)\s*(\([^()]*\))$/.exec(c.subtitulo), curto = c.subtitulo.length <= 28;      // o que vem entre parênteses no fim sai menor
+  if (c.subtitulo) s.addText(p && curto ? [{ text: p[1] + " ", options: { fontSize: 24, bold: true } }, { text: p[2], options: { fontSize: 16 } }]
+    : [{ text: c.subtitulo, options: { fontSize: curto ? 22 : 15, bold: true } }], txt({ x: 0.54, y: 3.8, w: 5.6, h: 0.55, valign: "middle" }));
   s.addText(c.dataCapa, txt({ x: 0.54, y: 4.37, w: 5.6, h: 0.33, fontSize: 14, color: COR.texto }));
 }
 
@@ -78,15 +83,75 @@ function slideDesvios(pptx, m) {
   { x: 0.92, y: 2.45, w: 11.48, colW: [9.6, 1.88], rowH: [0.48, ...m.desvios.map(() => 0.44)], fontFace: FONTE, fontSize: 12, valign: "middle", margin: [0, 0.1, 0, 0.1], border: { type: "solid", pt: 0.75, color: "FFFFFF" }, objectName: "Principais desvios" });
 }
 
-/** Monta a apresentação. F: cronograma preparado (js/curvas.js); numeros: resultados de calcular(), na ordem dos slides. */
-export function montarPptx(PptxGenJS, F, numeros, { documento = "", hoje = new Date() } = {}) {
+/* ---------- slides extras ---------- */
+function slideTitulo(pptx, titulo, sub) {
+  const s = pptx.addSlide({ masterName: "Conteudo" });
+  s.addText(titulo, { placeholder: "titulo" });
+  s.addShape(pptx.ShapeType.rect, { x: 0.55, y: 1.5, w: 12.23, h: 5.3, fill: { color: "FFFFFF" }, line: { color: "FFFFFF" }, objectName: "Fundo" });
+  if (sub) s.addText(sub, txt({ x: 0.92, y: 1.62, w: 11.4, h: 0.42, fontSize: 18, bold: true, valign: "middle" }));
+  return s;
+}
+/** Tabela listrada. cab: [título, largura]; linhas: células { t, cor?, bold? }; a 1ª coluna fica à esquerda. */
+function tabela(s, cab, linhas, nome) {
+  const h = Math.min(0.48, 4.45 / (linhas.length + 1));
+  s.addTable([cab.map(([t]) => ({ text: t, options: { bold: true, align: "center", color: "FFFFFF", fill: { color: COR.marca } } })),
+    ...linhas.map((l, i) => l.map((c, j) => ({ text: c.t, options: { fill: { color: i % 2 ? COR.l2 : COR.l1 }, color: c.cor || "000000", bold: !!c.bold, align: j ? "center" : "left" } })))],
+  { x: 0.92, y: 2.15, w: cab.reduce((a, c) => a + c[1], 0), colW: cab.map((c) => c[1]), rowH: h, fontFace: FONTE, fontSize: h < 0.34 ? 11 : 13, valign: "middle", margin: [0, 0.1, 0, 0.1], border: { type: "solid", pt: 0.75, color: "FFFFFF" }, objectName: nome });
+}
+const eixos = (n) => ({ showLegend: true, legendPos: "b", legendFontFace: FONTE, legendFontSize: 11, legendColor: COR.texto,
+  catAxisLabelFontFace: FONTE, catAxisLabelFontSize: Math.max(7, Math.min(11, Math.floor(216 / n))), catAxisLabelColor: COR.marca, catGridLine: { style: "none" },
+  valAxisLabelFontFace: FONTE, valAxisLabelFontSize: 9, valAxisLabelColor: COR.cinza, valAxisLineShow: false, valGridLine: { color: COR.grade, size: 0.5 } });
+
+function slideEfetivo(pptx, ef, tipo) {
+  const s = slideTitulo(pptx, "PLANEJAMENTO – RECURSOS", `Histograma de Mão de Obra ${tipo === "MOD" ? "Direta" : "Indireta"}`), rot = ef.ms.map(fMesC);
+  const serie = (nome, de) => ({ name: nome, labels: rot, values: ef.ms.map((m) => de(m)?.[tipo] ?? null) });
+  s.addChart(pptx.ChartType.bar, [ef.hist && serie("Previsto", ef.M.prev), serie("Contratados no fim do mês", ef.M.real)].filter(Boolean),
+    { x: 0.6, y: 2.1, w: 12.13, h: 4.65, objectName: `Histograma ${tipo}`, altText: `Mão de obra ${tipo}: previsto e contratados por mês`, ...eixos(rot.length),
+      barDir: "col", barGapWidthPct: 40, chartColors: ef.hist ? [COR.lb, COR.real] : [COR.real], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "#,##0", dataLabelColor: COR.texto,
+      dataLabelFontFace: FONTE, dataLabelFontSize: Math.max(7, Math.min(10, Math.floor(190 / rot.length))), valAxisLabelFormatCode: "#,##0" });
+}
+
+function slidePrazos(pptx, marcos) {
+  const s = slideTitulo(pptx, "PLANEJAMENTO – PRAZOS", "Principais Marcos Contratuais");
+  if (!marcos.length) return void s.addText("Nenhum marco no cronograma publicado.", txt({ x: 0.92, y: 2.6, w: 11.4, h: 0.5, fontSize: 16 }));
+  const d = (v) => (v == null ? "–" : fData(v));
+  tabela(s, [["Marco", 5.68], ["Data prevista", 1.95], ["Data tendência", 1.95], ["Data real", 1.9]], marcos.map((m) => [{ t: m.nome }, { t: d(m.blFim) },
+    { t: d(m.fim), ...(m.status !== 2 && m.fim > m.blFim && m.blFim != null ? { cor: COR.neg, bold: true } : {}) }, { t: m.status === 2 ? d(m.fim) : "–" }]), "Marcos");
+}
+
+function slideAvancos(pptx, numeros) {
+  tabela(slideTitulo(pptx, "PLANEJAMENTO – AVANÇOS E DESVIOS", "Avanço acumulado"), [["Curva", 5.38], ["Planejado", 2], ["Real", 2], ["Desvio", 2.1]],
+    numeros.map((m) => [{ t: m.nome }, { t: fP(m.acPrev) }, { t: fP(m.acReal) }, { t: fP(m.acReal - m.acPrev), bold: true, cor: corDesvio(m.acReal - m.acPrev) }]), "Avanços e desvios");
+}
+
+const META_PPC = 0.85;                                 // a meta da reunião de progresso
+function slidePpc(pptx, ppc) {
+  const s = slideTitulo(pptx, "PLANEJAMENTO – PPC", "Acompanhamento de PPC"), rot = ppc.map((p) => fDataC(isoParaDia(p.fim))), v = (f) => ppc.map((p) => (f(p.ppc) ? p.ppc : null));
+  const barra = (nome, vals) => ({ name: nome, labels: rot, values: vals });
+  s.addChart([
+    { type: pptx.ChartType.bar, data: [barra("PPC na meta", v((x) => x >= META_PPC)), barra("PPC abaixo da meta", v((x) => x < META_PPC))],
+      options: { barDir: "col", barGrouping: "clustered", barOverlapPct: 100, barGapWidthPct: 70, chartColors: [COR.lb, "C00000"], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0%", dataLabelColor: COR.texto, dataLabelFontFace: FONTE, dataLabelFontSize: 11 } },
+    { type: pptx.ChartType.line, data: [barra(`Meta ${fP(META_PPC, 0)}`, ppc.map(() => META_PPC))], options: { chartColors: [COR.tend], lineSize: 1.5, lineDataSymbol: "none", showValue: false } },
+  ], { x: 0.6, y: 2.1, w: 12.13, h: 4.65, objectName: "PPC", altText: "PPC por semana e a meta", ...eixos(rot.length), valAxisMinVal: 0, valAxisMaxVal: 1.1, valAxisMajorUnit: 0.2, valAxisLabelFormatCode: "0%" });
+}
+
+export const TITULO = "REUNIÃO DE PROGRESSO";
+const periodo = (F) => limitesSemana(F.s0 + 7 * F.ref).map(fDataC).join(" a ");
+export const subtituloPadrao = (F) => `SEMANA ${F.ref + 1} (${periodo(F)})`;
+
+/** Monta a apresentação. F: cronograma preparado (js/curvas.js); numeros: resultados de calcular(), na ordem dos slides.
+    extras: os que entram, { ef, marcos, avancos: true, ppc: [{fim, ppc}] }; os que faltarem não viram slide. */
+export function montarPptx(PptxGenJS, F, numeros, { titulo = TITULO, subtitulo = subtituloPadrao(F), documento = "", hoje = new Date(), extras = {} } = {}) {
   const pptx = new PptxGenJS(); pptx.layout = "LAYOUT_WIDE";
-  pptx.title = `Reunião de Progresso – Semana ${F.ref + 1}`; pptx.company = "Consórcio Santa Dulce"; pptx.theme = { headFontFace: FONTE, bodyFontFace: FONTE };
-  const [a, b] = limitesSemana(F.s0 + 7 * F.ref);
+  pptx.title = `${titulo} – Semana ${F.ref + 1}`; pptx.company = "Consórcio Santa Dulce"; pptx.theme = { headFontFace: FONTE, bodyFontFace: FONTE };
   layouts(pptx, hoje.toLocaleDateString("pt-BR"));
-  capa(pptx, { semana: F.ref + 1, periodo: `${fDataC(a)} a ${fDataC(b)}`, documento,
+  capa(pptx, { titulo, subtitulo, documento,
     dataCapa: hoje.toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" }).replace(/ de /g, " ").toUpperCase() });
+  if (extras.ef) for (const t of ["MOD", "MOI"]) slideEfetivo(pptx, extras.ef, t);
+  if (extras.marcos) slidePrazos(pptx, extras.marcos);
+  if (extras.avancos && numeros.length) slideAvancos(pptx, numeros);
   for (const m of numeros) { if (m.mensal) slideCurva(pptx, m); slideDesvios(pptx, m); }
+  if (extras.ppc?.length) slidePpc(pptx, extras.ppc);
   return pptx;
 }
 
@@ -98,6 +163,7 @@ export async function baixarPptx(F, numeros, op) {
   for (const k of Object.keys(zip.files)) if (zip.files[k].dir) delete zip.files[k];      // pastas vazias no zip atrapalham abrir pelo SharePoint
   const a = document.createElement("a");
   a.href = URL.createObjectURL(await zip.generateAsync({ type: "blob", compression: "DEFLATE", mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation" }));
-  a.download = `Reuniao_de_Progresso_S${String(F.ref + 1).padStart(2, "0")}.pptx`; a.click();
+  const nome = (op.titulo || TITULO).normalize("NFD").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "_");
+  a.download = `${op.titulo === TITULO || !nome ? "Reuniao_de_Progresso" : nome}_S${String(F.ref + 1).padStart(2, "0")}.pptx`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
 }
