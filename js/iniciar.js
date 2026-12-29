@@ -4,7 +4,6 @@
    3. lê o índice das semanas publicadas e abre o app (js/app.js).
    A página só decide o que mostra: as regras do Firestore recusam no servidor qualquer leitura da coleção
    "gerencial" para quem não é administrador ou gerente, e qualquer gravação de quem não é administrador. */
-import { ligarAnalytics } from "../../controles/firebase/firebase-init.js";
 import { lerSessao } from "../../controles/js/sessao.js";
 import "../../controles/js/teclado.js";
 import { celular } from "../../controles/js/celular.js";
@@ -78,7 +77,6 @@ async function iniciar() {
   await (await import("./app.js")).iniciar({ G, indice, ses });
   uso();
   fim();
-  ligarAnalytics().catch(() => {});
 }
 
 iniciar().catch((e) => {
