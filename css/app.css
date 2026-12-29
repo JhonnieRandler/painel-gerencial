@@ -322,7 +322,7 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .rc-topo .btn{width:100%;min-height:46px}.rl-cel .graf{height:230px}
 .rc-l{list-style:none;margin:0;padding:0}.rc-l li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.rc-l li>span{min-width:0}
 .rc-l b{display:block;font-weight:600;overflow-wrap:anywhere}.rc-l small{display:block;font-size:12px;color:var(--muted)}.rc-l strong{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}.rc-l .neg{color:var(--bad)}.rc-l .pos{color:var(--ok)}
-.rc-foto{margin:0 0 10px}.rc-foto img{display:block;width:100%;border-radius:8px}
+.rc-foto{margin:0 0 14px;text-align:center}.rc-foto figcaption{margin-top:4px}.rc-foto img{display:block;width:100%;border-radius:8px}
 #rlFolhas{transform-origin:0 0;width:max-content}
 /* a folha é papel: tema claro sempre, com as cores das séries do claro */
 .folha{--sel:#e8eef7;--bg:#fff;--card:#fff;--ink:#16202e;--muted:#5b6472;--line:#cfd6df;--grid:#e9edf2;--th:#e8eef7;--soft:#f3f6fa;--hover:#f3f6fa;
