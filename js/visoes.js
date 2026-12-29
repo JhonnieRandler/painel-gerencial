@@ -4,7 +4,7 @@
    4 meses: Gantt das atividades do cronograma vigente entre a semana de referência e corte + 4 meses
    (retrato.janela), agrupadas pela EAP nível 2: linha de base, realizado e tendência. */
 import { isoParaDia } from "./p6.js";
-import { apurarPPC } from "./programacao.js";
+import { apurarPPC, daSemana } from "./programacao.js";
 import { colunas } from "./graficos.js";
 import { $, esc, nf, fP, fData, fDataC, fMes, fBR, COR, DSEM, diaSemana, dica, esconderDica } from "./util.js";
 
@@ -22,8 +22,9 @@ function pillStatus(s) {
 }
 const restrito = (x) => x.status && !LIBERADA.includes(norm(x.status));
 
-/** ctx: { prog, indice, retrato, aoMarcar() (opcional: a marcação S/N mudou) } */
-export function desenharProgramacao({ prog, indice, retrato, aoMarcar }) {
+const AG = { on: false, sel: new Set(), nome: null };           // atividades sendo agrupadas para o PPC
+/** ctx: { prog, indice, retrato, aoMarcar() (S/N ou grupo mudou), aoTodas() (repetir os grupos nas outras semanas) } */
+export function desenharProgramacao({ prog, indice, retrato, aoMarcar, aoTodas }) {
   const sem = prog.semana, look = prog.lookahead, ppc = prog.ppc;
   const crit = new Set((retrato?.janela?.ativ || []).filter((a) => a[8]).map((a) => a[0]));
   const dIni = isoParaDia(prog.inicio), dFim = isoParaDia(prog.fim);
@@ -38,7 +39,7 @@ export function desenharProgramacao({ prog, indice, retrato, aoMarcar }) {
   const lookCrit = look ? look.itens.filter((x) => crit.has(x.idP6)).length : 0;
   $("#pKpis").innerHTML = [
     card("Programação da semana", `até ${fDataC(dFim)}`, `${fDataC(dIni)} a ${fBR(prog.fim)} · emitida em ${fBR(prog.emissao)}`),
-    card("Atividades na semana", nf(0).format(itensSem.length), `${terminam} terminam no período`),
+    card("Atividades na semana", nf(0).format(itensSem.length), `${terminam} terminam no período${ppc && ppc.programadas < daSemana(sem).length ? ` · valem ${ppc.programadas} no PPC` : ""}`),
     ppc?.ppc != null && card("PPC da semana", fP(ppc.ppc, 0), `${ppc.concluidas} de ${ppc.programadas} concluídas · ${ppc.nao} não`, ppc.ppc < 0.8 ? "neg" : ""),
     ant?.ppc != null && card("PPC da semana anterior", fP(ant.ppc, 0), `${ant.concluidas} de ${ant.programadas}`),
     card("Com restrição", nf(0).format(rest.length), Object.entries(porStatus).map(([s, n]) => `${n} ${esc(s.toLowerCase())}`).join(" · ") || "todas liberadas", rest.length ? "neg" : ""),
@@ -68,6 +69,8 @@ export function desenharProgramacao({ prog, indice, retrato, aoMarcar }) {
   const diasSet = new Set([...(sem?.dias || []), ...(look?.dias || [])]);
   const dias = [...diasSet].sort().map(isoParaDia);
   const cab = dias.map((d) => { const w = diaSemana(d); return `<th class="dia${w === 0 || w === 6 ? " fds" : ""}${d === dFim + 1 ? " corte-col" : ""}" title="${fData(d)}"><span>${DSEM[w]}</span>${fDataC(d).slice(0, 2)}</th>`; }).join("");
+  const daSem = new Set(sem ? daSemana(sem) : []);
+  if ([...AG.sel].some((x) => !daSem.has(x))) { AG.on = false; AG.sel.clear(); }      // trocou de semana
   const linhaItem = (x, w0) => {
     const ini = isoParaDia(x.ini), fim = isoParaDia(x.fim);
     const cel = dias.map((d) => {
@@ -82,7 +85,9 @@ export function desenharProgramacao({ prog, indice, retrato, aoMarcar }) {
         <option value=""${!x.concl ? " selected" : ""}>—</option><option${x.concl === "S" ? " selected" : ""}>S</option><option${x.concl === "N" ? " selected" : ""}>N</option></select>${x.concl === "N"
         ? `<input class="inp causa" data-c="${k}" value="${esc(x.causa || "")}" placeholder="causa" aria-label="Causa: ${esc(x.nome)}">` : ""}` : "";
     const meta = x.metaSem != null ? `${nf(x.metaSem % 1 ? 1 : 0).format(x.metaSem)} ${esc(x.un || "")}` : "";
-    return `<tr><td class="quebra"><span class="muted">${esc(x.id6)}</span> ${esc(x.nome)}${crit.has(x.idP6) ? ' <span class="pill run" title="caminho crítico no P6">crítica</span>' : ""}
+    const doPpc = k >= 0 && daSem.has(x), grupo = !doPpc ? "" : AG.on && !x.grupo ? `<input type="checkbox" class="ag" data-ag="${k}" ${AG.sel.has(x) ? "checked" : ""} aria-label="Agrupar: ${esc(x.nome)}"> ` : "";
+    const selo = doPpc && x.grupo ? ` <span class="pill bas" title="Vale uma só no PPC, junto com as outras de mesmo nome">${esc(x.grupo)}</span>${document.body.dataset.edita ? `<button type="button" class="tira" data-tira="${k}" title="Tirar do grupo" aria-label="Tirar do grupo ${esc(x.grupo)}: ${esc(x.nome)}">✕</button>` : ""}` : "";
+    return `<tr><td class="quebra">${grupo}<span class="muted">${esc(x.id6)}</span> ${esc(x.nome)}${crit.has(x.idP6) ? ' <span class="pill run" title="caminho crítico no P6">crítica</span>' : ""}${selo}
         <div class="muted peq">${x.pacote ? esc(x.pacote) + " · " : ""}${esc(x.resp || "")}${x.idP6 ? " · P6 " + esc(x.idP6) : ""}${x.obs ? " · " + esc(x.obs) : ""}</div></td>
       <td>${pillStatus(x.status)}</td><td class="num">${fDataC(ini)}–${fDataC(fim)}</td><td class="num">${meta}</td><td class="c">${concl}</td>${cel}</tr>`;
   };
@@ -102,6 +107,30 @@ export function desenharProgramacao({ prog, indice, retrato, aoMarcar }) {
     const x = sem.itens[+el.dataset.k]; x.concl = el.value || null; if (x.concl !== "N") delete x.causa; mudou();
   }));
   $("#pGantt").querySelectorAll("input.causa").forEach((el) => (el.onchange = () => { sem.itens[+el.dataset.c].causa = el.value.trim(); mudou(); }));
+
+  // agrupar: várias atividades que valem uma só no PPC
+  const barra = () => {
+    const l = [...AG.sel], discs = new Set(l.map((x) => x.disc)), n = $("#pGrupoNome");
+    $("#pAgrupar").hidden = AG.on || !sem; $("#pGrupo").hidden = !AG.on;
+    if (AG.nome == null) n.value = discs.size === 1 ? [...discs][0] : "";
+    $("#pGrupoOk").textContent = l.length ? `Agrupar ${l.length}` : "Agrupar"; $("#pGrupoOk").disabled = l.length < 2 || !n.value.trim();
+  };
+  const redesenha = () => desenharProgramacao({ prog, indice, retrato, aoMarcar, aoTodas });
+  const fecha = () => { AG.on = false; AG.nome = null; AG.sel.clear(); $("#pGrupoTodas").checked = false; };
+  $("#pAgrupar").onclick = () => { fecha(); AG.on = true; redesenha(); };
+  $("#pGrupoCancelar").onclick = () => { fecha(); redesenha(); };
+  $("#pGrupoNome").oninput = (e) => { AG.nome = e.target.value; barra(); };
+  $("#pGantt").querySelectorAll("[data-ag]").forEach((el) => (el.onchange = () => { const x = sem.itens[+el.dataset.ag]; el.checked ? AG.sel.add(x) : AG.sel.delete(x); barra(); }));
+  $("#pGantt").querySelectorAll("[data-tira]").forEach((el) => (el.onclick = () => {
+    const g = sem.itens[+el.dataset.tira].grupo, l = sem.itens.filter((x) => x.grupo === g);
+    delete sem.itens[+el.dataset.tira].grupo; if (l.length === 2) l.forEach((x) => delete x.grupo);      // grupo de uma só não existe
+    mudou();
+  }));
+  $("#pGrupoOk").onclick = () => {
+    const nome = $("#pGrupoNome").value.trim(), todas = $("#pGrupoTodas").checked;
+    AG.sel.forEach((x) => (x.grupo = nome)); fecha(); mudou(); if (todas) aoTodas?.();
+  };
+  barra();
 }
 
 /* ======================================================================= 4 meses */

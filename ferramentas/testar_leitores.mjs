@@ -6,7 +6,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { juntarMeses, lerApropriacao } from "../js/efetivo.js";
 import { lerMedicao } from "../js/medicao.js";
-import { lerProgramacao, progDoCorte } from "../js/programacao.js";
+import { apurarPPC, copiarGrupos, lerProgramacao, progDoCorte, unidades } from "../js/programacao.js";
 import { curvasDiarias, identificar, montarCronograma } from "../js/p6.js";
 import { calcularRetrato, conferirSemana, mapaEap } from "../js/calculos.js";
 import { dcma, textoXer } from "../js/analise.js";
@@ -26,6 +26,17 @@ assert.throws(() => lerMedicao(livro({ RESUMO: [["Nº MED.", "COMPETÊNCIA", "AD
 const prog = ["ID 6WLA", "ID P6", "Disciplina", "Atividade", "Responsável", "Início", "Término", "Status Make-Ready", "Avanço real (%)", "Concluída? (S/N)", "Causa"];
 assert.ok(lerProgramacao(livro({ W0: [prog] }), XLSX));
 assert.throws(() => lerProgramacao(livro({ W0: [prog.map((c) => (/^Concl/.test(c) ? "Feita?" : c))] }), XLSX), /"concluida"/);
+
+// PPC: atividades agrupadas valem uma; um N no grupo derruba o grupo; a semana seguinte repete o grupo
+const it = (nome, concl, causa, grupo) => ({ id6: nome, disc: "D", nome, dias: { "2026-12-07": 1 }, concl, causa, ...(grupo && { grupo }) });
+const semana = (itens) => ({ inicio: "2026-12-06", fim: "2026-12-12", itens });
+const s1 = semana([it("a", "S"), it("c1", "S", null, "Drag"), it("c2", "N", "maré", "Drag"), it("c3", null, null, "Drag"), it("b", "N")]), p1 = apurarPPC(s1);
+assert.deepEqual([p1.programadas, p1.concluidas, p1.nao, p1.pendentes, p1.causas], [3, 1, 2, 0, { "maré": 1, "(sem causa informada)": 1 }]);
+s1.itens[2].concl = "S"; assert.equal(apurarPPC(s1).pendentes, 1);                   // falta resposta de uma do grupo
+s1.itens[3].concl = "S"; assert.equal(unidades(s1)[1].concl, "S"); assert.equal(apurarPPC(s1).ppc, 2 / 3);
+const s2 = { semana: semana([it("c1", "S"), it("c2", "S"), it("a", "S")]) }, s3 = { semana: semana([it("c1", "S"), it("a", "S")]) };
+assert.ok(copiarGrupos({ semana: s1 }, s2)); assert.equal(s2.ppc.programadas, 2); assert.ok(!copiarGrupos({ semana: s1 }, s2));
+assert.ok(!copiarGrupos({ semana: s1 }, s3) && !s3.semana.itens[0].grupo);            // sobrou só uma: continua avulsa
 
 // XER nos dois formatos
 assert.equal(textoXer(Buffer.from("CONSTRUÇÃO", "utf8")), "CONSTRUÇÃO");

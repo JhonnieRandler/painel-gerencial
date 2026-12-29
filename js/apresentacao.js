@@ -5,7 +5,7 @@
    Medidas em polegadas (13,33 × 7,5), tiradas da apresentação de vocês. */
 import { fP, fData, fDataC, fMesC, aparar } from "./util.js";
 import { isoParaDia, limitesSemana } from "./p6.js";
-import { apurarPPC, daSemana } from "./programacao.js";
+import { apurarPPC, daSemana, unidades } from "./programacao.js";
 import { script } from "../../controles/js/sessao.js";
 
 const COR = { marca: "00144D", lb: "0B2545", real: "00B06B", tend: "ED7D31", neg: "FF0000", pos: "00A651", cinza: "6B7280", texto: "404040", l1: "CFD5EA", l2: "E9EBF5", grade: "E3E3E3" };
@@ -144,7 +144,7 @@ function slidePpc(pptx, ppc) {
 
 const cortar = (t, n) => (t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t);
 const FEITAS_PAG = 11;
-const divide = (semana) => ["S", "N"].map((c) => daSemana(semana).filter((x) => x.concl === c));
+const divide = (semana) => ["S", "N"].map((c) => unidades(semana).filter((x) => x.concl === c));
 export const paginasFeitas = (semana) => Math.max(1, ...divide(semana).map((l) => Math.ceil(l.length / FEITAS_PAG)));
 /** O que deu certo e o que não deu na última semana apurada, com a causa. */
 function slidesFeitas(pptx, semana) {
@@ -153,7 +153,7 @@ function slidesFeitas(pptx, semana) {
     const s = slideTitulo(pptx, "PLANEJAMENTO – PPC", `Atividades da semana (${dia(semana.inicio)} a ${dia(semana.fim)})${n > 1 ? ` – ${i + 1}/${n}` : ""}`);
     s.addText([{ text: fP(r.ppc, 0), options: { fontSize: 18, bold: true, color: r.ppc < META_PPC ? COR.neg : COR.pos } },
       { text: `  PPC · ${r.programadas} programadas${r.pendentes ? ` · ${r.pendentes} sem resposta` : ""}`, options: { fontSize: 12, color: COR.texto } }], txt({ x: 7.2, y: 1.62, w: 5.2, h: 0.42, align: "right", valign: "middle" }));
-    for (const [l, x, nome, cor, det] of [[sim, 0.92, "Concluídas", COR.pos, (a) => a.pacote || a.disc], [nao, 6.76, "Não concluídas", COR.neg, (a) => a.causa || "Causa não informada"]]) {
+    for (const [l, x, nome, cor, det] of [[sim, 0.92, "Concluídas", COR.pos, (a) => (a.itens.length > 1 ? `${a.disc} · ${a.itens.length} atividades que valem uma` : a.pacote || a.disc)], [nao, 6.76, "Não concluídas", COR.neg, (a) => a.causa || "Causa não informada"]]) {
       const pag = l.slice(i * FEITAS_PAG, (i + 1) * FEITAS_PAG);
       s.addTable([[{ text: `${nome} (${l.length})`, options: { bold: true, color: "FFFFFF", fill: { color: cor }, fontSize: 13 } }],
         ...(pag.length ? pag.map((a, k) => [{ text: [{ text: cortar(a.nome, 68), options: { fontSize: 10, color: "000000", breakLine: true } }, { text: cortar(det(a) || "–", 78), options: { fontSize: 8.5, color: COR.cinza } }], options: { fill: { color: k % 2 ? COR.l2 : COR.l1 } } }])

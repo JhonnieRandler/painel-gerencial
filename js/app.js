@@ -10,7 +10,7 @@ import { imprimirTela } from "../../controles/js/imprimir.js";
 import { identificar, montarCronograma, NOMES_TIPO, isoParaDia, limitesSemana } from "./p6.js";
 import { calcularRetrato, conferirSemana, acumAte, mapaEap } from "./calculos.js";
 import { linhas, colunas, legenda } from "./graficos.js";
-import { lerProgramacao, progDoCorte } from "./programacao.js";
+import { copiarGrupos, lerProgramacao, progDoCorte } from "./programacao.js";
 import { ehMedicao, ABAS_MEDICAO, lerMedicao, resumoMedicao } from "./medicao.js";
 import { ligarFotos } from "./fotos.js";
 import { abaSuprimentos, lerSuprimentos, resumoSuprimentos, situacaoSuprimentos, ETAPAS } from "./suprimentos.js";
@@ -293,14 +293,27 @@ function abrirProgramacao() {
 }
 async function carregarProgramacao(inicio) {
   $("#selProg").value = inicio;
-  let p = ST.progs.get(inicio);
-  if (!p) { p = await ST.G.lerProgramacao(inicio); if (!p) return; ST.progs.set(inicio, p); }
+  const p = await progDe(inicio); if (!p) return;
   ST.prog = p;
   desenharProg();
 }
 const desenharProg = () => desenharProgramacao({ prog: ST.prog, indice: ST.indice, retrato: ST.retrato, aoMarcar: () => {
   ST.ppcPend.add(ST.prog.inicio); mostrarPpcPend(); desenharProg();
-} });
+}, aoTodas: repetirGrupos });
+async function progDe(inicio) {
+  const p = ST.progs.get(inicio) ?? await ST.G.lerProgramacao(inicio); if (p) ST.progs.set(inicio, p);
+  return p;
+}
+/** Os grupos da semana aberta nas outras semanas publicadas; nada é gravado até o Salvar PPC. */
+async function repetirGrupos() {
+  const de = ST.prog; $("#pPpcMsg").textContent = "Procurando as mesmas atividades nas outras semanas…";
+  try { for (const i of Object.keys(ST.indice?.programacoes || {})) if (i !== de.inicio && copiarGrupos(de, await progDe(i))) ST.ppcPend.add(i); mostrarPpcPend(); }
+  catch (e) { mostrarPpcPend(); $("#pPpcMsg").textContent += " Não foi possível ler todas as semanas: " + (e.message || e); }
+}
+/** Planilha nova: repete os grupos da mesma semana já publicada ou, se não houver, os da mais recente antes dela. */
+async function herdarGrupos(prog) {
+  for (const i of Object.keys(ST.indice?.programacoes || {}).filter((i) => i <= prog.inicio).sort().reverse().slice(0, 3)) if (copiarGrupos(await progDe(i), prog)) return;
+}
 function mostrarPpcPend() {
   const l = [...ST.ppcPend].sort();
   $("#pSalvarPpc").hidden = !l.length;
@@ -654,7 +667,7 @@ async function adicionar(files) {
           a.doc = lerApropriacao(XLSX.read(buf, { type: "array", cellDates: true }), XLSX, f.name); a.tipo = a.doc ? "apropriacao" : null;
         } else {
           a.prog = lerProgramacao(XLSX.read(buf, { type: "array", cellDates: true }), XLSX, f.name);
-          if (a.prog) a.tipo = "programacao";
+          if (a.prog) { a.tipo = "programacao"; await herdarGrupos(a.prog); }
         }
         if (!a.tipo) a.erro = "planilha não reconhecida (ainda não há leitor para ela)";
       } catch (e) { console.error(e); a.erro = e.message || String(e); }
@@ -753,11 +766,11 @@ function previaProgs(tam) {
     if (FX.retrato && p.inicio !== FX.retrato.corte && p.fim < FX.retrato.corte) avisos.push("Esta programação é de uma semana já encerrada: entra no histórico do PPC.");
     if (semId) avisos.push(`${semId} linha(s) sem ID P6.`);
     if (foraJanela) avisos.push(`${foraJanela} linha(s) com ID P6 fora da janela de 4 meses do cronograma (conferir o ID).`);
-    const pp = p.ppc;
+    const pp = p.ppc, grupos = [...new Set((p.semana?.itens || []).map((x) => x.grupo).filter(Boolean))];
     return `<h3 class="sub-graf">Programação semanal${p.numero ? " S" + p.numero : ""} <span class="muted">${esc(p.arquivo)}</span></h3>
     <div class="grid kpis">
       <div class="card kpi"><span class="l">Semana (W0)</span><span class="v">${fBR(p.inicio)}</span><span class="l">a ${fBR(p.fim)} · emitida em ${fBR(p.emissao)}</span></div>
-      <div class="card kpi"><span class="l">Atividades programadas</span><span class="v">${pp?.programadas ?? 0}</span><span class="l">${p.lookahead ? p.lookahead.itens.length + " nas duas semanas seguintes" : "sem aba W1-W2"}</span></div>
+      <div class="card kpi"><span class="l">Atividades programadas</span><span class="v">${pp?.programadas ?? 0}</span><span class="l">${grupos.length ? `agrupadas: ${esc(grupos.join(", "))} · ` : ""}${p.lookahead ? p.lookahead.itens.length + " nas duas semanas seguintes" : "sem aba W1-W2"}</span></div>
       <div class="card kpi"><span class="l">PPC</span><span class="v">${pp?.ppc == null ? "não apurado" : fP(pp.ppc, 0)}</span><span class="l">${pp ? `${pp.concluidas} S · ${pp.nao} N · ${pp.pendentes} sem resposta` : ""}</span></div>
       <div class="card kpi"><span class="l">Espaço no banco</span><span class="v peq">${tam(p)}</span><span class="l">uma por semana, fica no histórico</span></div>
     </div>${avisos.length ? `<div class="info aviso">${avisos.map(esc).join("<br>")}</div>` : ""}`;

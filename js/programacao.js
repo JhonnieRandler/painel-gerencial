@@ -8,7 +8,9 @@
    Linhas sem início/término são o "pacote" (atividade do P6) das linhas de baixo com o mesmo ID 6WLA.
 
    PPC (percentual de planos concluídos) = concluídas (S) ÷ atividades programadas na semana (linhas com
-   algum dia dentro dos 7 dias do período). Sem nenhum S/N preenchido, o PPC fica "não apurado". */
+   algum dia dentro dos 7 dias do período). Sem nenhum S/N preenchido, o PPC fica "não apurado".
+   Atividades com o mesmo "grupo" (ex.: as cotas de dragagem) valem por uma só: concluída quando todas estão, não concluída se
+   alguma não está. */
 const DIA = 864e5;
 const norm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 const paraDia = (v) => {
@@ -92,15 +94,46 @@ export function lerProgramacao(wb, XLSX, nomeArquivo = "") {
 /** Atividades com algum dia programado dentro da semana (a base do PPC). */
 export const daSemana = (s) => s.itens.filter((x) => Object.keys(x.dias).some((d) => d >= s.inicio && d <= s.fim));
 
+/** O que conta no PPC: cada atividade avulsa ou cada grupo → [{ nome, disc, pacote, concl, causa, itens }]. */
+export function unidades(semana) {
+  const l = [], grupos = new Map();
+  for (const x of daSemana(semana)) {
+    const g = x.grupo && grupos.get(x.grupo);
+    if (g) { g.itens.push(x); continue; }
+    const u = { nome: x.grupo || x.nome, disc: x.disc, pacote: x.grupo ? null : x.pacote, itens: [x] };
+    if (x.grupo) grupos.set(x.grupo, u);
+    l.push(u);
+  }
+  for (const u of l) {
+    const nao = u.itens.filter((x) => x.concl === "N");
+    u.concl = nao.length ? "N" : u.itens.every((x) => x.concl === "S") ? "S" : null;
+    u.causa = nao.find((x) => x.causa)?.causa || null;
+  }
+  return l;
+}
+
+/** Repete em `para` os grupos de `de`, nas mesmas atividades ainda avulsas (só quando sobram duas ou mais). → mudou? */
+export function copiarGrupos(de, para) {
+  if (!de?.semana || !para?.semana) return false;
+  const chave = (x) => norm(`${x.id6}|${x.disc}|${x.nome}`), dono = new Map(de.semana.itens.filter((x) => x.grupo).map((x) => [chave(x), x.grupo]));
+  let mudou = false;
+  for (const g of new Set(dono.values())) {
+    const l = daSemana(para.semana).filter((x) => !x.grupo && dono.get(chave(x)) === g);
+    if (l.length > 1) { l.forEach((x) => (x.grupo = g)); mudou = true; }
+  }
+  if (mudou) para.ppc = apurarPPC(para.semana);
+  return mudou;
+}
+
 /** {programadas, concluidas, nao, pendentes, ppc (null = não apurado), causas: {texto: n}, restricoes: {status: n}} */
 export function apurarPPC(semana) {
   if (!semana) return null;
-  const naSemana = daSemana(semana);
-  const r = { programadas: naSemana.length, concluidas: 0, nao: 0, pendentes: 0, ppc: null, causas: {}, restricoes: {} };
-  for (const x of naSemana) {
+  const l = unidades(semana);
+  const r = { programadas: l.length, concluidas: 0, nao: 0, pendentes: 0, ppc: null, causas: {}, restricoes: {} };
+  for (const x of l) {
     if (x.concl === "S") r.concluidas++; else if (x.concl === "N") { r.nao++; const c = x.causa || "(sem causa informada)"; r.causas[c] = (r.causas[c] || 0) + 1; } else r.pendentes++;
-    if (x.status) r.restricoes[x.status] = (r.restricoes[x.status] || 0) + 1;
   }
+  for (const x of daSemana(semana)) if (x.status) r.restricoes[x.status] = (r.restricoes[x.status] || 0) + 1;
   if (r.concluidas + r.nao > 0 && r.programadas) r.ppc = r.concluidas / r.programadas;
   return r;
 }
