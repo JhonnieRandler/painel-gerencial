@@ -359,8 +359,8 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .rl-fotos figure:has(img) figcaption{color:#2c3547}
 /* edição (só quem edita): clicar na moldura escolhe a foto; a legenda é editável */
 .rl-fotos.editavel figure div{cursor:pointer}
-.rl-fotos.editavel figure div:empty::after{content:"Clique para escolher a foto";position:absolute;inset:0;display:grid;place-items:center;font-size:8pt;color:#6b7689}
-.rl-fotos.editavel figure div:hover{border-color:#1e3a6e}
+.rl-fotos.editavel figure div:empty::after{content:"Clique, arraste ou cole (Ctrl+V)";position:absolute;inset:0;display:grid;place-items:center;font-size:8pt;color:#6b7689}
+.rl-fotos.editavel figure div:hover,.rl-fotos .sobre div{border-color:#1e3a6e}.rl-fotos .sobre div{background:#dfe8f7;box-shadow:0 0 0 .6mm #1e3a6e}
 .rl-fotos.editavel figcaption{outline:none;border-radius:1mm;min-height:3.6mm;cursor:text}
 .rl-fotos.editavel figcaption:hover,.rl-fotos.editavel figcaption:focus{background:#eef2f8}
 .rl-fotos.editavel figcaption:empty::before{content:attr(data-vazio);color:#9aa3b2}
