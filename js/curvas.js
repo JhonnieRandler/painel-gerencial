@@ -101,7 +101,7 @@ export function posCorte(dia, iMes) {
 
 /** Tabela LB / real / desvio das semanas em volta do corte. ws: [{fim (dia), lb, real, desv}] */
 export function semanasHtml(ws) {
-  return `<table class="tab-sem"><thead><tr><th></th>${ws.map((w) => `<th>${fDataC(w.fim)}/${String(new Date(w.fim * 864e5).getUTCFullYear()).slice(2)}</th>`).join("")}</tr></thead><tbody>
+  return `<table class="tab-sem"><thead><tr><th></th>${ws.map((w) => `<th>${fDataC(w.fim)}<span class="ano">/${String(new Date(w.fim * 864e5).getUTCFullYear()).slice(2)}</span></th>`).join("")}</tr></thead><tbody>
     <tr><th>LB</th>${ws.map((w) => `<td>${fP(w.lb)}</td>`).join("")}</tr>
     <tr><th>Real</th>${ws.map((w) => `<td>${w.real == null ? "" : fP(w.real)}</td>`).join("")}</tr>
     <tr><th>Desvio</th>${ws.map((w) => `<td class="${cls(w.desv)}">${w.desv == null ? "" : fP(w.desv)}</td>`).join("")}</tr></tbody></table>`;

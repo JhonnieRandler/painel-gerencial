@@ -563,7 +563,7 @@ button.btn.ic{display:inline-flex;align-items:center;gap:6px}
   .kpi .v{font-size:20px}.kpi.duplo .v{font-size:20px}
   .topo-card{align-items:flex-start}
   .topo-card>.muted{font-size:12px}
-  .tab-sem{min-width:0;width:100%}
+  .tab-sem{min-width:0;width:100%;table-layout:fixed}.tab-sem th,.tab-sem td,.tab-sem thead th{padding:7px 2px}.tab-sem .ano{display:none}.tab-sem tr>:first-child{width:52px}
 }
 
 /* ---------- apresentação em PowerPoint ---------- */
