@@ -7,6 +7,7 @@
 import { ligarAnalytics } from "../../controles/firebase/firebase-init.js";
 import { lerSessao } from "../../controles/js/sessao.js";
 import "../../controles/js/teclado.js";
+import { celular } from "../../controles/js/celular.js";
 import { montar as montarConta } from "../../controles/js/conta.js";
 
 const aviso = (msg) => { const el = document.getElementById("sk-texto"); if (el) el.textContent = msg; };
@@ -19,6 +20,8 @@ document.getElementById("btnTema").onclick = () => {
   window.dispatchEvent(new Event("tema"));
 };
 
+const uso = () => celular({ abas: ["painel", "prog", "wla", "relatorio"], curto: { relatorio: "A3" }, tabelas: { "#tMarcos": 0, "#tImpacto": 0, "#wAbertas": 0, "#wAtiv": 0, "#fiQuadro": 0, "#efCfg": 0, "#efFuncoes": 0,
+  "#anCfg": 0, "#anCrit": 0, "#anMarcos": 0, "#anHist": 0, "#fLista": 0, "#fSemanas": 0, "#fProgs": 0, "#fDocs": 0 } });
 async function iniciar() {
   // modo de teste: só no próprio computador (localhost) e com ?teste — dados na memória, nada no Firebase
   if (/^(localhost|127\.)/.test(location.hostname) && new URLSearchParams(location.search).has("teste")) {
@@ -29,6 +32,7 @@ async function iniciar() {
     const G = await import("../firebase/memoria.js");
     document.getElementById("app").hidden = false;
     await (await import("./app.js")).iniciar({ G, indice: null, ses: { email: "teste" } });
+    uso();
     document.getElementById("carregando").hidden = true;
     return;
   }
@@ -72,6 +76,7 @@ async function iniciar() {
   }
   document.getElementById("app").hidden = false;
   await (await import("./app.js")).iniciar({ G, indice, ses });
+  uso();
   fim();
   ligarAnalytics().catch(() => {});
 }

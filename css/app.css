@@ -578,6 +578,7 @@ button.btn.ic{display:inline-flex;align-items:center;gap:6px}
   header .h1-sub,header .src{display:none}
   header .marca{gap:10px}
   .topo-acoes{gap:6px;width:100%;flex-wrap:nowrap}
+  body[data-modo="admin"] header h1{display:none}   /* com o seletor de semana, o título não cabe: ficam a logo e a semana */
   #selSemanaRot{font-size:0;flex:1;min-width:0}#selSemanaRot select{font-size:13px;margin:0;width:100%}
   button.btn.ic{padding:7px 9px}button.btn.ic .rot{display:none}
   #conta .contaNome,#conta .contaPapel{display:none}
