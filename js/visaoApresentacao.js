@@ -6,7 +6,8 @@ import { garantirFonte } from "./recorte.js";
 import { PRONTOS, calcular, nomesDe } from "./modelos.js";
 import { MARCOS_PAG, RODAPE, TITULO, baixarPptx, paginasFeitas, paginasProg, subtituloPadrao } from "./apresentacao.js";
 import { limitesSemana } from "./p6.js";
-import { $, esc, fP, fPP, fData, fDataC } from "./util.js";
+import { progAnterior } from "./programacao.js";
+import { $, esc, fBR, fP, fPP, fData, fDataC } from "./util.js";
 
 const V = { G: null, F: null, lista: [], minha: false, fora: new Set(), numeros: new Map(), edita: null };   // fora: desmarcados; minha: quem só lê mudou a lista
 const podeSalvar = () => !!document.body.dataset.edita;
@@ -15,8 +16,18 @@ const listaDe = (doc) => (doc?.completa ? doc.modelos : [...new Map([...PRONTOS,
 const pronta = (m) => JSON.stringify(m) === JSON.stringify(PRONTOS.find((p) => p.id === m.id));
 
 const EXTRAS = [["avancos", "Avanços e desvios", "resumo das curvas marcadas", 1], ["prazos", "Prazos", "marcos do contrato e desvio em dias"], ["recursos", "Mão de obra", "histogramas direta e indireta", 2],
-  ["ppc", "PPC", "últimas 12 semanas e o que foi ou não concluído na última"], ["prog", "Programação semanal", "atividades e dias da semana que se abre"]];
-const semanasPpc = () => Object.entries(V.indice?.programacoes || {}).map(([inicio, p]) => ({ inicio, ...p })).filter((p) => p.ppc != null).sort((a, b) => a.fim.localeCompare(b.fim)).slice(-12);
+  ["ppc", "PPC", "até a semana anterior, e o que foi ou não concluído nela"], ["prog", "Programação semanal", "atividades e dias da semana que se abre"]];
+/** PPC até a semana anterior à da apresentação (12 no máximo); vazio enquanto ela não estiver apurada. */
+function semanasPpc() {
+  const ps = V.indice?.programacoes || {}, ant = V.indice?.ultimo && progAnterior(Object.keys(ps), V.indice.ultimo);
+  if (!ant || ps[ant].ppc == null) return [];
+  return Object.entries(ps).map(([inicio, p]) => ({ inicio, ...p })).filter((p) => p.ppc != null && p.inicio <= ant).sort((a, b) => a.fim.localeCompare(b.fim)).slice(-12);
+}
+/** Por que o PPC não pode entrar. */
+function faltaPpc() {
+  const ps = V.indice?.programacoes || {}, ant = V.indice?.ultimo && progAnterior(Object.keys(ps), V.indice.ultimo);
+  return ant ? `falta apurar o PPC da semana anterior (${fBR(ant)} a ${fBR(ps[ant].fim)}), na aba Programação` : "falta publicar a programação da semana anterior";
+}
 /** Slides de cada extra; o que depende dos dados é contado aqui. */
 const slidesDe = (id) => ({ prazos: () => Math.ceil(marcosEscolhidos().length / MARCOS_PAG), ppc: () => 1 + (V.apurada ? paginasFeitas(V.apurada) : 0), prog: () => paginasProg(V.c.prog.semana).length }[id]?.() ?? EXTRAS.find((e) => e[0] === id)[3]);
 
@@ -50,9 +61,9 @@ export async function abrirApresentacao({ G, indice, dados }) {
   if (!$("#apTitulo").value) { $("#apTitulo").value = TITULO; $("#apSub").value = subtituloPadrao(V.F); $("#apRod").value = pref().rodape ?? RODAPE; }
   $("#apRod").onchange = () => guardar({ rodape: $("#apRod").value.trim() });
   const marcos = V.c?.r.marcos || [], tem = { avancos: true, prazos: marcos.length > 0, recursos: !!V.c?.ef, ppc: semanasPpc().length > 0, prog: !!V.c?.prog?.semana && paginasProg(V.c.prog.semana).length > 0 };
-  const chave = [V.c?.r.corte, V.c?.prog?.inicio, JSON.stringify(tem)].join("|");
+  const chave = [V.c?.r.corte, V.c?.prog?.inicio, JSON.stringify(tem), faltaPpc()].join("|");
   if ($("#apExtras").dataset.chave !== chave) { $("#apExtras").dataset.chave = chave; $("#apExtras").innerHTML = EXTRAS.map(([id, nome, oque]) => `<label class="ap-ck"><input type="checkbox" value="${id}"${tem[id] ? " checked" : " disabled"}>
-    <span>${nome} <span class="muted">${tem[id] ? oque : "sem dados publicados"}</span></span></label>`).join("");
+    <span>${nome} <span class="muted">${tem[id] ? oque : id === "ppc" ? faltaPpc() : "sem dados publicados"}</span></span></label>`).join("");
     const ja = pref().marcos, quais = new Set(ja && marcos.some((m) => ja.includes(String(m.id))) ? ja : (V.c?.marcos || []).map((m) => String(m.id)));
     $("#apMarcos").innerHTML = marcos.map((m) => `<label class="ap-ck"><input type="checkbox" value="${esc(String(m.id))}"${quais.has(String(m.id)) ? " checked" : ""}><span>${esc(m.nome)} <span class="muted">${fData(m.fim)}</span></span></label>`).join(""); }
   $("#apExtras").onchange = contar;
