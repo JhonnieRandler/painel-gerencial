@@ -3,7 +3,7 @@
    Um grupo é guardado pelos NOMES do caminho na EAP, e não pela posição: se a EAP for renumerada, ele é achado de novo;
    se mudar de nome ou sumir, o modelo avisa em vez de somar o grupo errado. */
 import { somar, serieMensal } from "./curvas.js";
-import { limitesSemana } from "./p6.js";
+import { domingo, isoParaDia, limitesSemana } from "./p6.js";
 
 const norma = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 const chave = (nomes) => nomes.map(norma).join(" > ");
@@ -34,6 +34,19 @@ export function resolver(F, modelo) {
   const paths = [], faltam = [];
   for (const g of modelo.grupos) { const ps = F._porNome.get(chave(g)); ps ? paths.push(...ps) : faltam.push(g.at(-1)); }
   return { paths, faltam };
+}
+
+/** O cronograma vigente visto na data de corte de uma semana já publicada (o realizado dele vai até ali). */
+export function naSemana(F, corte) {
+  const dia = isoParaDia(corte);
+  return dia === F.corte ? F : { ...F, corte: dia, ref: Math.round((domingo(dia) - F.s0) / 7) - 1 };
+}
+/** Grupos (contrato e nível 1) cujo acumulado recalculado difere do retrato publicado na época: o cronograma foi revisado depois. */
+export function mudaram(F, r) {
+  return r.grupos.filter((g) => g.nivel <= 1).filter((g) => {
+    const n = calcular(F, { nome: g.nome, grupos: g.path ? [[g.nome]] : [], criticas: false });
+    return n.erro || Math.abs(n.acPrev - g.acPrev) > 5e-5 || Math.abs(n.acReal - g.acReal) > 5e-5;
+  }).map((g) => g.nome);
 }
 
 const N_DESVIOS = 7;

@@ -1,7 +1,7 @@
 // Confere os modelos de curva da apresentação (js/modelos.js) com um cronograma inventado. Uso: node ferramentas/testar_modelos.mjs
 import assert from "node:assert/strict";
 import { fonte, somar } from "../js/curvas.js";
-import { PRONTOS, calcular, resolver } from "../js/modelos.js";
+import { PRONTOS, calcular, mudaram, naSemana, resolver } from "../js/modelos.js";
 import { RECURSO_PESO, isoParaDia } from "../js/p6.js";
 
 const campos = ["id", "nome", "eap", "critica"];
@@ -30,5 +30,10 @@ assert.deepEqual(resolver(G, drag).paths, ["1,3"]); perto(calcular(G, drag).acRe
 // grupo que mudou de nome: avisa em vez de calcular
 const H = fonte(cron({ "1": "Obra", "1,1": "Dragagem Norte", "1,2": "Estacas" }, antes.ativ));
 assert.match(calcular(H, drag).erro, /Dragagem/); assert.equal(calcular(H, drag).acReal, undefined);
+// semana antiga: a mesma fonte vista na 1ª semana; avisa quando o acumulado difere do publicado na época
+const V1 = naSemana(F, "2026-12-13"), n1 = calcular(V1, { nome: "g", grupos: [], criticas: false });
+assert.equal(naSemana(F, "2026-12-20"), F); assert.equal(V1.ref, 0); perto(n1.acPrev, 0.5); perto(n1.acReal, 0.25);
+const ret = (real) => ({ grupos: [{ path: "", nome: "Contrato", nivel: 0, acPrev: 0.5, acReal: real }] });
+assert.deepEqual(mudaram(V1, ret(0.25)), []); assert.deepEqual(mudaram(V1, ret(0.2)), ["Contrato"]);
 assert.equal(new Set(PRONTOS.map((m) => m.id)).size, PRONTOS.length);
 console.log("ok");

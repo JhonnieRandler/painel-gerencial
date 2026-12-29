@@ -3,7 +3,7 @@
    (completa: true), então os prontos também podem ser editados e excluídos. Só administrador grava, todos com acesso usam.
    Quem só lê também cria, edita e tira curvas, mas isso vale até fechar a página. */
 import { garantirFonte } from "./recorte.js";
-import { PRONTOS, calcular, nomesDe } from "./modelos.js";
+import { PRONTOS, calcular, mudaram, naSemana, nomesDe } from "./modelos.js";
 import { MARCOS_PAG, RODAPE, TITULO, baixarPptx, paginasFeitas, paginasProg, subtituloPadrao } from "./apresentacao.js";
 import { limitesSemana } from "./p6.js";
 import { progEncerrada } from "./programacao.js";
@@ -19,13 +19,13 @@ const EXTRAS = [["avancos", "Avanços e desvios", "resumo das curvas marcadas", 
   ["ppc", "PPC", "até a semana que se encerrou, e o que foi ou não concluído nela"], ["prog", "Programação semanal", "atividades e dias da semana que se abre"]];
 /** PPC até a semana que se encerrou no corte (12 no máximo); vazio enquanto ela não estiver apurada. */
 function semanasPpc() {
-  const ps = V.indice?.programacoes || {}, ant = V.indice?.ultimo && progEncerrada(Object.keys(ps), V.indice.ultimo);
+  const ps = V.indice?.programacoes || {}, ant = V.corte && progEncerrada(Object.keys(ps), V.corte);
   if (!ant || ps[ant].ppc == null) return [];
   return Object.entries(ps).map(([inicio, p]) => ({ inicio, ...p })).filter((p) => p.ppc != null && p.inicio <= ant).sort((a, b) => a.fim.localeCompare(b.fim)).slice(-12);
 }
 /** Por que o PPC não pode entrar. */
 function faltaPpc() {
-  const ps = V.indice?.programacoes || {}, ant = V.indice?.ultimo && progEncerrada(Object.keys(ps), V.indice.ultimo);
+  const ps = V.indice?.programacoes || {}, ant = V.corte && progEncerrada(Object.keys(ps), V.corte);
   return ant ? `falta apurar o PPC da semana que se encerrou (${fBR(ant)} a ${fBR(ps[ant].fim)}), na aba Programação` : "falta publicar a programação da semana que se encerrou";
 }
 /** Slides de cada extra; o que depende dos dados é contado aqui. */
@@ -37,8 +37,10 @@ const pref = () => { try { return JSON.parse(localStorage.getItem(PREF)) || {}; 
 const guardar = (x) => { try { localStorage.setItem(PREF, JSON.stringify({ ...pref(), ...x })); } catch { /* sem espaço ou bloqueado: só não lembra */ } };
 const marcosEscolhidos = () => { const q = new Set([...$("#apMarcos").querySelectorAll("input:checked")].map((i) => i.value)); return (V.c?.r.marcos || []).filter((m) => q.has(String(m.id))); };
 
-export async function abrirApresentacao({ G, indice, dados }) {
-  V.G = G; V.indice = indice; V.dados = dados;
+/** corte: a semana escolhida no topo; dados(): o que vai nos slides extras dela. */
+export async function abrirApresentacao({ G, indice, corte, dados }) {
+  const pedido = (V.pedido = {});                         // trocaram de semana no meio: vale a última
+  V.G = G; V.indice = indice; V.corte = corte; $("#apGerar").disabled = true;
   $("#apProntas").onclick = restaurar;
   $("#apGerar").onclick = gerar; $("#apNovo").onclick = () => editar(null);
   $("#apForm").onsubmit = (e) => { e.preventDefault(); salvar(); }; $("#apCancelar").onclick = () => $("#apDlg").close();
@@ -46,19 +48,26 @@ export async function abrirApresentacao({ G, indice, dados }) {
   if (!V.F) $("#apLista").innerHTML = `<p class="muted">Carregando o cronograma…</p>`;
   try {
     const ult = semanasPpc().at(-1);
-    const [F, doc, c, apur] = await Promise.all([garantirFonte(), G.lerDocumento("modelos", "lista"), indice?.ultimo ? dados() : null, ult && G.lerProgramacao(ult.inicio)]);
+    const [F, doc, c, apur] = await Promise.all([garantirFonte(), G.lerDocumento("modelos", "lista"), corte ? dados() : null, ult && G.lerProgramacao(ult.inicio)]);
+    if (V.pedido !== pedido) return;
     V.c = c; V.apurada = apur?.semana || null;
-    if (F !== V.F) V.numeros.clear();
-    V.F = F; if (!V.minha) V.lista = listaDe(doc);
+    const Fs = F && corte ? naSemana(F, corte) : F; if (Fs !== V.F) V.numeros.clear();
+    V.F = Fs; V.antiga = Fs !== F; if (!V.minha) V.lista = listaDe(doc);
   } catch (e) {
+    if (V.pedido !== pedido) return;
     console.error(e); $("#apLista").innerHTML = `<div class="info aviso">Não foi possível carregar: ${esc(e.message || e)}. <button class="btn sec sm">Tentar de novo</button></div>`;
-    $("#apLista button").onclick = () => abrirApresentacao({ G, indice, dados }); return;
+    $("#apLista button").onclick = () => abrirApresentacao({ G, indice, corte, dados }); return;
   }
   $("#apGerar").disabled = $("#apNovo").disabled = !V.F;
   if (!V.F) { $("#apLista").innerHTML = `<div class="info">Nenhum cronograma publicado ainda.</div>`; return; }
   const [a, b] = limitesSemana(V.F.s0 + 7 * V.F.ref);
-  $("#apSemana").textContent = `Semana ${V.F.ref + 1} · ${fDataC(a)} a ${fData(b)} (última publicada)`;
-  if (!$("#apTitulo").value) { $("#apTitulo").value = TITULO; $("#apSub").value = subtituloPadrao(V.F); $("#apRod").value = pref().rodape ?? RODAPE; }
+  $("#apSemana").textContent = `Semana ${V.F.ref + 1} · ${fDataC(a)} a ${fData(b)}${V.antiga ? "" : " (última publicada)"}`;
+  const rev = V.antiga ? mudaram(V.F, V.c.r) : [];
+  $("#apAntiga").hidden = !V.antiga;
+  $("#apAntiga").innerHTML = `Semana antiga, recalculada pelo cronograma atual. As atividades críticas e a linha de tendência são as de hoje; só a Curva Geral traz a tendência da época.${rev.length ? `<br><b class="neg">O cronograma foi revisado depois desta semana:</b> os números podem diferir do que foi apresentado em ${esc(rev.join(", "))}.` : ""}`;
+  if (!$("#apTitulo").value) { $("#apTitulo").value = TITULO; $("#apRod").value = pref().rodape ?? RODAPE; }
+  if (!V.sub || $("#apSub").value === V.sub) $("#apSub").value = subtituloPadrao(V.F);      // o que foi escrito à mão fica
+  V.sub = subtituloPadrao(V.F);
   $("#apRod").onchange = () => guardar({ rodape: $("#apRod").value.trim() });
   const marcos = V.c?.r.marcos || [], tem = { avancos: true, prazos: marcos.length > 0, recursos: !!V.c?.ef, ppc: semanasPpc().length > 0, prog: !!V.c?.prog?.semana && paginasProg(V.c.prog.semana).length > 0 };
   const chave = [V.c?.r.corte, V.c?.prog?.inicio, JSON.stringify(tem), faltaPpc()].join("|");
@@ -71,7 +80,14 @@ export async function abrirApresentacao({ G, indice, dados }) {
   desenhar();
 }
 
-const numerosDe = (m) => { if (!V.numeros.has(m.id)) V.numeros.set(m.id, calcular(V.F, m)); return V.numeros.get(m.id); };
+function numerosDe(m) {
+  if (!V.numeros.has(m.id)) {
+    const n = calcular(V.F, m);
+    if (V.antiga && !m.grupos.length && !m.criticas && V.c.mensal) n.mensal = V.c.mensal;      // a curva do contrato publicada na época
+    V.numeros.set(m.id, n);
+  }
+  return V.numeros.get(m.id);
+}
 
 function desenhar() {
   $("#apLista").innerHTML = V.lista.map((m) => {

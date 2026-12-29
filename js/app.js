@@ -81,6 +81,9 @@ function pdfDaAba() {
   return imprimirTela({ titulo: `Painel Gerencial · ${aba}`, info: $("#selSemana")?.selectedOptions[0]?.textContent || "" });
 }
 
+/** A apresentação é da semana escolhida no topo. */
+const abrirPpt = () => { const r = ST.retrato; return abrirApresentacao({ G: ST.G, indice: ST.indice, corte: r?.corte, dados: () => reunirA3(r) }); };
+
 function abrirAba(id) {
   document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === id));
   document.querySelectorAll(".tab").forEach((s) => s.classList.toggle("on", s.id === "tab-" + id));
@@ -94,10 +97,7 @@ function abrirAba(id) {
   if (id === "fin") abrirFinanceiro();
   if (id === "efetivo") abrirEfetivo();
   if (id === "wla") abrirLookahead();
-  if (id === "ppt") abrirApresentacao({ G: ST.G, indice: ST.indice, dados: async () => {      // slides extras: sempre da última semana publicada
-    const u = ST.indice.ultimo; if (!ST.cache.has(u)) ST.cache.set(u, await ST.G.lerRetrato(u));
-    return reunirA3(ST.cache.get(u));
-  } });
+  if (id === "ppt") abrirPpt();
   if (id === "analise") abrirAnalise({ G: ST.G, indice: () => ST.indice, lerDoc, recarregar: async () => { ST.indice = await ST.G.lerIndice(); } });
 }
 
@@ -278,6 +278,7 @@ async function carregarSemana(corte) {
   if (ST.aba === "prog") { ST.prog = null; abrirProgramacao(); }
   if (ST.aba === "fin") { ST.compBm = null; abrirFinanceiro(); }
   if (ST.aba === "efetivo") { ST.mesEf = null; abrirEfetivo(); }
+  if (ST.aba === "ppt") abrirPpt();
 }
 
 /* ======================================================================= programação */
