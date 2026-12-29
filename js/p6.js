@@ -53,6 +53,8 @@ export const VIRADA_SEMANA = Date.UTC(2026, 10, 29) / DIA;
 export const semanaDe = (d) => domingo(d >= VIRADA_SEMANA ? d - 1 : d);
 /** Primeiro e último dia da semana rotulada pelo domingo r. */
 export const limitesSemana = (r) => [r >= VIRADA_SEMANA ? r + 1 : r, r >= VIRADA_SEMANA - 7 ? r + 7 : r + 6];
+/** Primeiro e último dia da semana da obra de uma programação que começa no dia iso (as planilhas vão de domingo a sábado). */
+export const semanaObra = (iso) => limitesSemana(domingo(isoParaDia(iso)));
 
 /** Linhas de um CSV separado por ";" (respeita aspas). */
 function linhas(texto) {

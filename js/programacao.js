@@ -112,6 +112,30 @@ export function unidades(semana) {
   return l;
 }
 
+/** Junta as atividades em linhas, como no quadro da reunião: "Refeitório: [✔] Pintura do piso  [X] Sinalização".
+    Na mesma linha ficam as do mesmo pacote com o mesmo começo ("Refeitório - …"); as que sobram, sob o nome do pacote. */
+export function linhasEntregas(semana) {
+  const grupos = new Map(), out = [], pal = (s) => s.split(/\s+/);
+  for (const u of unidades(semana)) { const k = u.pacote ? `${u.disc}|${u.pacote}` : u; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(u); }
+  for (const l of grupos.values()) {
+    const resto = [], inicio = (u) => pal(u.nome).slice(0, 2).join(" "), com = (k) => l.filter((u) => inicio(u) === k);
+    for (const k of new Set(l.map(inicio))) {
+      const g = com(k);
+      if (g.length < 2) { resto.push(...g); continue; }
+      let n = 2; const P = g.map((u) => pal(u.nome));
+      while (P.every((p) => p.length > n + 1 && p[n] === P[0][n])) n++;
+      const traco = P[0].slice(0, n).findIndex((x) => /^[-–]$/.test(x)); if (traco > 0) n = traco + 1;      // "Refeitório - …": separa no traço
+      if ((traco <= 0 && n < 3) || P.some((p) => p.length <= n)) { resto.push(...g); continue; }       // só duas palavras em comum ("Construção do") ou nomes iguais: vão sob o pacote
+      out.push({ ordem: l.indexOf(g[0]), titulo: P[0].slice(0, n).join(" ").replace(/\s*[-–]$|\s+d[aeo]s?$/i, ""), itens: g.map((u, i) => ({ nome: P[i].slice(n).join(" ").replace(/^[-–]\s*/, ""), concl: u.concl, causa: u.causa })), l });
+    }
+    const it = (u) => ({ nome: u.nome, concl: u.concl, causa: u.causa });
+    if (resto.length > 1) out.push({ ordem: l.indexOf(resto[0]), titulo: resto[0].pacote, itens: resto.map(it), l });
+    else if (resto.length) out.push({ ordem: l.indexOf(resto[0]), titulo: null, itens: [{ ...it(resto[0]), nome: resto[0].nome + (resto[0].pacote && !resto[0].pacote.startsWith(inicio(resto[0])) ? ` – ${resto[0].pacote}` : "") }], l });
+  }
+  const g = [...grupos.values()];
+  return out.sort((a, b) => g.indexOf(a.l) - g.indexOf(b.l) || a.ordem - b.ordem).map(({ titulo, itens }) => ({ titulo, itens }));
+}
+
 /** Repete em `para` os grupos de `de`, nas mesmas atividades ainda avulsas (só quando sobram duas ou mais). → mudou? */
 export function copiarGrupos(de, para) {
   if (!de?.semana || !para?.semana) return false;

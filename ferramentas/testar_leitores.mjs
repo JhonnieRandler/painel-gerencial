@@ -6,8 +6,8 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { juntarMeses, lerApropriacao } from "../js/efetivo.js";
 import { lerMedicao } from "../js/medicao.js";
-import { apurarPPC, copiarGrupos, encerrada, lerProgramacao, progEncerrada, progDoCorte, unidades } from "../js/programacao.js";
-import { curvasDiarias, identificar, montarCronograma } from "../js/p6.js";
+import { apurarPPC, copiarGrupos, encerrada, lerProgramacao, linhasEntregas, progEncerrada, progDoCorte, unidades } from "../js/programacao.js";
+import { curvasDiarias, diaParaISO, identificar, montarCronograma, semanaObra } from "../js/p6.js";
 import { calcularRetrato, conferirSemana, mapaEap } from "../js/calculos.js";
 import { dcma, textoXer } from "../js/analise.js";
 const XLSX = createRequire(import.meta.url)("../../controles/js/xlsx-0.20.3.full.min.js");
@@ -98,4 +98,13 @@ const [, ...curva] = curvasDiarias({ linhas: [{ a: "A1", dia: new Map(Array.from
 curva.reduce((s, v, i) => { assert.ok(Math.abs(s + v - (i + 1) / 70 * 1e4) <= 0.5); return s + v; }, 0);
 // cronograma todo concluído: mensagem clara em vez de travar
 assert.throws(() => dcma({ TASK: [{ status_code: "TK_Complete", task_type: "TT_Task" }] }), /estão concluídas/);
+// quadro de entregas da apresentação: mesmo começo na mesma linha, o resto sob o pacote, avulsa sozinha
+{ const at = (nome, pacote, concl = "S", o = {}) => ({ nome, pacote, concl, disc: "D", dias: { "2026-12-14": 1 }, ...o });
+  const L = linhasEntregas({ inicio: "2026-12-13", fim: "2026-12-19", itens: [at("Guarita", "Canteiro"), at("Refeitório - Pintura do piso", "Canteiro"), at("Refeitório - Pintura do teto", "Canteiro", "N", { causa: "Chuva" }),
+    at("Rede Externa De Esgoto", "Canteiro"), at("Rede Externa De Elétrica", "Canteiro", null), at("Silo 01", "Central"), at("Caixa", "Central", "N"), at("Cota -08", null, "N", { grupo: "Dragagem" }), at("Cota -14", null, "S", { grupo: "Dragagem" })] });
+  assert.deepEqual(L.map((x) => [x.titulo, ...x.itens.map((i) => `${i.concl ?? "?"} ${i.nome}`)]), [[null, "S Guarita – Canteiro"], ["Refeitório", "S Pintura do piso", "N Pintura do teto"], ["Rede Externa", "S Esgoto", "? Elétrica"],
+    ["Central", "S Silo 01", "N Caixa"], [null, "N Dragagem"]]); assert.equal(L[1].itens[1].causa, "Chuva"); }
+// semana da obra: fecha no domingo, mesmo com a planilha de domingo a sábado
+assert.deepEqual(["2026-12-13", "2026-12-14", "2026-12-27", "2026-11-22", "2026-11-15"].map((i) => semanaObra(i).map(diaParaISO).join(" ")),
+  ["2026-12-14 2026-12-20", "2026-12-14 2026-12-20", "2026-12-28 2027-01-03", "2026-11-22 2026-11-29", "2026-11-15 2026-11-21"]);
 console.log("ok");

@@ -3,7 +3,7 @@
    (status make-ready), causas de não cumprimento e o histórico do PPC.
    4 meses: Gantt das atividades do cronograma vigente entre a semana de referência e corte + 4 meses
    (retrato.janela), agrupadas pela EAP nível 2: linha de base, realizado e tendência. */
-import { isoParaDia } from "./p6.js";
+import { isoParaDia, semanaObra } from "./p6.js";
 import { apurarPPC, daSemana, encerrada } from "./programacao.js";
 import { colunas } from "./graficos.js";
 import { $, esc, nf, fP, fData, fDataC, fMes, fBR, COR, DSEM, diaSemana, dica, esconderDica } from "./util.js";
@@ -55,7 +55,7 @@ export function desenharProgramacao({ prog, indice, retrato, aoMarcar, aoTodas }
     $("#pPpcVazio").hidden = true; $("#gPpc").hidden = false;
     const c = COR();
     colunas($("#gPpc"), {
-      cats: hist.map(([i, p]) => ({ rot: fDataC(isoParaDia(p.fim)), dica: `${fBR(i)} a ${fBR(p.fim)} · ${p.concluidas}/${p.programadas}` })),
+      cats: hist.map(([i, p]) => ({ rot: fDataC(semanaObra(i)[1]), dica: `${fBR(i)} a ${fBR(p.fim)} · ${p.concluidas}/${p.programadas}` })),
       series: [{ nome: "PPC", cor: c.prev, vals: hist.map(([, p]) => p.ppc), barra: true }],
       fmtY: (v) => fP(v, 0), fmtRot: fP, rotulos: true, yMax: 1, marcaCat: hist.findIndex(([i]) => i === prog.inicio),
     });

@@ -9,7 +9,7 @@ import { desenharMensal } from "./curvas.js";
 import { desenharFinanceiro, histogramasEfetivo } from "./visoes2.js";
 import { legenda, colunas } from "./graficos.js";
 import { $, esc, nf, fP, fPP, fRel, fData, fDataC, fBR, fMesC, COR, cardDuplo } from "./util.js";
-import { isoParaDia } from "./p6.js";
+import { isoParaDia, semanaObra } from "./p6.js";
 import { baixarFolhas } from "../../controles/js/relatorio.js";
 
 const st = ["não iniciada", "em andamento", "concluída"];
@@ -92,7 +92,7 @@ function tabProg(c) {
         return `<div class="pg"><span class="pn">${esc(x.nome)}${x.resp ? ` <small>${esc(x.resp)}</small>` : ""}</span>${dias.map((d) => quad(x.dias?.[d] != null)).join("")}</div>`;
       }).join("");
   }).join("");
-  return `<div class="rl-ppc">${ant?.ppc != null ? `<b>PPC até ${fBR(ant.fim).slice(0, 5)}: ${fP(ant.ppc)}</b><span>${ant.concluidas} de ${ant.programadas} concluídas</span>` : ""}<span>${itens.length} atividades programadas em ${grupos.length} disciplinas</span><span>${fBR(p.inicio)} a ${fBR(p.fim)}</span></div>
+  return `<div class="rl-ppc">${ant?.ppc != null ? `<b>PPC até ${fDataC(semanaObra(ant.inicio)[1])}: ${fP(ant.ppc)}</b><span>${ant.concluidas} de ${ant.programadas} concluídas</span>` : ""}<span>${itens.length} atividades programadas em ${grupos.length} disciplinas</span><span>${fBR(p.inicio)} a ${fBR(p.fim)}</span></div>
     <div class="rl-pgantt" style="--nd:${dias.length}"><div class="pg cab"><span class="pn"></span>${cab}</div>${linhas}</div>
     <div class="legenda rl-pleg"><span><i class="pq on"></i>dia programado</span><span><i class="pq on g"></i>disciplina com frente no dia</span></div>`;
 }

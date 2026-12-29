@@ -163,7 +163,7 @@ async function reunirA3(r) {
   const pi = progDoCorte(Object.keys(ST.indice?.programacoes || {}), r.corte);
   let prog = null;
   if (pi) { prog = ST.progs.get(pi) ?? await ST.G.lerProgramacao(pi); if (prog) ST.progs.set(pi, prog); }
-  const enc = progEncerrada(Object.keys(ST.indice?.programacoes || {}), r.corte), ppcAnt = enc ? ST.indice.programacoes[enc] : null;
+  const enc = progEncerrada(Object.keys(ST.indice?.programacoes || {}), r.corte), ppcAnt = enc ? { inicio: enc, ...ST.indice.programacoes[enc] } : null;
   // fornecimentos: o que precisa chegar nos próximos 30 dias e ainda não está contratado
   const supDoc = ST.indice?.suprimentos ? await lerDoc("suprimentos", "plano") : null;
   const ate60 = new Date(Date.parse(r.corte) + 60 * 864e5).toISOString().slice(0, 10);

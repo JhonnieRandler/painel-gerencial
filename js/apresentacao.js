@@ -4,8 +4,8 @@
    Gráficos e tabelas são do próprio PowerPoint (dá para editar). PptxGenJS: cópia em js/, baixada só ao gerar.
    Medidas em polegadas (13,33 × 7,5), tiradas da apresentação de vocês. */
 import { fP, fData, fDataC, fMesC, aparar } from "./util.js";
-import { isoParaDia, limitesSemana } from "./p6.js";
-import { apurarPPC, daSemana, unidades } from "./programacao.js";
+import { diaParaISO, domingo, isoParaDia, limitesSemana, semanaObra } from "./p6.js";
+import { apurarPPC, daSemana, linhasEntregas } from "./programacao.js";
 import { script } from "../../controles/js/sessao.js";
 
 const COR = { marca: "00144D", lb: "0B2545", real: "00B06B", tend: "ED7D31", neg: "FF0000", pos: "00A651", cinza: "6B7280", texto: "404040", l1: "CFD5EA", l2: "E9EBF5", grade: "E3E3E3" };
@@ -131,61 +131,90 @@ function slideAvancos(pptx, numeros) {
 }
 
 const META_PPC = 0.85;                                 // a meta da reunião de progresso
-function slidePpc(pptx, ppc) {
+const nSemana = (F, inicio) => Math.round((domingo(isoParaDia(inicio)) - F.s0) / 7) + 1;
+const cortar = (t, n) => (t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t);
+
+function slidePpc(pptx, F, ppc) {
   // uma coluna vazia em cada ponta: a linha da meta passa das barras e aparece mesmo com uma semana só
-  const s = slideTitulo(pptx, "PLANEJAMENTO – PPC", "Acompanhamento de PPC"), rot = [" ", ...ppc.map((p) => fDataC(isoParaDia(p.fim))), " "], v = (f) => [null, ...ppc.map((p) => (f(p.ppc) ? p.ppc : null)), null];
+  const s = slideTitulo(pptx, "PLANEJAMENTO", "Acompanhamento de PPC"), rot = [" ", ...ppc.map((p) => `S-${nSemana(F, p.inicio)}\n${fDataC(semanaObra(p.inicio)[1])}`), " "], v = (f) => [null, ...ppc.map((p) => (f(p.ppc) ? p.ppc : null)), null];
   const barra = (nome, vals) => ({ name: nome, labels: rot, values: vals });
   s.addChart([
     { type: pptx.ChartType.bar, data: [barra("PPC na meta", v((x) => x >= META_PPC)), barra("PPC abaixo da meta", v((x) => x < META_PPC))],
       options: { barDir: "col", barGrouping: "clustered", barOverlapPct: 100, barGapWidthPct: 70, chartColors: [COR.lb, "C00000"], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.00%", dataLabelColor: COR.texto, dataLabelFontFace: FONTE, dataLabelFontSize: 11 } },
-    { type: pptx.ChartType.line, data: [barra(`Meta ${fP(META_PPC, 0)}`, rot.map(() => META_PPC))], options: { chartColors: [COR.tend], lineSize: 2.25, lineDataSymbol: "none", showValue: false } },
+    { type: pptx.ChartType.line, data: [barra(`Meta ${fP(META_PPC, 0)}`, rot.map(() => META_PPC))], options: { chartColors: [COR.tend], lineSize: 2.25, lineDash: "sysDash", lineDataSymbol: "none", showValue: false } },
   ], { x: 0.6, y: 2.1, w: 12.13, h: 4.65, objectName: "PPC", altText: "PPC por semana e a meta", ...eixos(rot.length), valAxisMinVal: 0, valAxisMaxVal: 1.1, valAxisMajorUnit: 0.2, valAxisLabelFormatCode: "0%" });
 }
 
-const cortar = (t, n) => (t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t);
-const FEITAS_PAG = 11;
-const divide = (semana) => ["S", "N"].map((c) => unidades(semana).filter((x) => x.concl === c));
-export const paginasFeitas = (semana) => Math.max(1, ...divide(semana).map((l) => Math.ceil(l.length / FEITAS_PAG)));
-/** O que deu certo e o que não deu na última semana apurada, com a causa. */
+/** Tamanho da letra e linhas de cada slide do quadro. Estimativa pela largura média da letra (Open Sans), com folga. */
+function paginarEntregas(semana) {
+  const l = linhasEntregas(semana), alt = (x, pt) => Math.ceil(((x.titulo?.length || 0) + 2 + x.itens.reduce((a, i) => a + i.nome.length + 7 + (i.causa ? i.causa.length + 3 : 0), 0)) / (1300 / pt));
+  const cabe = (pt) => Math.floor(258 / (pt * 1.25)), soma = (pt) => l.reduce((a, x) => a + alt(x, pt), 0);
+  const pt = [14, 13, 12, 11, 10].find((p) => soma(p) <= cabe(p)) ?? 11, pags = [[]];
+  let n = 0;
+  for (const x of l) { const a = alt(x, pt); if (n && n + a > cabe(pt)) { pags.push([]); n = 0; } pags.at(-1).push(x); n += a; }
+  return { pt, pags };
+}
+export const paginasFeitas = (semana) => paginarEntregas(semana).pags.length;
+/** Entregas da semana que se encerrou, no quadro da reunião: números à esquerda, [✔] e [X] à direita. */
 function slidesFeitas(pptx, semana) {
-  const r = apurarPPC(semana), [sim, nao] = divide(semana), n = paginasFeitas(semana), dia = (d) => fDataC(isoParaDia(d));
-  for (let i = 0; i < n; i++) {
-    const s = slideTitulo(pptx, "PLANEJAMENTO – PPC", `Atividades da semana (${dia(semana.inicio)} a ${dia(semana.fim)})${n > 1 ? ` – ${i + 1}/${n}` : ""}`);
-    s.addText([{ text: fP(r.ppc), options: { fontSize: 18, bold: true, color: r.ppc < META_PPC ? COR.neg : COR.pos } },
-      { text: `  PPC · ${r.programadas} programadas${r.pendentes ? ` · ${r.pendentes} sem resposta` : ""}`, options: { fontSize: 12, color: COR.texto } }], txt({ x: 7.2, y: 1.62, w: 5.2, h: 0.42, align: "right", valign: "middle" }));
-    for (const [l, x, nome, cor, det] of [[sim, 0.92, "Concluídas", COR.pos, (a) => (a.itens.length > 1 ? `${a.disc} · ${a.itens.length} atividades que valem uma` : a.pacote || a.disc)], [nao, 6.76, "Não concluídas", COR.neg, (a) => a.causa || "Causa não informada"]]) {
-      const pag = l.slice(i * FEITAS_PAG, (i + 1) * FEITAS_PAG);
-      s.addTable([[{ text: `${nome} (${l.length})`, options: { bold: true, color: "FFFFFF", fill: { color: cor }, fontSize: 13 } }],
-        ...(pag.length ? pag.map((a, k) => [{ text: [{ text: cortar(a.nome, 68), options: { fontSize: 10, color: "000000", breakLine: true } }, { text: cortar(det(a) || "–", 78), options: { fontSize: 8.5, color: COR.cinza } }], options: { fill: { color: k % 2 ? COR.l2 : COR.l1 } } }])
-          : [[{ text: l.length ? "Lista completa no slide anterior." : "Nenhuma.", options: { fontSize: 10, color: COR.cinza, fill: { color: COR.l2 } } }]])],
-      { x, y: 2.15, w: 5.64, colW: [5.64], rowH: [0.36, ...pag.map(() => 0.38)], fontFace: FONTE, valign: "middle", margin: [0, 0.1, 0, 0.1], border: { type: "solid", pt: 0.75, color: "FFFFFF" }, objectName: nome });
+  const r = apurarPPC(semana), { pt, pags } = paginarEntregas(semana), [a, b] = semanaObra(semana.inicio).map((d) => fDataC(d) + "/" + fData(d).slice(-2));
+  const caixa = (s, x, w, nome) => s.addShape(pptx.ShapeType.rect, { x, y: 1.84, w, h: 5.0, fill: { color: "D9D9D9", transparency: 62 }, line: { color: "D9D9D9", transparency: 100 }, objectName: nome });
+  pags.forEach((l, i) => {
+    const s = pptx.addSlide({ masterName: "Conteudo" });
+    s.addText("CONSTRUÇÃO – PROGRAMAÇÃO SEMANAL", { placeholder: "titulo" });
+    caixa(s, 0.55, 2.12, "Quadro dos números"); caixa(s, 2.79, 9.99, "Quadro das atividades");
+    s.addShape(pptx.ShapeType.line, { x: 2.73, y: 1.91, w: 0, h: 4.86, line: { color: COR.marca, width: 1 }, objectName: "Divisória" });
+    s.addText("Entregas da Semana", txt({ x: 0.79, y: 2, w: 1.8, h: 0.75, fontSize: 18, bold: true, valign: "middle" }));
+    [[r.programadas, "Previstas", "DAE3F3", "B4C7E7"], [r.concluidas, "Entregues", "C5E0B4", "C5E0B4"], [r.nao, "Não atingidas", "F8CBAD", COR.neg], [fP(r.ppc), "PPC", "FFFFFF", r.ppc < META_PPC ? COR.neg : COR.pos]].forEach(([n, t, cor, borda], k) =>
+      s.addText([{ text: String(n), options: { fontSize: 22, bold: true, breakLine: true } }, { text: t, options: { fontSize: 12, bold: true } }],
+        { shape: pptx.ShapeType.roundRect, rectRadius: 0.06, x: 0.79, y: 2.83 + k * 0.99, w: 1.64, h: 0.9, fill: { color: cor }, line: { color: borda, width: 1 }, align: "center", valign: "middle", fontFace: FONTE, color: COR.marca, margin: 2, objectName: t }));
+    s.addText([{ text: "Follow-up", options: { italic: true } }, { text: " da semana", options: { breakLine: true } }, { text: `(${a} - ${b})${pags.length > 1 ? ` – ${i + 1}/${pags.length}` : ""}` }], txt({ x: 3.02, y: 2, w: 9.4, h: 0.75, fontSize: 18, bold: true, valign: "middle" }));
+    const runs = [];
+    for (const x of l) {
+      if (x.titulo) runs.push({ text: x.titulo + ": " });
+      x.itens.forEach((t, k) => {
+        runs.push({ text: "[" }, t.concl === "S" ? { text: "✔", options: { bold: true, fontFace: "Segoe UI Symbol" } } : t.concl === "N" ? { text: "X", options: { bold: true, color: COR.neg } } : { text: "  " }, { text: `]\u00a0${t.nome.length > 18 ? t.nome : t.nome.replace(/ /g, "\u00a0")}` });
+        if (t.concl === "N" && t.causa) runs.push({ text: ` (${t.causa})`, options: { color: COR.cinza, italic: true } });
+        if (k < x.itens.length - 1) runs.push({ text: "   " });
+      });
+      runs.at(-1).options = { ...runs.at(-1).options, breakLine: true };
     }
-  }
+    s.addText(runs, txt({ x: 3.02, y: 2.83, w: 9.55, h: 3.6, fontSize: pt, valign: "top", objectName: "Atividades" }));
+    const st = r.ppc >= META_PPC ? "Meta Semanal Atingida" : r.concluidas ? "Meta Semanal Parcialmente Atingida" : "Meta Semanal Não Atingida";
+    s.addText([{ text: "Status: ", options: { bold: true } }, { text: st + (r.pendentes ? ` · ${r.pendentes} sem resposta` : "") }], txt({ x: 3.02, y: 6.45, w: 9.55, h: 0.32, fontSize: 13, valign: "middle", objectName: "Status" }));
+  });
 }
 
-const PROG_PAG = 16;
-/** Linhas de cada slide da programação: { g: disciplina } ou { x: atividade }. A disciplina se repete quando continua no slide seguinte. */
-export function paginasProg(semana) {
-  const grupos = new Map(), pags = [];
-  for (const x of daSemana(semana)) { const g = x.disc || "Sem disciplina"; if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(x); }
-  let p = null;
-  for (const [g, l] of grupos) l.forEach((x, i) => {
-    if (!p || p.length + (i ? 1 : 2) > PROG_PAG) pags.push((p = []));
-    if (!i || !p.length) p.push({ g: g + (i ? " (continuação)" : "") });
-    p.push({ x });
-  });
-  return pags;
-}
-function slidesProg(pptx, semana) {
-  const pags = paginasProg(semana), dias = semana.dias.filter((d) => d >= semana.inicio && d <= semana.fim), dia = (d) => fDataC(isoParaDia(d));
-  const cab = (t, o = {}) => ({ text: t, options: { bold: true, align: "center", color: "FFFFFF", fill: { color: COR.marca }, fontSize: 9, ...o } });
+const PROG_PAG = 20;
+/** Atividades de cada slide da programação, na ordem da planilha. */
+export const paginasProg = (semana) => partes(daSemana(semana), PROG_PAG);
+/** Programação da semana em barras: disciplina à esquerda e, de segunda a domingo, a meta de cada dia dentro da barra. */
+function slidesProg(pptx, F, semana) {
+  const pags = paginasProg(semana), [seg, dom] = semanaObra(semana.inicio);         // o 1º domingo da planilha é uma coluna oculta: já é da semana anterior
+  const dias = Array.from({ length: dom - seg + 1 }, (_, i) => seg + i), num = (v) => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+  const cab = (t, o = {}) => ({ text: t, options: { bold: true, align: "center", color: "FFFFFF", fill: { color: COR.marca }, ...o } });
   pags.forEach((l, i) => {
-    const s = slideTitulo(pptx, "PLANEJAMENTO – PROGRAMAÇÃO SEMANAL", `Semana de ${dia(semana.inicio)} a ${dia(semana.fim)}${pags.length > 1 ? ` – ${i + 1}/${pags.length}` : ""}`);
-    s.addTable([[cab("Atividade", { align: "left" }), cab("Responsável"), ...dias.map((d) => cab(`${["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][new Date(d + "T12:00:00Z").getUTCDay()]} ${d.slice(8)}`))],
-      ...l.map(({ g, x }) => (g ? [{ text: g, options: { colspan: 2 + dias.length, bold: true, color: COR.marca, fill: { color: COR.l1 } } }]
-        : [{ text: cortar(x.nome, 82), options: { fill: { color: "F5F6FB" } } }, { text: cortar(x.resp || "–", 24), options: { align: "center", fill: { color: "F5F6FB" } } },
-          ...dias.map((d) => { const on = x.dias[d] != null; return { text: on ? "■" : "", options: { align: "center", color: COR.lb, fill: { color: on ? "9DB2E3" : "F5F6FB" } } }; })]))],
-    { x: 0.92, y: 2.1, w: 11.48, colW: [6.23, 1.75, ...dias.map(() => 3.5 / dias.length)], rowH: [0.36, ...l.map(() => 0.27)], fontFace: FONTE, fontSize: 9, color: "000000", valign: "middle", margin: [0, 0.08, 0, 0.08], border: { type: "solid", pt: 0.75, color: "FFFFFF" }, objectName: "Programação semanal" });
+    const s = slideTitulo(pptx, "PLANEJAMENTO – PROGRAMAÇÃO SEMANAL", `S${nSemana(F, semana.inicio)} · ${fDataC(seg)} a ${fDataC(dom)}${pags.length > 1 ? ` – ${i + 1}/${pags.length}` : ""}`);
+    const linhas = l.map((x, k) => {
+      const fill = { color: k % 2 ? "F5F6FB" : "FFFFFF" }, cels = [], un = x.un ? ` ${x.un}` : "";
+      if (!k || l[k - 1].disc !== x.disc) { let n = 1; while (l[k + n]?.disc === x.disc) n++;
+        cels.push({ text: x.disc || "–", options: { rowspan: n, bold: true, align: "center", color: COR.marca, fill: { color: COR.l1 } } }); }
+      const nome = cortar(x.nome, 58), sobra = Math.floor((58 - nome.length) * 1.1), pac = x.pacote || "";      // o pacote entra em cinza, no espaço que sobrar; o fim dele ("Bloco - 02") é o que diferencia
+      cels.push({ text: [{ text: nome, options: { color: "000000" } }, ...(pac && sobra > 8 ? [{ text: `  ${pac.length > sobra ? "…" + pac.slice(-sobra).replace(/^\S*\s+/, "").replace(/^[-–]\s*/, "") : pac}`, options: { color: "8A93A3", fontSize: 7.5 } }] : [])], options: { fill } },
+        { text: cortar((x.resp || "–").replace(/\s*\n\s*/g, " / ").replace(/\s+/g, " "), 34), options: { align: "center", color: COR.texto, fontSize: 8, fill } },
+        { text: x.metaSem == null ? "–" : num(x.metaSem) + un, options: { align: "center", bold: true, color: COR.marca, fill } });
+      const v = dias.map((d) => x.dias[diaParaISO(d)]);
+      for (let d = 0; d < v.length;) {
+        if (v[d] == null) { cels.push({ text: "", options: { fill } }); d++; continue; }
+        let n = 1; while (v[d + n] === v[d]) n++;
+        const marca = v[d] === 1 && x.metaDia && x.metaDia !== 1;                    // "■" na planilha: dia marcado, sem quantidade
+        cels.push({ text: marca ? "" : num(v[d]) + (n > 1 ? `${un}/dia` : un), options: { ...(n > 1 ? { colspan: n } : {}), align: "center", bold: true, color: "FFFFFF", fontSize: 8, fill: { color: "2F6DB5" } } }); d += n;
+      }
+      return cels;
+    });
+    const wDia = 3.9 / dias.length, h = Math.min(0.32, 4.2 / l.length);
+    s.addTable([[cab("Disciplina"), cab("Atividade", { align: "left" }), cab("Responsável"), cab("Meta"), ...dias.map((d) => cab(`${["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][(d + 4) % 7]}\n${fDataC(d)}`, { fontSize: 8 }))], ...linhas],
+      { x: 0.75, y: 2.12, w: 11.83, colW: [1, 4.33, 1.78, 0.82, ...dias.map(() => wDia)], rowH: [0.36, ...l.map(() => h)], fontFace: FONTE, fontSize: 9, valign: "middle", margin: [0, 0.06, 0, 0.06], border: { type: "solid", pt: 1.5, color: "FFFFFF" }, objectName: "Programação semanal" });
   });
 }
 
@@ -195,7 +224,7 @@ const periodo = (F) => limitesSemana(F.s0 + 7 * F.ref).map(fDataC).join(" a ");
 export const subtituloPadrao = (F) => `SEMANA ${F.ref + 1} (${periodo(F)})`;
 
 /** Monta a apresentação. F: cronograma preparado (js/curvas.js); numeros: resultados de calcular(), na ordem dos slides.
-    extras: os que entram, { ef, marcos, avancos: true, prog: semana, ppc: [{fim, ppc}], feitas: semana apurada }; os que faltarem não viram slide. */
+    extras: os que entram, { ef, marcos, avancos: true, prog: semana, ppc: [{inicio, ppc}], feitas: semana apurada }; os que faltarem não viram slide. */
 export function montarPptx(PptxGenJS, F, numeros, { titulo = TITULO, subtitulo = subtituloPadrao(F), documento = "", rodape = RODAPE, hoje = new Date(), extras = {} } = {}) {
   const pptx = new PptxGenJS(); pptx.layout = "LAYOUT_WIDE";
   pptx.title = `${titulo} – Semana ${F.ref + 1}`; pptx.company = "Consórcio Santa Dulce"; pptx.theme = { headFontFace: FONTE, bodyFontFace: FONTE };
@@ -206,9 +235,9 @@ export function montarPptx(PptxGenJS, F, numeros, { titulo = TITULO, subtitulo =
   if (extras.marcos) slidePrazos(pptx, extras.marcos);
   if (extras.avancos && numeros.length) slideAvancos(pptx, numeros);
   for (const m of numeros) { if (m.mensal) slideCurva(pptx, m); slideDesvios(pptx, m); }
-  if (extras.ppc?.length) slidePpc(pptx, extras.ppc);
   if (extras.feitas) slidesFeitas(pptx, extras.feitas);
-  if (extras.prog) slidesProg(pptx, extras.prog);
+  if (extras.ppc?.length) slidePpc(pptx, F, extras.ppc);
+  if (extras.prog) slidesProg(pptx, F, extras.prog);
   return pptx;
 }
 
