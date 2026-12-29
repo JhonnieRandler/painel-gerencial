@@ -98,11 +98,14 @@ function tabProg(c) {
     <div class="legenda rl-pleg"><span><i class="pq on"></i>dia programado</span><span><i class="pq on g"></i>disciplina com frente no dia</span></div>`;
 }
 
+/** Cores das etapas do plano de suprimentos (também no A3 do celular). */
+export const CORES_ETAPA = ["#d5dbe6", "#b4c2da", "#8ea3c7", "#5f7fb3", "#1e3a6e", "#4d9e85", "#0e9a6b"];
+
 /** Fornecimentos: itens do plano por etapa (barra empilhada), entregas atrasadas (chegada prevista vencida) e o
     que precisa chegar nos próximos 60 dias e ainda não tem contrato (vermelho = necessidade já vencida no corte). */
 function tabSup(c) {
   const S = c.sup; if (!S) return `<p class="rl-vazio">Nenhum plano de suprimentos publicado.</p>`;
-  const cores = ["#d5dbe6", "#b4c2da", "#8ea3c7", "#5f7fb3", "#1e3a6e", "#4d9e85", "#0e9a6b"];
+  const cores = CORES_ETAPA;
   const barra = S.porEtapa.map((n, i) => n ? `<i style="flex:${n};background:${cores[i]}" title="${S.etapas[i]}: ${n}"></i>` : "").join("");
   const leg = S.porEtapa.map((n, i) => `<li><i style="background:${cores[i]}"></i>${S.etapas[i]}<b>${nf(0).format(n)}</b></li>`).join("");
   // shortcut: limites fixos para caber no bloco; se a altura dele mudar, ajustar MAX e MAXA

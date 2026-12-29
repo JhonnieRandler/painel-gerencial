@@ -87,12 +87,12 @@ export function linhas(cont, opts) {
     fins.push({ s, i: ultimo, y: Y(s.vals[ultimo]) });
   }
   // rótulos em pontos escolhidos (ex.: fim de cada mês, como no Power BI): o maior valor acima do ponto, os outros
-  // abaixo — no lugar dos rótulos de fim de linha
+  // abaixo — no lugar dos rótulos de fim de linha. No mês que já tem real, a tendência é igual a ele e não leva rótulo
   if (opts.rotulos) {
     // tela estreita (celular): rótulos a cada k pontos para não se sobreporem; o último sempre fica
     const k = Math.ceil((opts.rotulos.length * 46) / iw), rots = opts.rotulos.filter((_, j, a) => k <= 1 || j % k === 0 || j === a.length - 1);
     for (const i of rots) {
-      const vs = series.filter((s) => s.vals[i] != null).sort((a, b) => b.vals[i] - a.vals[i]);
+      const vs = series.filter((s) => s.vals[i] != null && !(s.tracejado && series.some((o) => o.nome.startsWith("Real") && o.vals[i] != null))).sort((a, b) => b.vals[i] - a.vals[i]);
       let abaixo = 0;
       vs.forEach((s, k) => {
         const y = Y(s.vals[i]);

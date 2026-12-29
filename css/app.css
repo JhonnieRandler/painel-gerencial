@@ -328,6 +328,14 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .rc-topo .btn{width:100%;min-height:46px}.rl-cel .graf{height:230px}
 .rc-l{list-style:none;margin:0;padding:0}.rc-l li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.rc-l li>span{min-width:0}
 .rc-l b{display:block;font-weight:600;overflow-wrap:anywhere}.rc-l small .imp{display:inline;white-space:nowrap}.rc-l small{display:block;font-size:12px;color:var(--muted)}.rc-l strong{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}.rc-l .neg{color:var(--bad)}.rc-l .pos{color:var(--ok)}
+.rc-l:empty{display:none}.rc-l small:empty{display:none}.rl-cel .graf.rc-hist{height:180px}.rc-fin .kpi{box-shadow:none}.rc-fin .kpi:first-child{grid-column:1/-1}
+.rl-cel .tab-sem{margin-top:8px}.rc-sub{font-size:13px;margin:14px 0 4px}.rc-sub .neg{color:var(--bad)}.rc-ppc{margin:4px 0 8px}
+.rc-mais{border-top:1px solid var(--line)}.rc-mais summary{cursor:pointer;padding:11px 0;font-size:13px}.rc-mais summary small{color:var(--muted)}.rc-mais .rc-l{padding-left:12px}
+.rc-dias{display:flex;gap:2px;flex:none}.rc-dias i{width:17px;height:17px;border-radius:3px;background:var(--grid);color:var(--muted);font-weight:600;font-style:normal;font-size:10px;line-height:17px;text-align:center}.rc-dias i.on{background:var(--s-prev);color:var(--card)}
+.rc-barra{display:flex;height:14px;border-radius:4px;overflow:hidden;gap:1px;margin:8px 0}.rc-barra i{min-width:3px}
+.rc-leg{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:12px}.rc-leg li{display:flex;align-items:center;gap:6px}.rc-leg i{width:10px;height:10px;border-radius:2px;flex:none}.rc-leg b{margin-left:auto}
+.rc-l li.rc-gantt{display:block}.rc-gantt div{position:relative;height:9px;margin-top:6px;border-radius:3px;background:var(--grid)}.rc-gantt div i{position:absolute;top:0;bottom:0;border-radius:3px}.rc-gantt u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.rl-cel .real{background:#2f5fd0}.rl-cel .rest{background:#2fa84f}.rl-cel .crit{background:#d63b3b}.rc-nota{font-size:12px;color:var(--muted);margin:8px 0 0}.rc-nota i{display:inline-block;width:12px;height:8px;border-radius:2px}
 .rc-foto{margin:0 0 14px;text-align:center}.rc-foto figcaption{margin-top:4px}.rc-foto img{display:block;width:100%;border-radius:8px}
 #rlFolhas{transform-origin:0 0;width:max-content}
 /* a folha é papel: tema claro sempre, com as cores das séries do claro */
