@@ -564,7 +564,7 @@ function desenharEap() {
     const m = metricas(r, g); if (!m) return ""; imp ??= centesimos(m);
     const fs = filhos ?? filhosEap(r, g.path), temFilhos = nivel > 0 && fs.length > 0, aberto = ST.abertos.has(g.path);
     const nome = `<span class="nivel" style="--n:${nivel}">${temFilhos ? `<b class="seta">${aberto ? "▾" : "▸"}</b>` : `<b class="seta"></b>`}${esc(g.nome)}</span>`;
-    let h = `<tr class="${nivel === 0 ? "total" : `n${nivel}`}${temFilhos ? " click" : ""}" ${temFilhos ? ' tabindex="0"' : ""} data-p="${esc(g.path)}">
+    let h = `<tr class="${nivel === 0 ? "total" : `n${nivel}`}${temFilhos ? " click" : nivel ? " fim" : ""}" ${temFilhos ? ' tabindex="0"' : ""} data-p="${esc(g.path)}">
       <td>${nome}</td>
       <td class="num">${fP(m.mesReal)}</td><td class="num">${fRel(m.mesDesv)}</td>
       <td class="num sep">${fP(m.semPrev)}</td><td class="num">${fP(m.semReal)}</td><td class="num ${m.semReal < m.semPrev - 5e-5 ? "neg" : ""}">${fPP(m.semReal - m.semPrev)}</td><td class="num"><span class="cf">${farol(m.semDesv)}<span>${fRel(m.semDesv)}</span></span></td>

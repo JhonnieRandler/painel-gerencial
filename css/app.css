@@ -150,11 +150,12 @@ body:not([data-edita]) .so-edita{display:none !important}
 .tab-eap tr.total td{font-weight:700;background:var(--soft)}
 .tab-eap .nivel{display:inline-flex;align-items:center;gap:4px;padding-left:calc((var(--n) - 1) * 16px)}
 .tab-eap tr.total .nivel{padding-left:0}
-/* nível da EAP pela cor da linha e pelo peso do impacto: as linhas de mesma cor, dentro do grupo, somam o da cor acima */
-#tEap tr.total td{background:rgba(64,120,190,.24)}
-#tEap tr.n1{background:rgba(64,120,190,.13)}#tEap tr.n2{background:rgba(64,120,190,.055)}
+/* nível da EAP pela cor da linha: as de mesma cor, dentro do grupo, somam a de cor mais forte acima; linha final (.fim) em cinza e sem negrito */
+#tEap tr.total td{background:rgba(64,120,190,.38)}
+#tEap tr.n1{background:rgba(64,120,190,.29)}#tEap tr.n2{background:rgba(64,120,190,.22)}#tEap tr.n3{background:rgba(64,120,190,.16)}#tEap tr.n4{background:rgba(64,120,190,.11)}#tEap tr.n5{background:rgba(64,120,190,.065)}
 #tEap tr.click:hover{background:var(--hover)}
-#tEap .imp{font-weight:400}#tEap .n1 .nivel,#tEap .n1 .imp,#tEap .total .imp{font-weight:700}#tEap .n2 .imp{font-weight:600}#tEap tr:not(.total,.n1,.n2,.n3) td{color:var(--muted);font-size:.92em}#tEap tr:not(.total,.n1,.n2,.n3) td.neg{color:var(--bad)}
+#tEap .imp,#tEap .click .nivel{font-weight:600}#tEap .n1 .nivel,#tEap .n1 .imp,#tEap .total .imp{font-weight:700}
+#tEap .fim .nivel{color:var(--muted)}#tEap .fim .imp{font-weight:400}
 .tab-eap .seta{display:inline-block;width:12px;color:var(--muted);font-weight:400}
 .farol{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font-size:10px;font-weight:700;color:#fff;vertical-align:-3px;margin-right:2px}
 .farol.bom{background:var(--st-bom)}
