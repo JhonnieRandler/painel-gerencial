@@ -202,8 +202,8 @@ td.quebra{white-space:normal;min-width:220px}
 .tab-gantt{table-layout:auto}
 .tab-gantt td.gt,.tab-gantt th.gt-cab{position:relative;min-width:620px;width:60%;padding:0}
 .tab-gantt td.gt{height:30px;background:
-  linear-gradient(to right,transparent calc(var(--corte) - .5px),var(--muted) calc(var(--corte) - .5px),var(--muted) calc(var(--corte) + .5px),transparent calc(var(--corte) + .5px)),
-  repeating-linear-gradient(to right,var(--grid) 0 1px,transparent 1px var(--sem))}
+  linear-gradient(var(--muted),var(--muted)) var(--corte) 0/1px 100% no-repeat,
+  linear-gradient(to right,var(--grid) 0 1px,transparent 1px) 0 0/var(--sem) 100%}
 .tab-gantt td.gt i{position:absolute;display:block}
 .gt-b{top:8px;height:10px;background:var(--s-tend);border-radius:3px}
 .gt-b.feito{background:var(--s-real)}
@@ -213,8 +213,8 @@ td.quebra{white-space:normal;min-width:220px}
 .gt-resumo{top:11px;height:8px;background:var(--muted);opacity:.55;border-radius:2px}
 .tab-gantt tr.gt-grupo td{background:var(--soft);font-weight:600;cursor:pointer}
 .tab-gantt tr.gt-grupo td.gt{background:
-  linear-gradient(to right,transparent calc(var(--corte) - .5px),var(--muted) calc(var(--corte) - .5px),var(--muted) calc(var(--corte) + .5px),transparent calc(var(--corte) + .5px)),
-  repeating-linear-gradient(to right,var(--grid) 0 1px,transparent 1px var(--sem)),var(--soft)}
+  linear-gradient(var(--muted),var(--muted)) var(--corte) 0/1px 100% no-repeat,
+  linear-gradient(to right,var(--grid) 0 1px,transparent 1px) 0 0/var(--sem) 100%,var(--soft)}
 .tab-gantt tr.gt-grupo .seta{display:inline-block;width:12px;color:var(--muted)}
 .tab-gantt tr.gt-at td:first-child{padding-left:22px}
 .tab-gantt tr.gt-at.crit td:first-child{box-shadow:inset 3px 0 0 var(--st-critico)}
@@ -319,7 +319,7 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .rl-cel{display:none}
 @media screen and (max-width:700px){.rl-cel{display:grid;gap:12px}.rl-vista{height:0!important;visibility:hidden}}
 .rl-cel>*{min-width:0;margin:0}.rl-cel .card h2{margin:0}.rl-cel .card>.muted{margin:2px 0 8px;font-size:12px}.rl-cel .sk{border-radius:10px}
-.rc-topo .btn{width:100%;min-height:46px}.rc-topo #rcMsg:empty{display:none}.rl-cel .graf{height:230px}
+.rc-topo .btn{width:100%;min-height:46px}.rl-cel .graf{height:230px}
 .rc-l{list-style:none;margin:0;padding:0}.rc-l li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.rc-l li>span{min-width:0}
 .rc-l b{display:block;font-weight:600;overflow-wrap:anywhere}.rc-l small{display:block;font-size:12px;color:var(--muted)}.rc-l strong{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}.rc-l .neg{color:var(--bad)}.rc-l .pos{color:var(--ok)}
 .rc-foto{margin:0 0 10px}.rc-foto img{display:block;width:100%;border-radius:8px}
@@ -367,7 +367,7 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .ft-tirar{position:absolute;top:1mm;right:1mm;width:6mm;height:6mm;border-radius:50%;border:0;background:rgba(20,40,77,.75);color:#fff;font-size:11pt;line-height:1;cursor:pointer;display:none}
 .rl-fotos.editavel figure:has(img):hover .ft-tirar{display:block}
 .rl-fotos figure[data-msg]:not([data-msg=""])::after{content:attr(data-msg);position:absolute;left:0;right:0;top:40%;text-align:center;font-size:8pt;color:#14284d;background:rgba(255,255,255,.85);padding:1mm}
-@media print{.ft-tirar,.rl-fotos figure div:empty::after,.rl-fotos figcaption:empty::before{display:none!important}.rl-fotos figure div{cursor:auto}}
+.por-fora .ft-tirar,.por-fora .rl-fotos figure div:empty::after,.por-fora .rl-fotos figcaption:empty::before{display:none!important}
 .g2{grid-template-columns:1fr 1fr 0.95fr;grid-template-rows:95mm 1fr;grid-template-areas:"jan jan hist" "prog prog imp"}
 .b-hist .rl-hist{grid-template-columns:1fr;grid-template-rows:1fr 1fr;gap:2mm}
 .a-quadro{grid-area:quadro}.a-curva{grid-area:curva}.a-marcos{grid-area:marcos}.a-eap{grid-area:eap}
@@ -420,16 +420,6 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .folha .svg-graf{font-size:8pt}
 
 @page{size:A3 landscape;margin:0}
-@media print{
-  html.imprimindo-a3 body{background:#fff}
-  html.imprimindo-a3 header:not(.rl-cab),html.imprimindo-a3 .abas,html.imprimindo-a3 .rl-barra,html.imprimindo-a3 .rl-cel,html.imprimindo-a3 #rlPontos,
-  html.imprimindo-a3 .tab:not(#tab-relatorio),html.imprimindo-a3 #dica,html.imprimindo-a3 .carregando{display:none !important}
-  html.imprimindo-a3 main{padding:0;max-width:none}
-  html.imprimindo-a3 .rl-vista{height:auto !important;overflow:visible}
-  html.imprimindo-a3 .folha{margin:0;box-shadow:none;break-after:page;page-break-after:always}
-  html.imprimindo-a3 .folha:last-child{break-after:auto;page-break-after:auto}
-  html.imprimindo-a3 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-}
 /* programação: marcação S/N da semana */
 .tab-prog select.concl{padding:2px 4px;font-size:12px;font-weight:700}
 .tab-prog select.concl.s{color:var(--bom);border-color:var(--bom)}
@@ -494,13 +484,11 @@ html.imprimindo-tela .kpis{grid-template-columns:repeat(auto-fit,minmax(125px,1f
 html.imprimindo-tela .two-eq{grid-template-columns:minmax(0,3fr) minmax(0,4fr)!important}
 html.imprimindo-tela .an-par{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
 html.imprimindo-tela section.two-eq:has(#pPpcVazio:not([hidden])){display:none}
-@media print{
-  html.imprimindo-tela #anRel,html.imprimindo-tela .an-arqs,html.imprimindo-tela .an-acel,
-  html.imprimindo-tela details.cfg-ef,html.imprimindo-tela details.rec:not([open]),html.imprimindo-tela #anStatus,html.imprimindo-tela .an-dcma~#anLista{display:none !important}
-  html.imprimindo-tela .an-dcma .dc{display:flex !important}
-  html.imprimindo-tela .tab-prog tr.secao td{position:static!important}
-  html.imprimindo-tela .svg-graf{max-width:100%;height:auto}
-}
+html.imprimindo-tela #anRel,html.imprimindo-tela .an-arqs,html.imprimindo-tela .an-acel,
+html.imprimindo-tela details.cfg-ef,html.imprimindo-tela details.rec:not([open]),html.imprimindo-tela #anStatus,html.imprimindo-tela .an-dcma~#anLista{display:none !important}
+html.imprimindo-tela .an-dcma .dc{display:flex !important}
+html.imprimindo-tela .tab-prog tr.secao td{position:static!important}
+html.imprimindo-tela .svg-graf{max-width:100%;height:auto}
 /* relatório da análise (A3): montado fora da tela e só aparece na impressão */
 #anRel{position:fixed;left:-100000px;top:0}
 .rl-kpis.seis{grid-template-columns:repeat(6,1fr)}
@@ -527,15 +515,6 @@ html.imprimindo-tela section.two-eq:has(#pPpcVazio:not([hidden])){display:none}
 .an-am{break-inside:avoid;margin-bottom:2.5mm}
 .an-am h4{margin:0 0 1mm;font-size:8.5pt}.an-am h4 span{font-weight:400;color:var(--muted)}
 .folha p.muted{margin:0;font-size:8pt}
-@media print{
-  html.imprimindo-a3 #anRel{display:none !important}
-  html.imprimindo-an body>*:not(#anRel){display:none !important}
-  html.imprimindo-an body{background:#fff}
-  html.imprimindo-an #anRel{position:static}
-  html.imprimindo-an .folha{margin:0;box-shadow:none;break-after:page;page-break-after:always}
-  html.imprimindo-an .folha:last-child{break-after:auto;page-break-after:auto}
-  html.imprimindo-an *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-}
 
 /* ---------- acabamento (igual nos três controles): transições, rolagem, cabeçalho no celular ---------- */
 button,a,input,select,textarea,.chip{transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .2s ease,transform .15s ease}
@@ -584,6 +563,7 @@ button.btn.ic{display:inline-flex;align-items:center;gap:6px}
 .ap-n{font-variant-numeric:tabular-nums;white-space:nowrap}.ap-n .neg{color:var(--bad)}.ap-n .pos{color:var(--ok)}
 .ap-b{display:flex;gap:6px}
 .ap-ex{display:flex;flex-wrap:wrap;gap:10px 24px}
+.ap-mc{margin:10px 0 4px}.ap-mc summary{cursor:pointer;padding:4px 0}.ap-mc>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:6px 20px;max-height:300px;overflow:auto;padding:8px 2px}
 .ap-capa{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:14px}.ap-capa label{display:grid;gap:4px;font-size:13px;color:var(--muted)}.ap-capa .inp{width:100%;box-sizing:border-box}
 .ap-fim{border-top:1px solid var(--line);padding-top:12px}
 .ap-form{display:grid;gap:12px;padding:16px 18px}.ap-form h2,.ap-form p{margin:0}.ap-form label:not(.ap-ck,.ap-arv label){display:grid;gap:4px}

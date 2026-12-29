@@ -1,10 +1,10 @@
 /* Relatório da análise do cronograma: duas folhas A3 deitadas (mesmo estilo do relatório gerencial), com uma
-   leitura em texto dos resultados para quem vai discutir o cronograma. Sai pela impressão do navegador
-   ("Salvar como PDF"). Funciona com a análise da tela (XER carregado) ou com a última salva (sem as listas do DCMA).
+   leitura em texto dos resultados para quem vai discutir o cronograma. Baixa em PDF. Funciona com a análise da tela (XER carregado) ou com a última salva (sem as listas do DCMA).
    Sem nomes de arquivo, como o relatório gerencial. */
 import { $, esc, nf, fP, fBR } from "./util.js";
 import { colunas } from "./graficos.js";
 import { DESCR_DCMA } from "./analise.js";
+import { baixarFolhas } from "../../controles/js/relatorio.js";
 
 const fD = (iso) => (iso ? fBR(iso) : "—");
 const dias = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
@@ -117,11 +117,8 @@ export function montarRelatorioAnalise(r, cfg) {
   }
 }
 
-/** Monta as folhas fora da tela e abre a impressão (A3 deitado): escolha "Salvar como PDF". */
-export function imprimirAnalise(r, cfg) {
+/** Monta as folhas fora da tela e baixa o PDF (A3 deitado). */
+export function baixarAnalise(r, cfg) {
   montarRelatorioAnalise(r, cfg);
-  document.documentElement.classList.add("imprimindo-an");
-  const fim = () => { document.documentElement.classList.remove("imprimindo-an"); removeEventListener("afterprint", fim); };
-  addEventListener("afterprint", fim);
-  print();
+  return baixarFolhas(document.querySelectorAll("#anRel .folha"), "Analise_do_cronograma");
 }

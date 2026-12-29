@@ -1,6 +1,5 @@
 /* Relatório gerencial A3 — duas folhas A3 deitadas no formato do relatório OPR, montadas com o que o painel já
-   tem. Segue a semana escolhida no topo. "Gerar PDF" usa a impressão do navegador (@page A3 landscape em
-   css/app.css): escolha "Salvar como PDF".
+   tem. Segue a semana escolhida no topo. O botão de PDF baixa as duas folhas prontas (controles/js/relatorio.js).
    Sempre do contrato inteiro. Folha 1: cabeçalho, previsto × realizado (semana e acumulado), curva mensal (formato do Power BI) com a tabela das semanas,
    principais marcos de contrato e avanço por EAP com faróis.
    Folha 2: financeiro (curva previsto × medido), histogramas MOI e MOD, visão de 4 meses em Gantt, programação
@@ -11,6 +10,7 @@ import { desenharFinanceiro, histogramasEfetivo } from "./visoes2.js";
 import { legenda, colunas } from "./graficos.js";
 import { $, esc, nf, fP, fPP, fRel, fData, fDataC, fBR, fMesC, COR, cardDuplo } from "./util.js";
 import { isoParaDia } from "./p6.js";
+import { baixarFolhas } from "../../controles/js/relatorio.js";
 
 const st = ["não iniciada", "em andamento", "concluída"];
 const farol = (v) => (v == null ? `<span class="farol neutro">–</span>` : v >= -0.005 ? `<span class="farol bom">✓</span>`
@@ -205,19 +205,12 @@ export function montarRelatorio(c) {
   if (c.ef) histogramasEfetivo(c.ef.M, c.ef.ap, c.ef.hist, c.ef.ms, c.ef.mes, [$("#rlMoi"), $("#rlMod")], COR($("#rlF2")), [$("#rlMoiLeg"), $("#rlModLeg")]);
 }
 
-/** Na tela, a folha (420 mm) é reduzida para caber na largura; na impressão volta ao tamanho real. */
+/** Na tela, a folha (420 mm) é reduzida para caber na largura; no PDF vai no tamanho real. */
 export function ajustarEscala() {
   const v = $("#rlVista"), f = $("#rlFolhas"); if (!v || !f.firstElementChild) return;
   const W = f.firstElementChild.offsetWidth, k = Math.min(1, (v.clientWidth - 2) / W);
   f.style.transform = `scale(${k})`; v.style.height = f.offsetHeight * k + "px";
 }
 
-/** Gera o PDF pela impressão do navegador (A3 deitado). */
-export function imprimir() {
-  const f = $("#rlFolhas"), t = f.style.transform;
-  document.documentElement.classList.add("imprimindo-a3");
-  f.style.transform = "none";
-  const fim = () => { document.documentElement.classList.remove("imprimindo-a3"); f.style.transform = t; ajustarEscala(); removeEventListener("afterprint", fim); };
-  addEventListener("afterprint", fim);
-  print();
-}
+/** Baixa as duas folhas num PDF A3 (no celular elas ficam escondidas, mas montadas). */
+export const baixarA3 = (semana) => { const f = document.querySelectorAll("#rlFolhas .folha"); if (f.length) return baixarFolhas(f, `Relatorio_A3_S${String(semana).padStart(2, "0")}`); };

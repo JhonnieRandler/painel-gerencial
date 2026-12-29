@@ -19,8 +19,8 @@ import { abasLookahead, lerLookahead, resumoLookahead, desenharLookahead } from 
 import { desenharProgramacao, desenharJanela, ligarJanela } from "./visoes.js";
 import { desenharFinanceiro, desenharEfetivo, desenharConfigEfetivo, configPendente } from "./visoes2.js";
 import { somar, serieMensal, semanasHtml, desenharMensal, posCorte } from "./curvas.js";
-import { montarRelatorio, ajustarEscala, imprimir } from "./relatorio.js";
-import { baixarA3, montarResumo, noCelular } from "./resumoCelular.js";
+import { montarRelatorio, ajustarEscala, baixarA3 } from "./relatorio.js";
+import { montarResumo } from "./resumoCelular.js";
 import { modeloEfetivo } from "./efetivo.js";
 import { mesesEfetivo } from "./visoes2.js";
 import { iniciarRecorte, aoMudar, fonteAtual, garantirFonte, esquecerFonte, efetivos, dentro, nomeRecorte, ativo as recorteAtivo } from "./recorte.js";
@@ -40,7 +40,7 @@ export async function iniciar({ G, indice }) {
   ST.G = G; ST.indice = indice;
   // abas
   document.querySelectorAll("#nav button").forEach((b) => b.onclick = () => abrirAba(b.dataset.tab));
-  $("#rlPdf").onclick = () => (ST.aba !== "relatorio" ? pdfDaAba() : noCelular() ? baixarA3(ST.retrato?.semana) : imprimir());
+  $("#rlPdf").onclick = () => (ST.aba !== "relatorio" ? pdfDaAba() : baixarA3(ST.retrato?.semana));
   $("#selSemana").onchange = (e) => carregarSemana(e.target.value);
   $("#selProg").onchange = (e) => carregarProgramacao(e.target.value);
   $("#pSalvarPpc").onclick = salvarPpc;
@@ -74,7 +74,7 @@ function redesenharRecorte() {
   desenharPainel();
 }
 
-/** PDF da aba aberta (controles/js/imprimir.js). O Relatório A3 e a análise têm impressão própria. */
+/** PDF da aba aberta (controles/js/imprimir.js). O Relatório A3 e a análise têm folhas próprias. */
 function pdfDaAba() {
   if (ST.aba === "analise" && !$("#anRelBtn").hidden) return $("#anRelBtn").click();
   const aba = $(`#nav button[data-tab="${ST.aba}"]`)?.textContent.trim() || "";

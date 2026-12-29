@@ -4,7 +4,7 @@
    Quem só lê também cria, edita e tira curvas, mas isso vale até fechar a página. */
 import { garantirFonte } from "./recorte.js";
 import { PRONTOS, calcular, nomesDe } from "./modelos.js";
-import { TITULO, baixarPptx, subtituloPadrao } from "./apresentacao.js";
+import { MARCOS_PAG, RODAPE, TITULO, baixarPptx, paginasFeitas, paginasProg, subtituloPadrao } from "./apresentacao.js";
 import { limitesSemana } from "./p6.js";
 import { $, esc, fP, fPP, fData, fDataC } from "./util.js";
 
@@ -14,8 +14,17 @@ const podeSalvar = () => !!document.body.dataset.edita;
 const listaDe = (doc) => (doc?.completa ? doc.modelos : [...new Map([...PRONTOS, ...(doc?.modelos || [])].map((m) => [m.id, m])).values()]);
 const pronta = (m) => JSON.stringify(m) === JSON.stringify(PRONTOS.find((p) => p.id === m.id));
 
-const EXTRAS = [["avancos", "Avanços e desvios", "resumo das curvas marcadas", 1], ["prazos", "Prazos", "marcos do contrato", 1], ["recursos", "Mão de obra", "histogramas direta e indireta", 2], ["ppc", "PPC", "últimas 12 semanas apuradas", 1]];
-const semanasPpc = () => Object.values(V.indice?.programacoes || {}).filter((p) => p.ppc != null).sort((a, b) => a.fim.localeCompare(b.fim)).slice(-12);
+const EXTRAS = [["avancos", "Avanços e desvios", "resumo das curvas marcadas", 1], ["prazos", "Prazos", "marcos do contrato e desvio em dias"], ["recursos", "Mão de obra", "histogramas direta e indireta", 2],
+  ["ppc", "PPC", "últimas 12 semanas e o que foi ou não concluído na última"], ["prog", "Programação semanal", "atividades e dias da semana que se abre"]];
+const semanasPpc = () => Object.entries(V.indice?.programacoes || {}).map(([inicio, p]) => ({ inicio, ...p })).filter((p) => p.ppc != null).sort((a, b) => a.fim.localeCompare(b.fim)).slice(-12);
+/** Slides de cada extra; o que depende dos dados é contado aqui. */
+const slidesDe = (id) => ({ prazos: () => Math.ceil(marcosEscolhidos().length / MARCOS_PAG), ppc: () => 1 + (V.apurada ? paginasFeitas(V.apurada) : 0), prog: () => paginasProg(V.c.prog.semana).length }[id]?.() ?? EXTRAS.find((e) => e[0] === id)[3]);
+
+// rodapé e marcos escolhidos ficam guardados neste aparelho: a apresentação sai toda semana
+const PREF = "gerencial-apresentacao";
+const pref = () => { try { return JSON.parse(localStorage.getItem(PREF)) || {}; } catch { return {}; } };
+const guardar = (x) => { try { localStorage.setItem(PREF, JSON.stringify({ ...pref(), ...x })); } catch { /* sem espaço ou bloqueado: só não lembra */ } };
+const marcosEscolhidos = () => { const q = new Set([...$("#apMarcos").querySelectorAll("input:checked")].map((i) => i.value)); return (V.c?.r.marcos || []).filter((m) => q.has(String(m.id))); };
 
 export async function abrirApresentacao({ G, indice, dados }) {
   V.G = G; V.indice = indice; V.dados = dados;
@@ -25,7 +34,9 @@ export async function abrirApresentacao({ G, indice, dados }) {
   $("#apArvore").onchange = (e) => marcarAbaixo(e.target);
   if (!V.F) $("#apLista").innerHTML = `<p class="muted">Carregando o cronograma…</p>`;
   try {
-    const [F, doc] = await Promise.all([garantirFonte(), G.lerDocumento("modelos", "lista")]);
+    const ult = semanasPpc().at(-1);
+    const [F, doc, c, apur] = await Promise.all([garantirFonte(), G.lerDocumento("modelos", "lista"), indice?.ultimo ? dados() : null, ult && G.lerProgramacao(ult.inicio)]);
+    V.c = c; V.apurada = apur?.semana || null;
     if (F !== V.F) V.numeros.clear();
     V.F = F; if (!V.minha) V.lista = listaDe(doc);
   } catch (e) {
@@ -36,11 +47,16 @@ export async function abrirApresentacao({ G, indice, dados }) {
   if (!V.F) { $("#apLista").innerHTML = `<div class="info">Nenhum cronograma publicado ainda.</div>`; return; }
   const [a, b] = limitesSemana(V.F.s0 + 7 * V.F.ref);
   $("#apSemana").textContent = `Semana ${V.F.ref + 1} · ${fDataC(a)} a ${fData(b)} (última publicada)`;
-  if (!$("#apTitulo").value) { $("#apTitulo").value = TITULO; $("#apSub").value = subtituloPadrao(V.F); }
-  const tem = { avancos: true, prazos: true, recursos: !!indice?.efetivo?.apropriacao, ppc: semanasPpc().length > 0 };
-  if (!$("#apExtras").childElementCount) $("#apExtras").innerHTML = EXTRAS.map(([id, nome, oque, n]) => `<label class="ap-ck"><input type="checkbox" value="${id}" data-n="${n}"${tem[id] ? " checked" : " disabled"}>
+  if (!$("#apTitulo").value) { $("#apTitulo").value = TITULO; $("#apSub").value = subtituloPadrao(V.F); $("#apRod").value = pref().rodape ?? RODAPE; }
+  $("#apRod").onchange = () => guardar({ rodape: $("#apRod").value.trim() });
+  const marcos = V.c?.r.marcos || [], tem = { avancos: true, prazos: marcos.length > 0, recursos: !!V.c?.ef, ppc: semanasPpc().length > 0, prog: !!V.c?.prog?.semana && paginasProg(V.c.prog.semana).length > 0 };
+  const chave = [V.c?.r.corte, V.c?.prog?.inicio, JSON.stringify(tem)].join("|");
+  if ($("#apExtras").dataset.chave !== chave) { $("#apExtras").dataset.chave = chave; $("#apExtras").innerHTML = EXTRAS.map(([id, nome, oque]) => `<label class="ap-ck"><input type="checkbox" value="${id}"${tem[id] ? " checked" : " disabled"}>
     <span>${nome} <span class="muted">${tem[id] ? oque : "sem dados publicados"}</span></span></label>`).join("");
+    const ja = pref().marcos, quais = new Set(ja && marcos.some((m) => ja.includes(String(m.id))) ? ja : (V.c?.marcos || []).map((m) => String(m.id)));
+    $("#apMarcos").innerHTML = marcos.map((m) => `<label class="ap-ck"><input type="checkbox" value="${esc(String(m.id))}"${quais.has(String(m.id)) ? " checked" : ""}><span>${esc(m.nome)} <span class="muted">${fData(m.fim)}</span></span></label>`).join(""); }
   $("#apExtras").onchange = contar;
+  $("#apMarcos").onchange = () => { guardar({ marcos: marcosEscolhidos().map((m) => String(m.id)) }); contar(); };
   desenhar();
 }
 
@@ -65,18 +81,20 @@ function desenhar() {
 }
 const escolhidos = () => V.lista.filter((m) => !V.fora.has(m.id) && !numerosDe(m).erro);
 function contar() {
-  const n = escolhidos().length, e = extrasMarcados(), s = 2 * n + e.reduce((a, i) => a + (i.value === "avancos" && !n ? 0 : +i.dataset.n), 0);
+  const n = escolhidos().length, e = extrasMarcados(), s = 2 * n + e.reduce((a, i) => a + (i.value === "avancos" && !n ? 0 : slidesDe(i.value)), 0);
+  const prazos = e.some((i) => i.value === "prazos"); $("#apMarcosCx").hidden = !prazos;
+  $("#apMarcosN").textContent = `${marcosEscolhidos().length} de ${V.c?.r.marcos.length || 0}`;
   $("#apGerar").disabled = !s; $("#apConta").textContent = s ? `${n} ${n === 1 ? "curva" : "curvas"} · ${1 + s} slides com a capa` : "Marque ao menos uma curva ou um slide extra.";
 }
 const extrasMarcados = () => [...$("#apExtras").querySelectorAll("input:checked")];
-async function juntarExtras() {
-  const q = new Set(extrasMarcados().map((i) => i.value)), c = q.has("prazos") || q.has("recursos") ? await V.dados() : null;
-  return { avancos: q.has("avancos"), marcos: q.has("prazos") ? c.marcos : null, ef: q.has("recursos") ? c.ef : null, ppc: q.has("ppc") ? semanasPpc() : null };
+function juntarExtras() {
+  const q = new Set(extrasMarcados().map((i) => i.value)), c = V.c, marcos = q.has("prazos") ? marcosEscolhidos() : [];
+  return { avancos: q.has("avancos"), marcos: marcos.length ? marcos : null, ef: q.has("recursos") ? c.ef : null, prog: q.has("prog") ? c.prog.semana : null, ...(q.has("ppc") ? { ppc: semanasPpc(), feitas: V.apurada } : {}) };
 }
 
 async function gerar() {
   const b = $("#apGerar"), msg = $("#apMsg"); b.disabled = true; msg.className = "muted"; msg.textContent = "Gerando…";
-  try { await baixarPptx(V.F, escolhidos().map(numerosDe), { titulo: $("#apTitulo").value.trim() || TITULO, subtitulo: $("#apSub").value.trim(), documento: $("#apDoc").value.trim(), extras: await juntarExtras() }); msg.textContent = "Pronto: o arquivo foi para os downloads."; }
+  try { await baixarPptx(V.F, escolhidos().map(numerosDe), { titulo: $("#apTitulo").value.trim() || TITULO, subtitulo: $("#apSub").value.trim(), documento: $("#apDoc").value.trim(), rodape: $("#apRod").value.trim(), extras: juntarExtras() }); msg.textContent = "Pronto: o arquivo foi para os downloads."; }
   catch (e) { console.error(e); msg.className = "erro"; msg.textContent = "Não foi possível gerar: " + (e.message || e); }
   contar();
 }

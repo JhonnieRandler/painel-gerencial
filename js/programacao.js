@@ -89,11 +89,13 @@ export function lerProgramacao(wb, XLSX, nomeArquivo = "") {
   return prog;
 }
 
+/** Atividades com algum dia programado dentro da semana (a base do PPC). */
+export const daSemana = (s) => s.itens.filter((x) => Object.keys(x.dias).some((d) => d >= s.inicio && d <= s.fim));
+
 /** {programadas, concluidas, nao, pendentes, ppc (null = não apurado), causas: {texto: n}, restricoes: {status: n}} */
 export function apurarPPC(semana) {
   if (!semana) return null;
-  const ini = semana.inicio, fim = semana.fim;
-  const naSemana = semana.itens.filter((x) => Object.keys(x.dias).some((d) => d >= ini && d <= fim));
+  const naSemana = daSemana(semana);
   const r = { programadas: naSemana.length, concluidas: 0, nao: 0, pendentes: 0, ppc: null, causas: {}, restricoes: {} };
   for (const x of naSemana) {
     if (x.concl === "S") r.concluidas++; else if (x.concl === "N") { r.nao++; const c = x.causa || "(sem causa informada)"; r.causas[c] = (r.causas[c] || 0) + 1; } else r.pendentes++;

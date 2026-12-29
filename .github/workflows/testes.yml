@@ -32,4 +32,3 @@ jobs:
           node ferramentas/testar_publicacao.mjs
           node ferramentas/testar_semanas.mjs
           node ferramentas/testar_modelos.mjs
-          node ferramentas/testar_pdf.mjs

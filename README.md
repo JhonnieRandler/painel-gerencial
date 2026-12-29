@@ -54,8 +54,7 @@ Dá para enviar só a programação, o BM ou a apropriação (sem os CSV): o cro
   nomes de arquivos ou de linha de base. Principais marcos de contrato (grupo "Principais Marcos de Contrato" da
   EAP de marcos). Folha 2: financeiro só com a curva previsto × medido e 3 cartões, histogramas, visão de
   4 meses em Gantt (marcos do período em cima, atividades importantes em barras), programação (PPC só quando
-  apurado) e atividades que mais pesam no desvio. "Gerar PDF" abre a impressão do navegador (Salvar como PDF,
-  A3, paisagem, sem margens).
+  apurado) e atividades que mais pesam no desvio. "Gerar PDF" baixa as duas folhas em A3 deitado.
 - **Curvas:** indicadores (previsto e realizado no mesmo quadro), curva mensal no formato do BI ("Mês Fechado",
   valores em cada ponto, linha de corte na data do fim da semana) ou semanal, tabela LB/real/desvio das semanas,
   avanço semanal, tabela da EAP, marcos e atividades que mais pesam. O **recorte da EAP** (árvore com todos os
@@ -122,8 +121,8 @@ js/curvas.js            cálculos do recorte (somar, curva mensal) e a tabela da
 js/modelos.js           modelos de curva da apresentação: grupos da EAP guardados pelo nome, só críticas, desvios
 js/apresentacao.js      slides do PowerPoint (PptxGenJS 4.0.1, cópia em js/, licença MIT)
 js/visaoApresentacao.js aba Apresentação: curvas (criar, editar, excluir, restaurar), slides extras, capa e gerar
-js/resumoCelular.js     A3 resumido no celular e o A3 completo em PDF
-js/relatorio.js         relatório A3 (2 folhas) e o PDF pela impressão
+js/resumoCelular.js     A3 resumido no celular
+js/relatorio.js         relatório A3 (2 folhas) e o PDF (gerado em controles/js/relatorio.js)
 js/fotos.js            registro fotográfico do A3: reduz a foto no navegador; quem edita clica na moldura
 js/util.js              formatação comum
 js/graficos.js          gráficos SVG (curva S e colunas semanais)

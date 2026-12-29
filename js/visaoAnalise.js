@@ -3,7 +3,7 @@
 import { $, esc, nf, fP, fBR } from "./util.js";
 import { colunas } from "./graficos.js";
 import { CONFIG_PADRAO, DESCR_DCMA } from "./analise.js";
-import { imprimirAnalise, selo } from "./relatorioAnalise.js";
+import { baixarAnalise, selo } from "./relatorioAnalise.js";
 
 let C = null, W = null, atual = null, cfg = null, mostrado = null;   // contexto do app, worker, resultado calculado, premissas, resultado na tela
 const fD = (iso) => (iso ? fBR(iso) : "—");
@@ -27,7 +27,7 @@ export async function abrirAnalise(ctx) {
 function ligar() {
   $("#anXer").dataset.ligado = 1;
   $("#anRodar").onclick = analisar;
-  $("#anRelBtn").onclick = () => mostrado && imprimirAnalise(mostrado, cfg);
+  $("#anRelBtn").onclick = () => mostrado && baixarAnalise(mostrado, cfg);
   $("#anSalvar").onclick = salvar;
   $("#anSimular").onclick = () => { try { lerPremissas(); } catch { return; } simular(); };
   $("#anCfgSalvar").onclick = salvarPremissas;
@@ -41,10 +41,11 @@ function status(txt, erro = false) { $("#anStatus").textContent = txt; $("#anSta
 async function analisar() {
   const xer = $("#anXer").files[0], bl = $("#anBl").files[0];
   if (!xer) return status("Escolha o XER do cronograma.", true);
-  W?.terminate();
+  W?.terminate(); $("#anRelBtn").disabled = false;
   W = new Worker(new URL("./analise.js" + new URL(import.meta.url).search, import.meta.url), { type: "module" });
   W.onmessage = ({ data: m }) => {
     if (m.tipo === "progresso") status(`${m.etapa}${m.p ? ` · ${Math.round(m.p * 100)}%` : "…"}`);
+    if (m.tipo === "erro" || m.tipo === "fim") $("#anRelBtn").disabled = false;      // o relatório espera a simulação
     if (m.tipo === "erro") status("Erro: " + m.msg, true);
     if (m.tipo === "parcial") {
       atual = { ...m.resultado, arquivo: xer.name, arquivoBl: bl?.name || null, risco: null };
@@ -55,11 +56,11 @@ async function analisar() {
     if (m.tipo === "fim") { atual.risco = m.risco; desenhar(atual, false); status(document.body.dataset.edita ? "Análise concluída. Nada foi gravado: use Salvar indicadores." : "Análise concluída."); $("#anSalvar").hidden = false; }
     if (m.tipo === "acelerado") $("#anAcelRes").innerHTML = `término <b>${fD(m.data)}</b>` + (atual?.info.prazo ? ` · ${dias(m.data, atual.info.prazo) > 0 ? `<span class="neg">${dias(m.data, atual.info.prazo)} dias após o prazo</span>` : "dentro do prazo"}` : "");
   };
-  W.onerror = (e) => status("Erro no cálculo: " + e.message, true);
+  W.onerror = (e) => { $("#anRelBtn").disabled = false; status("Erro no cálculo: " + e.message, true); };
   $("#anSalvar").hidden = true; status("Lendo os arquivos…");
   W.postMessage({ tipo: "analisar", xer: await xer.arrayBuffer(), bl: bl ? await bl.arrayBuffer() : null, cfg });
 }
-function simular() { $("#anSalvar").hidden = true; W.postMessage({ tipo: "simular", cfg }); }
+function simular() { $("#anSalvar").hidden = $("#anRelBtn").disabled = true; W.postMessage({ tipo: "simular", cfg }); }
 
 /* ------------------------------------------------------------------ desenho */
 function desenhar(r, salvo) {
