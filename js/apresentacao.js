@@ -43,16 +43,16 @@ function slideCurva(pptx, m) {
   s.addShape(pptx.ShapeType.rect, { x: 0.55, y: 1.5, w: 12.23, h: 5.3, fill: { color: "FFFFFF" }, line: { color: "FFFFFF" }, objectName: "Fundo do gráfico" });
   const curvas = [M.lb, M.tend, M.real].map((v) => aparar(v)), i0 = Math.max(0, M.rot.findIndex((_, i) => curvas.some((v) => v[i] != null)));   // começa no 1º mês com valor
   const [lb, tend, real] = curvas.map((v) => v.slice(i0)), meses = M.rot.slice(i0), n = meses.length, rot = Math.max(7, Math.min(10, Math.floor(210 / n)));
-  // rótulo embaixo do ponto some abaixo de 2%: cairia em cima dos meses
   const linha = (nome, vals, cor, pos, lineSize = 2) => ({ type: pptx.ChartType.line, data: [{ name: nome, labels: meses, values: vals }],
     options: { chartColors: [cor], lineSize, lineDataSymbolSize: 5, showValue: true, dataLabelPosition: pos, dataLabelColor: cor, dataLabelFontSize: rot, dataLabelFontFace: FONTE,
-      dataLabelFormatCode: pos === "b" ? "[>=0.02]0.00%;" : "0.00%" } });
+      dataLabelFormatCode: "0.00%" } });
   s.addChart([
     linha("LB % acum.", lb, COR.lb, "t"), linha("Tendência % acum.", tend, COR.tend, "b", 1.5), linha("Real % acum.", real, COR.real, "b"),
   ], { x: 0.6, y: 1.55, w: 12.13, h: 5.2, objectName: `Curva de avanço – ${m.nome}`, altText: `Curva de avanço acumulado de ${m.nome}: linha de base, real e tendência por mês`,
     showLegend: true, legendPos: "b", legendFontFace: FONTE, legendFontSize: 11, legendColor: COR.texto, displayBlanksAs: "gap",
     catAxisLabelFontFace: FONTE, catAxisLabelFontSize: Math.max(7, Math.min(11, Math.floor(216 / n))), catAxisLabelColor: COR.marca, catAxisLabelFontBold: true, catGridLine: { style: "none" },
-    valAxisMinVal: 0, valAxisMaxVal: 1.05, valAxisMajorUnit: 0.2, valAxisLabelFormatCode: "0%", valAxisLabelFontFace: FONTE, valAxisLabelFontSize: 9, valAxisLabelColor: COR.cinza, valAxisLineShow: false, valGridLine: { color: COR.grade, size: 0.5 } });
+    valAxisMinVal: -0.2, valAxisMaxVal: 1.05, valAxisMajorUnit: 0.2, valAxisLabelFormatCode: "0%;;0%", catAxisLabelPos: "low", catAxisLineShow: false,      // folga embaixo do 0%: os rótulos não encostam no eixo
+    valAxisLabelFontFace: FONTE, valAxisLabelFontSize: 9, valAxisLabelColor: COR.cinza, valAxisLineShow: false, valGridLine: { color: COR.grade, size: 0.5 } });
 
   // semanas: canto de cima, onde a curva acumulada ainda está embaixo; se ela sobe logo no começo, vão para baixo
   const cedo = Math.max(lb[Math.floor(n * 0.35)] ?? 0, real[Math.floor(n * 0.35)] ?? 0) > 0.5;
@@ -66,7 +66,7 @@ function slideCurva(pptx, m) {
   const dv = m.acReal - m.acPrev;
   s.addText([
     { text: "Progresso Físico Acumulado", options: { fontSize: 12, bold: true, color: "000000", breakLine: true } },
-    { text: fP(m.acReal), options: { fontSize: 24, bold: true, color: dv < -5e-5 ? "D64550" : COR.pos, breakLine: true } },
+    { text: fP(m.acReal), options: { fontSize: 26, fontFace: "Bahnschrift", color: dv < -5e-5 ? "D64550" : COR.pos, breakLine: true } },
     { text: `Planejado: ${fP(m.acPrev)} `, options: { fontSize: 10, color: COR.texto } }, { text: `(${fP(dv)})`, options: { fontSize: 10, bold: true, color: corDesvio(dv) } },
   ], { shape: pptx.ShapeType.roundRect, rectRadius: 0.06, x: 9.75, y: 4.55, w: 2.65, h: 1.05, fill: { color: "FFFFFF" }, line: { color: "D9D9D9", width: 0.75 }, align: "center", valign: "middle", fontFace: FONTE, margin: 2, objectName: "Progresso acumulado" });
   if (m.criticas) s.addText("*Atividades críticas no cronograma corrente.", txt({ x: 9.2, y: 4.27, w: 3.4, h: 0.25, fontSize: 10, color: COR.neg, align: "center" }));
@@ -199,8 +199,8 @@ function slidesProg(pptx, F, semana) {
       const fill = { color: k % 2 ? "F5F6FB" : "FFFFFF" }, cels = [], un = x.un ? ` ${x.un}` : "";
       if (!k || l[k - 1].disc !== x.disc) { let n = 1; while (l[k + n]?.disc === x.disc) n++;
         cels.push({ text: x.disc || "–", options: { rowspan: n, bold: true, align: "center", color: COR.marca, fill: { color: COR.l1 } } }); }
-      const nome = cortar(x.nome, 58), sobra = Math.floor((58 - nome.length) * 1.1), pac = x.pacote || "";      // o pacote entra em cinza, no espaço que sobrar; o fim dele ("Bloco - 02") é o que diferencia
-      cels.push({ text: [{ text: nome, options: { color: "000000" } }, ...(pac && sobra > 8 ? [{ text: `  ${pac.length > sobra ? "…" + pac.slice(-sobra).replace(/^\S*\s+/, "").replace(/^[-–]\s*/, "") : pac}`, options: { color: "8A93A3", fontSize: 7.5 } }] : [])], options: { fill } },
+      const nome = cortar(x.nome, 58);
+      cels.push({ text: nome, options: { color: "000000", fill } },
         { text: cortar((x.resp || "–").replace(/\s*\n\s*/g, " / ").replace(/\s+/g, " "), 34), options: { align: "center", color: COR.texto, fontSize: 8, fill } },
         { text: x.metaSem == null ? "–" : num(x.metaSem) + un, options: { align: "center", bold: true, color: COR.marca, fill } });
       const v = dias.map((d) => x.dias[diaParaISO(d)]);
@@ -208,7 +208,7 @@ function slidesProg(pptx, F, semana) {
         if (v[d] == null) { cels.push({ text: "", options: { fill } }); d++; continue; }
         let n = 1; while (v[d + n] === v[d]) n++;
         const marca = v[d] === 1 && x.metaDia && x.metaDia !== 1;                    // "■" na planilha: dia marcado, sem quantidade
-        cels.push({ text: marca ? "" : num(v[d]) + (n > 1 ? `${un}/dia` : un), options: { ...(n > 1 ? { colspan: n } : {}), align: "center", bold: true, color: "FFFFFF", fontSize: 8, fill: { color: "2F6DB5" } } }); d += n;
+        cels.push({ text: marca ? "" : num(v[d]) + (n > 1 ? `${un}/dia` : un), options: { ...(n > 1 ? { colspan: n } : { margin: 0 }), align: "center", bold: true, color: "FFFFFF", fontSize: n > 1 ? 8 : 7, fill: { color: "2F6DB5" } } }); d += n;
       }
       return cels;
     });
@@ -241,12 +241,31 @@ export function montarPptx(PptxGenJS, F, numeros, { titulo = TITULO, subtitulo =
   return pptx;
 }
 
+/** Curva de avanço (XML do gráfico): no mês em que o real ou a tendência passa a LB, os rótulos trocam de lado para não se
+    cruzarem; e o real e a tendência com o mesmo valor (último mês fechado) ficam com um rótulo só. */
+export function trocarRotulos(xml) {
+  if (!xml.includes("<c:v>LB % acum.</c:v>")) return xml;
+  const sers = xml.match(/<c:ser>.*?<\/c:ser>/gs), vals = sers.map((s) => new Map([...s.slice(s.indexOf("<c:val>")).matchAll(/<c:pt idx="(\d+)"><c:v>([^<]+)<\/c:v>/g)].map((m) => [+m[1], +m[2]])));
+  const [lb, tend, real] = vals, acima = (i) => lb.has(i) && Math.max(tend.get(i) ?? 0, real.get(i) ?? 0) > lb.get(i) + 5e-5;
+  sers.forEach((s, k) => {
+    const pontos = [...vals[k].keys()].map((i) => {
+      if (k === 1 && real.has(i) && Math.abs(real.get(i) - tend.get(i)) < 5e-5) return `<c:dLbl><c:idx val="${i}"/><c:delete val="1"/></c:dLbl>`;
+      if (!acima(i)) return "";
+      const corpo = /<c:dLbls>(.*?)<\/c:dLbls>/s.exec(s)[1].replace(/<c:showLeaderLines[^>]*>/, "").replace(/<c:dLblPos val="\w+"\/>/, `<c:dLblPos val="${k ? "t" : "b"}"/>`);
+      return `<c:dLbl><c:idx val="${i}"/>${corpo}</c:dLbl>`;
+    }).join("");
+    if (pontos) xml = xml.replace(s, () => s.replace("<c:dLbls>", () => "<c:dLbls>" + pontos));
+  });
+  return xml;
+}
+
 /** Gera e baixa o arquivo. */
 export async function baixarPptx(F, numeros, op) {
   await script(new URL("./pptxgen-4.0.1.bundle.js", import.meta.url).href);
   const { PptxGenJS, JSZip } = window;
   const zip = await JSZip.loadAsync(await montarPptx(PptxGenJS, F, numeros, op).write({ outputType: "blob" }));
   for (const k of Object.keys(zip.files)) if (zip.files[k].dir) delete zip.files[k];      // pastas vazias no zip atrapalham abrir pelo SharePoint
+  for (const k of Object.keys(zip.files)) if (/^ppt\/charts\/chart\d+\.xml$/.test(k)) zip.file(k, trocarRotulos(await zip.file(k).async("string")));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(await zip.generateAsync({ type: "blob", compression: "DEFLATE", mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation" }));
   const nome = (op.titulo || TITULO).normalize("NFD").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "_");
