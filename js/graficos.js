@@ -58,7 +58,7 @@ function teto(max) {
  */
 export function linhas(cont, opts) {
   const W = Math.max(320, cont.clientWidth), H = cont.clientHeight || 320;
-  const m = { l: opts.margemE ?? 46, r: opts.margemD ?? (opts.rotulos || opts.fimAcima ? 24 : 92), t: opts.rotulos || opts.fimAcima ? 18 : 12, b: opts.rotulos ? 50 : 26 };      // com rótulos: folga embaixo do zero, para não encostarem nos meses
+  const m = { l: opts.margemE ?? 46, r: opts.margemD ?? (opts.rotulos || opts.fimAcima ? 24 : 92), t: opts.rotulos || opts.fimAcima ? 18 : 12, b: opts.rotulos ? 42 : 26 };      // com rótulos: folga embaixo do zero, para não encostarem nos meses
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
   const { n, series, fmtY } = opts;
   const yMax = opts.yMax ?? teto(Math.max(...series.flatMap((s) => s.vals.filter((v) => v != null))));

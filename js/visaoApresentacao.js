@@ -37,6 +37,12 @@ const pref = () => { try { return JSON.parse(localStorage.getItem(PREF)) || {}; 
 const guardar = (x) => { try { localStorage.setItem(PREF, JSON.stringify({ ...pref(), ...x })); } catch { /* sem espaço ou bloqueado: só não lembra */ } };
 const marcosEscolhidos = () => { const q = new Set([...$("#apMarcos").querySelectorAll("input:checked")].map((i) => i.value)); return (V.c?.r.marcos || []).filter((m) => q.has(String(m.id))); };
 
+/** Caixa e contagem de cada grupo (WBS) de marcos: cheia com todos, traço com parte deles. */
+const gruposMarcos = () => $("#apMarcos").querySelectorAll("[data-g]").forEach((g) => {
+  const d = g.closest("details"), n = d.querySelectorAll("input[value]").length, k = d.querySelectorAll("input[value]:checked").length;
+  g.checked = k === n; g.indeterminate = k > 0 && k < n; d.querySelector("[data-n]").textContent = `${k} de ${n}`;
+});
+
 /** corte: a semana escolhida no topo; dados(): o que vai nos slides extras dela. */
 export async function abrirApresentacao({ G, indice, corte, dados }) {
   const pedido = (V.pedido = {});                         // trocaram de semana no meio: vale a última
@@ -74,9 +80,13 @@ export async function abrirApresentacao({ G, indice, corte, dados }) {
   if ($("#apExtras").dataset.chave !== chave) { $("#apExtras").dataset.chave = chave; $("#apExtras").innerHTML = EXTRAS.map(([id, nome, oque]) => `<label class="ap-ck"><input type="checkbox" value="${id}"${tem[id] ? " checked" : " disabled"}>
     <span>${nome} <span class="muted">${tem[id] ? oque : id === "ppc" ? faltaPpc() : "sem dados publicados"}</span></span></label>`).join("");
     const ja = pref().marcos, quais = new Set(ja && marcos.some((m) => ja.includes(String(m.id))) ? ja : (V.c?.marcos || []).map((m) => String(m.id)));
-    $("#apMarcos").innerHTML = marcos.map((m) => `<label class="ap-ck"><input type="checkbox" value="${esc(String(m.id))}"${quais.has(String(m.id)) ? " checked" : ""}><span>${esc(m.nome)} <span class="muted">${fData(m.fim)}</span></span></label>`).join(""); }
+    $("#apMarcos").innerHTML = [...new Set(marcos.map((m) => m.grupo))].map((g) => `<details><summary><label><input type="checkbox" data-g><span>${esc(g)} <span class="muted" data-n></span></span></label></summary>${marcos.filter((m) => m.grupo === g)
+      .map((m) => `<div class="ap-fim-no"><label><input type="checkbox" value="${esc(String(m.id))}"${quais.has(String(m.id)) ? " checked" : ""}><span>${esc(m.nome)} <span class="muted">${fData(m.fim)}</span></span></label></div>`).join("")}</details>`).join("");
+    gruposMarcos(); }
   $("#apExtras").onchange = contar;
-  $("#apMarcos").onchange = () => { guardar({ marcos: marcosEscolhidos().map((m) => String(m.id)) }); contar(); };
+  $("#apMarcos").onchange = ({ target: i }) => {
+    if ("g" in i.dataset) i.closest("details").querySelectorAll("input[value]").forEach((x) => (x.checked = i.checked));
+    gruposMarcos(); guardar({ marcos: marcosEscolhidos().map((m) => String(m.id)) }); contar(); };
   desenhar();
 }
 

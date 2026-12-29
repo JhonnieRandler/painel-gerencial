@@ -51,7 +51,7 @@ function slideCurva(pptx, m) {
   ], { x: 0.6, y: 1.55, w: 12.13, h: 5.2, objectName: `Curva de avanço – ${m.nome}`, altText: `Curva de avanço acumulado de ${m.nome}: linha de base, real e tendência por mês`,
     showLegend: true, legendPos: "b", legendFontFace: FONTE, legendFontSize: 11, legendColor: COR.texto, displayBlanksAs: "gap",
     catAxisLabelFontFace: FONTE, catAxisLabelFontSize: Math.max(7, Math.min(11, Math.floor(216 / n))), catAxisLabelColor: COR.marca, catAxisLabelFontBold: true, catGridLine: { style: "none" },
-    valAxisMinVal: -0.2, valAxisMaxVal: 1.05, valAxisMajorUnit: 0.2, valAxisLabelFormatCode: "0%;;0%", catAxisLabelPos: "low", catAxisLineShow: false,      // folga embaixo do 0%: os rótulos não encostam no eixo
+    valAxisMinVal: -0.1, valAxisMaxVal: 1.05, valAxisMajorUnit: 0.1, valAxisLabelFormatCode: "0%;;0%", catAxisLabelPos: "low", catAxisLineShow: false,      // folga embaixo do 0%: os rótulos não encostam no eixo
     valAxisLabelFontFace: FONTE, valAxisLabelFontSize: 9, valAxisLabelColor: COR.cinza, valAxisLineShow: false, valGridLine: { color: COR.grade, size: 0.5 } });
 
   // semanas: canto de cima, onde a curva acumulada ainda está embaixo; se ela sobe logo no começo, vão para baixo
@@ -114,9 +114,9 @@ function slideEfetivo(pptx, ef, tipo) {
 
 export const MARCOS_PAG = 12;
 const partes = (l, n) => Array.from({ length: Math.ceil(l.length / n) }, (_, i) => l.slice(i * n, i * n + n));
-function slidePrazos(pptx, marcos) {
-  if (marcos.length > MARCOS_PAG) return partes(marcos, MARCOS_PAG).forEach((l) => slidePrazos(pptx, l));
-  const s = slideTitulo(pptx, "PLANEJAMENTO – PRAZOS", "Principais Marcos Contratuais");
+function slidePrazos(pptx, marcos, titulo = marcos.every((m) => /principa/i.test(m.grupo)) ? "Principais Marcos Contratuais" : "Marcos do Cronograma") {
+  if (marcos.length > MARCOS_PAG) return partes(marcos, MARCOS_PAG).forEach((l) => slidePrazos(pptx, l, titulo));
+  const s = slideTitulo(pptx, "PLANEJAMENTO – PRAZOS", titulo);
   if (!marcos.length) return void s.addText("Nenhum marco no cronograma publicado.", txt({ x: 0.92, y: 2.6, w: 11.4, h: 0.5, fontSize: 16 }));
   const d = (v) => (v == null ? "–" : fData(v));
   const desvio = (m) => { if (m.fim == null || m.blFim == null) return { t: "–" }; const n = m.fim - m.blFim, q = Math.abs(n);
