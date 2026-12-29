@@ -321,7 +321,7 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .rl-cel>*{min-width:0;margin:0}.rl-cel .card h2{margin:0}.rl-cel .card>.muted{margin:2px 0 8px;font-size:12px}.rl-cel .sk{border-radius:10px}
 .rc-topo .btn{width:100%;min-height:46px}.rl-cel .graf{height:230px}
 .rc-l{list-style:none;margin:0;padding:0}.rc-l li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.rc-l li>span{min-width:0}
-.rc-l b{display:block;font-weight:600;overflow-wrap:anywhere}.rc-l small{display:block;font-size:12px;color:var(--muted)}.rc-l strong{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}.rc-l .neg{color:var(--bad)}.rc-l .pos{color:var(--ok)}
+.rc-l b{display:block;font-weight:600;overflow-wrap:anywhere}.rc-l small .imp{display:inline;white-space:nowrap}.rc-l small{display:block;font-size:12px;color:var(--muted)}.rc-l strong{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}.rc-l .neg{color:var(--bad)}.rc-l .pos{color:var(--ok)}
 .rc-foto{margin:0 0 14px;text-align:center}.rc-foto figcaption{margin-top:4px}.rc-foto img{display:block;width:100%;border-radius:8px}
 #rlFolhas{transform-origin:0 0;width:max-content}
 /* a folha é papel: tema claro sempre, com as cores das séries do claro */
@@ -389,6 +389,7 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 .rl-tab td.quebra{white-space:normal;min-width:0}
 .rl-tab tr.total td{font-weight:700;background:var(--soft)}
 .rl-tab .farol{width:3.2mm;height:3.2mm;font-size:6pt;margin-right:1mm}
+.rl-tab th.imp-c{line-height:1.15}.rl-tab td.imp-c{font-weight:600;border-left:1px solid var(--grid)}.rl-tab .imp-c i{display:inline-block;height:2mm;margin-right:1.5mm;border-radius:.5mm;background:var(--st-critico);opacity:.75}
 .rl-tab .neg,.folha .neg{color:var(--bad);font-weight:600}
 .rl-pill{display:inline-block;padding:.3mm 2mm;border-radius:3mm;font-size:7.5pt;font-weight:600}
 .rl-pill.ok{background:#e3f3e5;color:#1d6b2a}.rl-pill.bad{background:#fde5e5;color:#b3261e}.rl-pill.todo{background:#eef1f5;color:#3d4757}

@@ -8,7 +8,7 @@
 import { carregarXLSX } from "../../controles/js/sessao.js";
 import { imprimirTela } from "../../controles/js/imprimir.js";
 import { identificar, montarCronograma, NOMES_TIPO, isoParaDia, limitesSemana } from "./p6.js";
-import { calcularRetrato, conferirSemana, acumAte, mapaEap } from "./calculos.js";
+import { calcularRetrato, conferirSemana, acumAte, impactos, mapaEap } from "./calculos.js";
 import { linhas, colunas, legenda } from "./graficos.js";
 import { copiarGrupos, lerProgramacao, progDoCorte, progEncerrada } from "./programacao.js";
 import { ehMedicao, ABAS_MEDICAO, lerMedicao, resumoMedicao } from "./medicao.js";
@@ -139,6 +139,7 @@ async function reunirA3(r) {
   // EAP: total e o nível 1
   const eap = [{ nome: "Total do contrato", nivel: 0, m }];
   for (const f of filhosEap(r, "")) { const g = f.prev ? f : grupoDe(r, [f.path], f.nome), mf = g && metricas(r, g); if (mf) eap.push({ nome: f.nome, nivel: 1, m: mf }); }
+  const total = centesimos(m), imps = impactos(total, eap.slice(1).map((e) => e.m)); eap.forEach((e, i) => (e.imp = i ? imps[i - 1] : total));
   // marcos: os "Principais Marcos de Contrato" (grupo da EAP de marcos); sem ele, todos
   const principais = r.marcos.filter((x) => /principa/i.test(x.grupo));
   const marcos = (principais.length ? principais : r.marcos).slice(0, 12);
@@ -397,6 +398,9 @@ function metricas(r, g) {
   return o;
 }
 
+/** Impacto no desvio do contrato, em centésimos de % (js/calculos.js: impactos). */
+const centesimos = (m) => Math.round((m.acReal - m.acPrev) * m.peso * 1e4) || 0;
+
 /** Farol: cor + ícone + texto (nunca só a cor). */
 function farol(v) {
   if (v == null) return `<span class="farol neutro" title="sem previsto até aqui">–</span>`;
@@ -556,24 +560,27 @@ function desenharEap() {
   const raiz = recorteG(r); if (!raiz) return;
   // filhos da raiz: sem recorte, o nível 1; com 1 grupo, os filhos dele; com vários, os próprios grupos
   const filhosRaiz = !ef.length ? filhosEap(r, "") : ef.length === 1 ? filhosEap(r, ef[0]) : ef.map((p) => ({ path: p, nome: (r.grupos.find((g) => g.path === p) || fonteAtual().nos.get(p)).nome }));
-  const linhaHtml = (g, nivel, filhos) => {
-    const m = metricas(r, g); if (!m) return "";
+  const linhaHtml = (g, nivel, filhos, imp) => {
+    const m = metricas(r, g); if (!m) return ""; imp ??= centesimos(m);
     const fs = filhos ?? filhosEap(r, g.path), temFilhos = nivel > 0 && fs.length > 0, aberto = ST.abertos.has(g.path);
     const nome = `<span class="nivel" style="--n:${nivel}">${temFilhos ? `<b class="seta">${aberto ? "▾" : "▸"}</b>` : `<b class="seta"></b>`}${esc(g.nome)}</span>`;
     let h = `<tr class="${nivel === 0 ? "total" : ""}${temFilhos ? " click" : ""}" ${temFilhos ? ' tabindex="0"' : ""} data-p="${esc(g.path)}">
       <td>${nome}</td>
       <td class="num">${fP(m.mesReal)}</td><td class="num">${fRel(m.mesDesv)}</td>
       <td class="num sep">${fP(m.semPrev)}</td><td class="num">${fP(m.semReal)}</td><td class="num ${m.semReal < m.semPrev - 5e-5 ? "neg" : ""}">${fPP(m.semReal - m.semPrev)}</td><td class="num"><span class="cf">${farol(m.semDesv)}<span>${fRel(m.semDesv)}</span></span></td>
-      <td class="num sep">${fP(m.acPrev)}</td><td class="num">${fP(m.acReal)}</td><td class="num ${m.acReal < m.acPrev - 5e-5 ? "neg" : ""}">${fPP(m.acReal - m.acPrev)}</td><td class="num"><span class="cf">${farol(m.acDesv)}<span>${fRel(m.acDesv)}</span></span></td></tr>`;
-    if (aberto || nivel === 0) for (const f of fs) { const gf = f.prev ? f : grupoDe(r, [f.path], f.nome); if (gf) h += linhaHtml({ ...gf, path: f.path, nome: f.nome }, nivel + 1); }
+      <td class="num sep">${fP(m.acPrev)}</td><td class="num">${fP(m.acReal)}</td><td class="num ${m.acReal < m.acPrev - 5e-5 ? "neg" : ""}">${fPP(m.acReal - m.acPrev)}</td><td class="num"><span class="cf">${farol(m.acDesv)}<span>${fRel(m.acDesv)}</span></span></td><td class="num ${imp < 0 ? "neg" : ""}"><b>${fPP(imp / 1e4)}</b></td></tr>`;
+    if (aberto || nivel === 0) {
+      const gs = fs.map((f) => { const gf = f.prev ? f : grupoDe(r, [f.path], f.nome); return gf && { ...gf, path: f.path, nome: f.nome }; }).filter((x) => x && metricas(r, x));
+      const is = impactos(imp, gs.map((x) => metricas(r, x))); gs.forEach((x, i) => (h += linhaHtml(x, nivel + 1, null, is[i])));
+    }
     return h;
   };
   const m0 = metricas(r, raiz);
   $("#tEap").innerHTML = `<thead>
     <tr><th rowspan="2">EAP</th><th colspan="2" class="c">Mês anterior (acum.)${m0?.mesFim ? ` · até ${fDataC(m0.mesFim)}` : ""}</th>
-      <th colspan="4" class="c sep">Semana até ${fDataC(semFim(r, r.semana - 1))}</th><th colspan="4" class="c sep">Acumulado até ${fDataC(semFim(r, r.semana - 1))}</th></tr>
+      <th colspan="4" class="c sep">Semana até ${fDataC(semFim(r, r.semana - 1))}</th><th colspan="5" class="c sep">Acumulado até ${fDataC(semFim(r, r.semana - 1))}</th></tr>
     <tr><th class="num">Realizado</th><th class="num">Desv. rel.</th><th class="num sep">Previsto</th><th class="num">Realizado</th><th class="num">Desvio</th><th class="num">Desv. rel.</th>
-      <th class="num sep">Previsto</th><th class="num">Realizado</th><th class="num">Desvio</th><th class="num">Desv. rel.</th></tr></thead><tbody>${linhaHtml({ ...raiz, nome: raiz.path ? raiz.nome : "Contrato" }, 0, filhosRaiz)}</tbody>`;
+      <th class="num sep">Previsto</th><th class="num">Realizado</th><th class="num">Desvio</th><th class="num">Desv. rel.</th><th class="num" title="Desvio × peso do grupo no contrato">Impacto</th></tr></thead><tbody>${linhaHtml({ ...raiz, nome: raiz.path ? raiz.nome : "Contrato" }, 0, filhosRaiz)}</tbody>`;
   $("#tEap").querySelectorAll("tr.click").forEach((tr) => tr.onclick = () => {
     const p = tr.dataset.p; if (!p) return;
     ST.abertos.has(p) ? ST.abertos.delete(p) : ST.abertos.add(p);

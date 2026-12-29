@@ -8,7 +8,7 @@ import { juntarMeses, lerApropriacao } from "../js/efetivo.js";
 import { lerMedicao } from "../js/medicao.js";
 import { apurarPPC, copiarGrupos, encerrada, lerProgramacao, linhasEntregas, progEncerrada, progDoCorte, unidades } from "../js/programacao.js";
 import { curvasDiarias, diaParaISO, identificar, montarCronograma, semanaObra } from "../js/p6.js";
-import { calcularRetrato, conferirSemana, mapaEap } from "../js/calculos.js";
+import { calcularRetrato, conferirSemana, impactos, mapaEap } from "../js/calculos.js";
 import { dcma, textoXer } from "../js/analise.js";
 const XLSX = createRequire(import.meta.url)("../../controles/js/xlsx-0.20.3.full.min.js");
 const livro = (abas) => { const wb = XLSX.utils.book_new(); for (const [n, l] of Object.entries(abas)) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(l), n); return wb; };
@@ -107,4 +107,9 @@ assert.throws(() => dcma({ TASK: [{ status_code: "TK_Complete", task_type: "TT_T
 // semana da obra: fecha no domingo, mesmo com a planilha de domingo a sábado
 assert.deepEqual(["2026-12-13", "2026-12-14", "2026-12-27", "2026-11-22", "2026-11-15"].map((i) => semanaObra(i).map(diaParaISO).join(" ")),
   ["2026-12-14 2026-12-20", "2026-12-14 2026-12-20", "2026-12-28 2027-01-03", "2026-11-22 2026-11-29", "2026-11-15 2026-11-21"]);
+// impacto no contrato: a soma mostrada é o desvio total mesmo com o arredondamento; partes que não cobrem o total só são arredondadas
+const parte = (peso, desvio) => ({ peso, acPrev: 0.5, acReal: 0.5 + desvio });
+assert.deepEqual(impactos(-100, [parte(1 / 3, -0.01), parte(1 / 3, -0.01), parte(1 / 3, -0.01)]).reduce((a, b) => a + b, 0), -100);
+assert.deepEqual(impactos(-150, [parte(0.5, -0.04), parte(0.5, 0.01), parte(0, 0)]), [-200, 50, 0]);
+assert.deepEqual(impactos(-300, [parte(0.5, -0.04)]), [-200]);
 console.log("ok");

@@ -35,17 +35,18 @@ function kpisFisico(k) {
   </div>`;
 }
 
-/** EAP enxuta para os gerentes: ritmo da semana, posição acumulada (com o ícone do desvio relativo) e o quanto
-    sem o peso × desvio relativo (não soma o total). Mês anterior e desvios relativos em número ficam na aba Curvas. */
+/** EAP enxuta para os gerentes: ritmo da semana, posição acumulada (com o ícone do desvio relativo) e o impacto de cada
+    disciplina no contrato (soma o desvio total). Mês anterior e desvios relativos em número ficam na aba Curvas. */
 function tabEap(c) {
-  const dv = (re, pr) => `<td class="num ${re < pr - 5e-5 ? "neg" : ""}">${fPP(re - pr)}</td>`;
+  const pior = Math.min(...c.eap.filter((e) => e.nivel).map((e) => e.imp));
   return `<table class="rl-tab"><thead><tr><th rowspan="2">Descrição</th>
-      <th colspan="2" class="c">Semana até ${fDataC(c.kpis.fimSem)}</th><th colspan="3" class="c">Acumulado até ${fDataC(c.kpis.fimSem)}</th></tr>
+      <th colspan="2" class="c">Semana até ${fDataC(c.kpis.fimSem)}</th><th colspan="3" class="c">Acumulado até ${fDataC(c.kpis.fimSem)}</th><th rowspan="2" class="num imp-c">Impacto no<br>contrato</th></tr>
     <tr><th class="num">Previsto</th><th class="num">Realizado</th><th class="num">Previsto</th><th class="num">Realizado</th><th class="num">Desvio</th></tr></thead>
-    <tbody>${c.eap.map(({ nome, nivel, m }) => `<tr class="${nivel === 0 ? "total" : ""}"><td class="quebra" style="padding-left:${4 + nivel * 10}px">${esc(nome)}</td>
+    <tbody>${c.eap.map(({ nome, nivel, m, imp }) => `<tr class="${nivel === 0 ? "total" : ""}"><td class="quebra" style="padding-left:${4 + nivel * 10}px">${esc(nome)}</td>
       <td class="num">${fP(m.semPrev)}</td><td class="num">${fP(m.semReal)}</td>
-      <td class="num">${fP(m.acPrev)}</td><td class="num">${fP(m.acReal)}</td><td class="num ${m.acReal < m.acPrev - 5e-5 ? "neg" : ""}"><span class="cf">${farol(m.acDesv)}<span>${fPP(m.acReal - m.acPrev)}</span></span></td></tr>`).join("")}</tbody></table>
-    <p class="rl-nota">Ícone: desvio relativo do acumulado (✓ no previsto · ! até 10% abaixo · ✕ mais de 10% abaixo).</p>`;
+      <td class="num">${fP(m.acPrev)}</td><td class="num">${fP(m.acReal)}</td><td class="num ${m.acReal < m.acPrev - 5e-5 ? "neg" : ""}"><span class="cf">${farol(m.acDesv)}<span>${fPP(m.acReal - m.acPrev)}</span></span></td>
+      <td class="num imp-c ${imp < 0 ? "neg" : ""}">${nivel && imp < 0 ? `<i style="width:${((imp / pior) * 11).toFixed(1)}mm"></i>` : ""}${fPP(imp / 1e4)}</td></tr>`).join("")}</tbody></table>
+    <p class="rl-nota">Ícone: desvio relativo do acumulado (✓ no previsto · ! até 10% abaixo · ✕ mais de 10% abaixo). <b>Impacto no contrato:</b> desvio × peso da disciplina; a soma dá o desvio total.</p>`;
 }
 
 function tabMarcos(c) {

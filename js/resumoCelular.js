@@ -29,8 +29,8 @@ export function montarResumo(c) {
       ${cardDuplo("Acumulado", ["Previsto", fP(k.acPrev)], ["Realizado", fP(k.acReal)], `${dv(k.acReal - k.acPrev)} · SPI ${k.spi == null ? "—" : nf(2).format(k.spi)}`, tom(k.acReal - k.acPrev))}
     </div>
     ${c.mensal ? cartao("Curva de avanço", `<div class="legenda" id="rcLeg"></div><div class="graf" id="rcCurva" role="img" aria-label="Curva de avanço acumulado por mês"></div>`) : ""}
-    ${cartao("Avanço por EAP", `<ul class="rc-l">${c.eap.map(({ nome, m }) => { const [f, s, t] = farol(m.acDesv), d = m.acReal - m.acPrev;
-      return linha(esc(nome), `${fP(m.acReal)} de ${fP(m.acPrev)} previstos`, `<span class="farol ${f}" title="${t}">${s}</span> ${fPP(d)}`, tom(d)); }).join("")}</ul>`, "acumulado e desvio")}
+    ${cartao("Avanço por EAP", `<ul class="rc-l">${c.eap.map(({ nome, nivel, m, imp }) => { const [f, s, t] = farol(m.acDesv), d = m.acReal - m.acPrev;
+      return linha(esc(nome), `${fP(m.acReal)} de ${fP(m.acPrev)} previstos${nivel ? `<br>Impacto no contrato: <b class="imp ${imp < 0 ? "neg" : ""}">${fPP(imp / 1e4)}</b>` : ""}`, `<span class="farol ${f}" title="${t}">${s}</span> ${fPP(d)}`, tom(d)); }).join("")}</ul>`, "acumulado e desvio")}
     ${marcos.length ? cartao("Marcos do contrato", `<ul class="rc-l">${marcos.join("")}</ul>`) : ""}
     ${cartao("Maiores desvios", c.impacto.length ? `<ul class="rc-l">${c.impacto.slice(0, 7).map((x) => linha(esc(x.nome), `${esc(x.grupo)} · ${fP(x.acReal, 0)} de ${fP(x.acPrev, 0)}`, fP(x.desvio, 2), "neg")).join("")}</ul>`
       : `<p class="muted">Nenhuma atividade atrás do previsto.</p>`, "impacto no avanço do contrato")}

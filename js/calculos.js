@@ -187,3 +187,12 @@ export function mapaEap(r, F) {
   const porNome = new Map(r.grupos.map((g) => [nomes(g.path, (p) => nomeR.get(p)), g.path]));
   return (p) => porNome.get(nomes(p, (q) => F.nos.get(q)?.nome)) ?? null;
 }
+
+/** Impacto de cada parte no desvio do contrato (desvio x peso), em centésimos de %, somando exatamente o alvo (o desvio do pai já
+    arredondado): a sobra do arredondamento vai para as maiores frações. Se as partes não cobrem o pai, só arredonda. */
+export function impactos(alvo, ms) {
+  const v = ms.map((m) => (m.acReal - m.acPrev) * m.peso * 1e4), base = v.map(Math.floor), sobra = alvo - base.reduce((a, b) => a + b, 0);
+  if (sobra < 0 || sobra > v.length) return v.map((x) => Math.round(x) || 0);
+  const maiores = v.map((x, i) => i).sort((a, b) => (v[b] - base[b]) - (v[a] - base[a])).slice(0, sobra);
+  return base.map((b, i) => b + (maiores.includes(i) ? 1 : 0));
+}
