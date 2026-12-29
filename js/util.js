@@ -20,7 +20,7 @@ export const DSEM = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 export const diaSemana = (dia) => new Date(dia * DIA).getUTCDay();
 
 /** Cores das séries lidas do CSS (do elemento dado: a folha A3 tem as suas, sempre do tema claro). */
-export const COR = (el = document.documentElement) => { const cs = getComputedStyle(el); const v = (k) => cs.getPropertyValue(k).trim(); return { prev: v("--s-prev"), real: v("--s-real"), tend: v("--s-tend"), med: v("--s-med") }; };
+export const COR = (el = document.documentElement) => { const cs = getComputedStyle(el); const v = (k) => cs.getPropertyValue(k).trim(); return { prev: v("--s-prev"), real: v("--s-real"), tend: v("--s-tend") }; };
 
 /** Dica flutuante (mesmo elemento #dica dos gráficos): linhas [[rótulo, valor]], só texto. */
 export function dica(e, titulo, linhas) {

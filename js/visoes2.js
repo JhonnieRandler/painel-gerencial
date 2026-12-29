@@ -10,7 +10,7 @@ import { $, esc, nf, fP, fBR, fMesC, fMi, cardDuplo, aparar } from "./util.js";
 
 const card = (l, v, sub, cls = "") => `<div class="card kpi ${cls}"><span class="l">${l}</span><span class="v">${v}</span><span class="l">${sub}</span></div>`;
 const cores = (el = document.documentElement) => { const cs = getComputedStyle(el), v = (k) => cs.getPropertyValue(k).trim();
-  return { prev: v("--s-prev"), real: v("--s-real"), tend: v("--s-tend"), med: v("--s-med"), c5: v("--s-5"), c6: v("--s-6"), c7: v("--s-7") }; };
+  return { prev: v("--s-prev"), real: v("--s-real"), tend: v("--s-tend"), fis: v("--muted"), c5: v("--s-5"), c6: v("--s-6"), c7: v("--s-7") }; };
 const acum = (a) => { let s = 0; return a.map((v) => (v == null ? null : (s += v))); };
 const proxMes = (am, k = 1) => { const d = new Date(Date.UTC(+am.slice(0, 4), +am.slice(5, 7) - 1 + k, 1)); return d.toISOString().slice(0, 7); };
 const mesesEntre = (a, b) => { const out = []; for (let m = a; m <= b; m = proxMes(m)) out.push(m); return out; };
@@ -48,14 +48,14 @@ export function desenharFinanceiro({ retrato, bm, comp: compSel, alvo }) {
     card(`Medido no mês · ${fMesC(comp)}`, fMi(ult?.[I.servicos]), `BM ${ult?.[I.n] ?? bm.numero}`),
   ].join("");
   else if (E.kpis) E.kpis.innerHTML = [
-    card(`BM ${ult?.[I.n] ?? bm.numero} · ${fMesC(comp)}`, fMi(ult?.[I.servicos]), `medição de serviços no mês · ${fP((ult?.[I.servicos] || 0) / C)} do contrato`),
     cardDuplo(`Acumulado até ${fMesC(comp)}`, ["Previsto (LB)", temP6 ? fMi(lbAte) : "—"], ["Medido", fMi(med)],
       temP6 ? `<b class="${med < lbAte ? "neg" : "pos"}">desvio ${med - lbAte >= 0 ? "+" : "−"}${fMi(Math.abs(med - lbAte))}</b> · ${fP(med / C)} do contrato` : "publique o P6 da semana", temP6 && med < lbAte ? "neg" : "pos"),
+    card(`BM ${ult?.[I.n] ?? bm.numero} · ${fMesC(comp)}`, fMi(ult?.[I.servicos]), `medição de serviços no mês · ${fP((ult?.[I.servicos] || 0) / C)} do contrato`),
+    card(`Próximo BM · ${prox ? fMesC(prox.mes) : ""}`, prox ? fMi(prox.v) : "—", prox ? prox.rot : ""),
     card("Físico realizado (P6)", temP6 ? fMi(fisAte) : "—", temP6 ? `avanço valorizado · ${fisAte - med >= 0 ? "a medir " + fMi(fisAte - med) : "medido acima do físico " + fMi(med - fisAte)}` : ""),
     card("Faturamento direto", fMi(somaQ("fd")), `acumulado · ${fP(somaQ("fd") / C)} do contrato`),
     card("Líquido do BM", fMi(ult?.[I.liquido]), `pago acumulado ${fMi(pago)} (com o adiantamento)`),
     card("Saldo contratual", fMi(C - med), `saldo de adiantamento ${fMi(saldoAdiant)}`),
-    card(`Próximo BM · ${prox ? fMesC(prox.mes) : ""}`, prox ? fMi(prox.v) : "—", prox ? prox.rot : ""),
   ].join("");
 
   // ---- curva acumulada (R$): eixo mensal do início da LB ao fim da tendência
@@ -79,8 +79,8 @@ export function desenharFinanceiro({ retrato, bm, comp: compSel, alvo }) {
     { nome: "Medido (BM)", cor: c.real, vals: aparar(medA, C) },
   ] : [
     lb && { nome: "Previsto (LB)", cor: c.prev, vals: aparar(lb, lb.at(-1)) },
-    fis && { nome: "Físico realizado", cor: c.real, vals: aparar(fis, lb?.at(-1)) },
-    { nome: "Medido (BM)", cor: c.med, vals: aparar(medA, C) },
+    fis && { nome: "Físico realizado (P6)", cor: c.fis, vals: aparar(fis, lb?.at(-1)), tracejado: true },
+    { nome: "Medido (BM)", cor: c.real, vals: aparar(medA, C) },
     { nome: "Projeção", cor: c.tend, vals: aparar(proj, C), tracejado: true },
   ]).filter(Boolean);
   if (E.legCurva) legenda(E.legCurva, series);
@@ -100,7 +100,7 @@ export function desenharFinanceiro({ retrato, bm, comp: compSel, alvo }) {
     vMed.push(i <= iComp ? medM[i] : null);
     vProj.push(i > iComp ? proj[i] - proj[i - 1] : null);
   }
-  const sM = [lb && { nome: "Previsto (LB)", cor: c.prev, vals: vLb }, { nome: "Medido (BM)", cor: c.med, vals: vMed }, { nome: "Projeção", cor: c.tend, vals: vProj }].filter(Boolean);
+  const sM = [lb && { nome: "Previsto (LB)", cor: c.prev, vals: vLb }, { nome: "Medido (BM)", cor: c.real, vals: vMed }, { nome: "Projeção", cor: c.tend, vals: vProj }].filter(Boolean);
   legenda(E.legMensal, sM);
   colunas(E.mensal, { cats, series: sM, fmtY: mi, marcaCat: iSel - j0 });
 

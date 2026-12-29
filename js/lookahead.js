@@ -139,7 +139,7 @@ export function desenharLookahead({ doc: d, cron, semana = "todas", aoFiltrar })
     <th class="num">Restrições abertas</th><th class="num">Liberadas</th></tr></thead><tbody>`
     + d.funil.map((f) => `<tr${f.w === "W0" ? ' class="sel"' : ""}><td><b>${f.w}</b></td><td>${fBR(W[f.w].ini)} a ${fBR(W[f.w].fim)}</td><td class="quebra">${ETAPA[f.w]}</td>
       <td class="num">${n0(f.ativ)}</td><td class="num">${f.bloq ? `<b class="neg">${n0(f.bloq)}</b>` : "0"}</td>
-      <td class="num">${f.rest - f.conc ? n0(f.rest - f.conc) : "0"}${f.atras ? ` <b class="neg">(${n0(f.atras)} vencidas)</b>` : ""}</td><td class="num">${pct(f.ativ - f.bloq, f.ativ)}</td></tr>`).join("") + "</tbody>";
+      <td class="num">${f.rest - f.conc ? n0(f.rest - f.conc) : "0"}${f.atras ? ` <b class="neg">(${n0(f.atras)} ${f.atras === 1 ? "vencida" : "vencidas"})</b>` : ""}</td><td class="num">${pct(f.ativ - f.bloq, f.ativ)}</td></tr>`).join("") + "</tbody>";
 
   const linhas = (L, area) => L.map((g) => `<tr><td>${esc(g.nome)}</td>${area ? `<td class="muted">${esc(g.area || "")}</td>` : ""}<td class="num">${n0(g.tot)}</td>
     <td class="num">${n0(g.conc)}</td><td class="num">${n0(g.tot - g.conc)}</td><td class="num">${g.atras ? `<b class="neg">${n0(g.atras)}</b>` : "0"}</td>

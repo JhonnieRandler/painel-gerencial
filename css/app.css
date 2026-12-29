@@ -42,14 +42,14 @@ button.btn.danger{background:var(--card);color:var(--bad);border-color:var(--bad
 
 /* Painel Gerencial — estilos próprios (o resto vem de css/base.css, igual aos outros controles). */
 
-/* cores das séries — as do Power BI do contrato: LB azul-marinho, realizado verde, tendência laranja; medido roxo.
+/* cores das séries — as do Power BI do contrato: LB azul-marinho, realizado verde, tendência laranja; no financeiro, medido verde e físico cinza.
    Validadas (CVD e contraste) no claro e no escuro; o marinho é escuro de propósito (pedido), por isso toda curva
    tem legenda e rótulos diretos. */
 :root{ --s-prev:#1e3a6e; --s-real:#0e9a6b; --s-tend:#e06a17;
   --st-bom:#08831b; --st-atencao:#fbb315; --st-critico:#d23233;
-  --brand:#1e3a6e; --brand-ink:#fff; --acento:#e06a17; --bad:#d62f2f; --bom:#2e7d32; }
-@media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])){ --s-prev:#7fa3e6; --s-real:#22b37d; --s-tend:#ee8132; --brand:#7fa3e6; --brand-ink:#0d1626; --bad:#ff6b6b; --bom:#5cc46a; } }
-:root[data-theme="dark"]{ --s-prev:#7fa3e6; --s-real:#22b37d; --s-tend:#ee8132; --brand:#7fa3e6; --brand-ink:#0d1626; --bad:#ff6b6b; --bom:#5cc46a; }
+  --bad:#d62f2f; --bom:#2e7d32; }
+@media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])){ --s-prev:#7fa3e6; --s-real:#22b37d; --s-tend:#ee8132; --bad:#ff6b6b; --bom:#5cc46a; } }
+:root[data-theme="dark"]{ --s-prev:#7fa3e6; --s-real:#22b37d; --s-tend:#ee8132; --bad:#ff6b6b; --bom:#5cc46a; }
 
 /* cabeçalho */
 header .marca{display:flex;align-items:center;gap:12px;min-width:0}
@@ -57,10 +57,6 @@ header .logo{width:40px;height:40px;flex:none}
 header .logo .lf{fill:var(--brand)}
 header .logo .ll{stroke:var(--brand-ink)}
 header .logo .li{fill:var(--brand-ink)}
-/* a logo usa o azul dos outros controles (o marinho do painel fica para o conteúdo) */
-header .logo{--brand:#0f5c8c;--brand-ink:#fff}
-@media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])) header .logo{--brand:#4a9fd8;--brand-ink:#0b1116} }
-:root[data-theme="dark"] header .logo{--brand:#4a9fd8;--brand-ink:#0b1116}
 @media (max-width:600px){header .logo{width:34px;height:34px}}
 header label select{margin-left:4px}
 
@@ -204,24 +200,18 @@ td.quebra{white-space:normal;min-width:220px}#tImpacto td.quebra{width:100%;min-
 .gt-escala.sem span{font-weight:400;font-size:10px;color:var(--muted);text-align:center;padding-left:0;border-left-color:var(--grid)}
 
 /* fase 3: série "medido" (slot 4) e categorias do efetivo (slots 5-7), validadas no claro e no escuro */
-:root{ --s-med:#7048e8; --s-5:#ee7fac; --s-6:#008a17; --s-7:#6a4ce2; }
-@media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])){ --s-med:#a48bf2; --s-5:#e24d8b; --s-6:#0aac23; --s-7:#9887ef; } }
-:root[data-theme="dark"]{ --s-med:#a48bf2; --s-5:#e24d8b; --s-6:#0aac23; --s-7:#9887ef; }
+:root{  --s-5:#ee7fac; --s-6:#008a17; --s-7:#6a4ce2; }
+@media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])){ --s-5:#e24d8b; --s-6:#0aac23; --s-7:#9887ef; } }
+:root[data-theme="dark"]{ --s-5:#e24d8b; --s-6:#0aac23; --s-7:#9887ef; }
 .tab-eap tr.sub td{font-weight:600}
 
 #fiQuadro tr.sel td{background:var(--sel, color-mix(in srgb, var(--s-prev) 10%, transparent));font-weight:600}
 
 /* ======================================================================= identidade visual (v. 2026-12) */
-.abas{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 6px;box-shadow:none}
-.abas button{padding:11px 12px 9px}
-.abas button.on{color:var(--brand);border-bottom-color:var(--acento)}
-:root[data-theme="dark"] .abas button.on{color:var(--ink)}
-.card{box-shadow:0 1px 2px rgba(16,24,40,.05)}
 .card h2{color:var(--ink)}
 /* na tela o estado vem do texto (desvio, valor em cor); a faixa colorida no topo fica só nas folhas A3 */
 .folha .kpi{border-top:2px solid var(--brand)}.folha .kpi.neg{border-top-color:var(--bad)}.folha .kpi.pos{border-top-color:var(--bom)}
-.kpi .l:first-child{font-weight:600;color:var(--ink);opacity:.75}
-.kpi .v{font-size:24px}
+.folha .kpi .l:first-child{font-weight:600;color:var(--ink);opacity:.75}
 .kpi.pos .v{color:var(--bom)}
 th{text-transform:none}
 table thead th{background:var(--th)}
@@ -237,7 +227,7 @@ table thead th{background:var(--th)}
 .recorte-btn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 button.btn.recorte-btn{background:var(--card);color:var(--ink);border-color:var(--line)}
 button.btn.recorte-btn:hover{border-color:var(--brand)}
-button.btn.recorte-btn.ativo,button.btn.recorte-btn.ativo:hover{background:var(--acento);border-color:var(--acento);color:#fff}
+button.btn.recorte-btn.ativo,button.btn.recorte-btn.ativo:hover{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
 .recorte-pop{position:absolute;left:0;top:calc(100% + 8px);z-index:60;width:min(560px,92vw);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 48px rgba(10,20,40,.28);display:flex;flex-direction:column;max-height:min(70vh,640px)}
 .recorte-pop[hidden]{display:none}
 .rp-topo{display:flex;gap:6px;padding:10px;border-bottom:1px solid var(--line)}
@@ -259,8 +249,8 @@ button.btn.recorte-btn.ativo,button.btn.recorte-btn.ativo:hover{background:var(-
 textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 
 /* botões de escolha (Mensal / Semanal) */
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.seg button{border:0;background:var(--card);color:var(--muted);font:inherit;font-size:12px;font-weight:600;padding:6px 12px;cursor:pointer}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-right:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;padding:5px 10px;cursor:pointer}.seg button:last-child{border-right:0}
 .seg button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink)}
 
 /* aba Curvas: barra do recorte, tabela das semanas */
@@ -317,7 +307,7 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
 #rlFolhas{transform-origin:0 0;width:max-content}
 /* a folha é papel: tema claro sempre, com as cores das séries do claro */
 .folha{--sel:#e8eef7;--bg:#fff;--card:#fff;--ink:#16202e;--muted:#5b6472;--line:#cfd6df;--grid:#e9edf2;--th:#e8eef7;--soft:#f3f6fa;--hover:#f3f6fa;
-  --s-prev:#1e3a6e;--s-real:#0e9a6b;--s-tend:#e06a17;--s-med:#7048e8;--brand:#1e3a6e;--brand-ink:#fff;--bad:#c62828;--bom:#2e7d32;
+  --s-prev:#1e3a6e;--s-real:#0e9a6b;--s-tend:#e06a17;--brand:#1e3a6e;--brand-ink:#fff;--bad:#c62828;--bom:#2e7d32;
   color-scheme:light;width:420mm;height:297mm;box-sizing:border-box;padding:7mm 8mm;background:#fff;color:var(--ink);
   display:flex;flex-direction:column;gap:4mm;margin-bottom:8mm;box-shadow:0 4px 18px rgba(0,0,0,.18);font:9pt/1.3 "Segoe UI",system-ui,sans-serif;overflow:hidden}
 .rl-cab{display:grid;grid-template-columns:1.2fr 1fr 1fr;align-items:center;gap:6mm;background:linear-gradient(100deg,#14284d,#1e3a6e 65%,#24467f);color:#fff;border-radius:3mm;padding:3mm 5mm;position:static;box-shadow:none}
@@ -524,11 +514,13 @@ header .marca:focus-visible{outline:2px solid var(--brand);outline-offset:4px}
 /* o esqueleto do carregamento esmaece enquanto a página entra */
 .carregando{transition:opacity .4s ease}
 
+#fiKpis{grid-template-columns:repeat(4,minmax(0,1fr))}@media (max-width:900px){#fiKpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* ---------- botões com ícone, rótulos de cartão e celular ---------- */
 .kpis:not(.duplos) .kpi.duplo{grid-column:span 2}
 button.btn.ic{display:inline-flex;align-items:center;gap:6px}
 .topo-card label{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%}
 .topo-card select{min-width:0;max-width:100%}
+#tMarcos :is(th,td){padding:6px 4px}#tMarcos td.quebra{min-width:110px}#tMarcos th{white-space:normal;vertical-align:bottom}#tMarcos .pill{white-space:nowrap}
 @media (pointer:coarse){.abas button{padding:13px 14px 11px}.seg button{padding:9px 14px}select,input{min-height:36px}}
 @media (max-width:700px){
   header h1{font-size:16px}
@@ -573,12 +565,16 @@ button.btn.ic{display:inline-flex;align-items:center;gap:6px}
   /* EAP: nome, realizado acumulado, desvio e impacto; o resto fica no computador e no PDF */
   #tEap thead tr:first-child,#tEap tr>td:nth-child(n+2):not(:nth-child(9),:nth-child(10),:nth-child(12)),#tEap thead tr+tr>th:not(:nth-child(8),:nth-child(9),:nth-child(11)){display:none}
   #tEap thead tr+tr::before{content:"Acumulado";display:table-cell;padding:7px 6px;font-size:12px;font-weight:600;vertical-align:bottom}
+  #fiCurva{height:250px}
   /* CAPEX: pacote, previsto, medido e desvio */
   #fiCapex tr>:is(td,th):is(:nth-child(2),:nth-child(n+6)){display:none}
   :is(#tEap,#fiCapex) :is(td,th){padding:7px 5px;font-size:12px}:is(#tEap,#fiCapex) :is(td:first-child,th,.nivel){white-space:normal}:is(#tEap,#fiCapex) :is(td:first-child,.nivel){overflow-wrap:anywhere}:is(#tEap,#fiCapex) .sep{border-left:0}
   .tab-eap .nivel{align-items:baseline;padding-left:calc((var(--n) - 1) * 8px)}.tab-eap .seta{flex:none}
   /* programação em cartões: o período já diz os dias */
   .tab-prog.cart td.dia.dia{display:none}.tab-prog.cart tr:is(.secao,.disc){display:block}.tab-prog.cart tr:is(.secao,.disc) td{position:static}
+  /* 6WLA em cartões: textos longos na largura toda */
+  #tab-wla .cart.cart td.quebra:is(.larga,.estreita){min-width:0;max-width:none}#wAbertas.cart td:nth-child(-n+3){grid-column:1/-1}
+  #tab-wla .cart.cart tr.sel{background:var(--sel);padding-inline:8px;border-radius:8px}#tab-wla .cart.cart.cart tr.sel td{background:none}
   /* 4 meses: nome e datas em cima, a barra embaixo na largura toda */
   .tab-gantt,.tab-gantt>*{display:block}.tab-gantt tr{display:grid;grid-template-columns:minmax(0,1fr) 46px 54px 56px;border-bottom:1px solid var(--line)}
   .tab-gantt tr :is(td,th){border:0;white-space:normal;padding:7px 5px;font-size:12px}.tab-gantt :is(td.gt,th.gt-cab){grid-column:1/-1;min-width:0;width:auto;height:26px;padding:0}.tab-gantt th.gt-cab{height:18px}.tab-gantt .gt-escala.sem{display:none}
