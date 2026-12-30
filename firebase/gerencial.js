@@ -21,7 +21,8 @@
    todas as atividades, para os controles (js/recortes.js).
 
    E, a cada controle de projetos publicado: controles/cronograma/cronograma/projetos — revisão e situação de cada desenho,
-   para o aviso de revisão nova nos controles (controles/js/projetos.js).
+   para o aviso de revisão nova nos controles (controles/js/projetos.js); e controles/premoldados/projetos/cores —
+   quem tem acesso aprovado: só a cor de cada tipo de peça no mapa.
 
    Os dados vão como texto JSON no campo "dados": o Firestore não aceita listas dentro de listas, e
    assim cada parte é um documento só (uma leitura). */
@@ -41,6 +42,7 @@ const refCron = (id) => doc(db, ...RAIZ, "cronograma", id);
 const refProg = (inicio) => doc(db, ...RAIZ, "programacoes", inicio);
 const refComum = () => doc(db, "controles", "cronograma", "cronograma", "atividades");   // cronograma comum dos controles
 const refProjetos = () => doc(db, "controles", "cronograma", "cronograma", "projetos");   // resumo dos projetos para os controles
+const refCores = () => doc(db, "controles", "premoldados", "projetos", "cores");
 const TAM_PARTE = 600_000;                  // caracteres por parte (o limite do documento é 1 MiB)
 
 let AUTOR = null;
@@ -171,15 +173,18 @@ export async function publicarDocumento(colecao, id, obj, { chave, sub = null, r
   await addDoc(collection(db, ...RAIZ, "publicacoes"), { documento: `${colecao}/${id}`, arquivos: arquivo ? [arquivo] : [], por: AUTOR, em: serverTimestamp() });
 }
 
-/** Controle de projetos: o resumo dos controles primeiro; se o resto falhar, publicar de novo refaz os dois. */
-export async function publicarProjetos(obj, resumo, arquivo) {
-  await setDoc(refProjetos(), { dados: JSON.stringify(projetosComum(obj)), por: AUTOR, em: serverTimestamp() });
+/** Controle de projetos: o que os controles leem vai primeiro, junto; se o resto falhar, publicar de novo refaz tudo. */
+export async function publicarProjetos(obj, resumo, cores, arquivo) {
+  const b = writeBatch(db);
+  b.set(refProjetos(), { dados: JSON.stringify(projetosComum(obj)), por: AUTOR, em: serverTimestamp() });
+  b.set(refCores(), { cores, ref: obj.ref, atualizado_em: serverTimestamp() });      // lido por quem não é da gestão: sem o autor
+  await b.commit();
   await publicarDocumento("projetos", "atual", obj, { chave: "projetos", resumo }, arquivo);
 }
 
 /** Remove um documento e o resumo dele no índice. */
 export async function removerDocumento(colecao, id, { chave, sub = null }) {
-  if (colecao === "projetos") await deleteDoc(refProjetos());
+  if (colecao === "projetos") { const b = writeBatch(db); b.delete(refProjetos()); b.delete(refCores()); await b.commit(); }
   await deleteDoc(doc(db, ...RAIZ, colecao, id));
   await updateDoc(refIndice(), sub ? new FieldPath(chave, sub) : new FieldPath(chave), deleteField(), "atualizado_em", serverTimestamp());
 }

@@ -4,7 +4,7 @@
    no cliente; sem emissão para a Planave = aguardando emissão. Os cancelados não entram nas contas.
    Só o que a tela usa é guardado: nada de caminhos de pasta nem nomes de pessoas. */
 import { $, esc, nf, fP, fBR } from "./util.js";
-import { SITUACOES, ordemRev } from "../../controles/js/projetos.js";
+import { SITUACOES, ordemRev, situacaoTipos } from "../../controles/js/projetos.js";
 
 const norm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim().toUpperCase();
 const txt = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
@@ -79,8 +79,19 @@ export function contar(P) {
   return { total: D.length, emitidos: D.length - por.aguardando, cancelados: P.docs.length - D.length, por };
 }
 export const resumoProjetos = (P) => { const { total, emitidos, por } = contar(P); return { arquivo: P.arquivo, ref: P.ref, total, emitidos, liberados: por.liberado }; };
-/** Resumo para os outros controles (controles/js/projetos.js): só código, revisão, situação, emissão e retorno. */
-export const projetosComum = (P) => ({ arquivo: P.arquivo, ref: P.ref, docs: Object.fromEntries(abrir(P).map((d) => [d.cod, [d.rev, d.sit, d.emissao, d.dataRet, d.retorno]])) });
+/** Resumo para os outros controles (controles/js/projetos.js): só código, revisão, situação, emissão, retorno e análise da Wosniak. */
+export const projetosComum = (P) => ({ arquivo: P.arquivo, ref: P.ref, docs: Object.fromEntries(abrir(P).map((d) => [d.cod, [d.rev, d.sit, d.emissao, d.dataRet, d.retorno, d.wos]])) });
+/** Cor de cada tipo de peça no mapa de Pré-moldados: { "01A|PM-01": "LIBERADO" }. Vai para todos com acesso aprovado: só a situação, sem desenho nem motivo.
+    Quais desenhos cada tipo usa está no site de Pré-moldados (js/dados/planta.js). */
+export async function coresDasPecas(P) {
+  for (const site of ["../controle-pre-moldados", "../premoldados"]) {      // no ar, e a pasta no computador
+    const r = await fetch(`${site}/js/dados/planta.js`, { cache: "no-cache" }).catch(() => null);
+    if (!r?.ok) continue;
+    const t = await r.text(), { liberacao } = JSON.parse(t.slice(t.indexOf("window.PLANTA = ") + 16).trim().replace(/;$/, ""));
+    return Object.fromEntries(Object.entries(situacaoTipos(liberacao, projetosComum(P).docs)).map(([k, v]) => [k, v.sit]));
+  }
+  throw new Error("não consegui ler os desenhos das peças no site de Pré-moldados; nada foi publicado. Tente de novo");
+}
 
 /* ---------------------------------------------------------------- tela */
 const PILL = { liberado: "ok", semobj: "run", analise: "aten", revisao: "bad", aguardando: "todo", cancelado: "todo" };

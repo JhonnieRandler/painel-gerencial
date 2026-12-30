@@ -16,7 +16,7 @@ import { ligarFotos } from "./fotos.js";
 import { abaSuprimentos, lerSuprimentos, resumoSuprimentos, situacaoSuprimentos, ETAPAS } from "./suprimentos.js";
 import { ehApropriacao, juntarMeses, lerApropriacao, lerHistograma } from "./efetivo.js";
 import { abasLookahead, lerLookahead, resumoLookahead, desenharLookahead } from "./lookahead.js";
-import { abaProjetos, comMudancas, contar, desenharProjetos, lerProjetos, resumoProjetos } from "./projetos.js";
+import { abaProjetos, comMudancas, contar, coresDasPecas, desenharProjetos, lerProjetos, resumoProjetos } from "./projetos.js";
 import { desenharProgramacao, desenharJanela, ligarJanela } from "./visoes.js";
 import { desenharFinanceiro, desenharEfetivo, desenharConfigEfetivo, configPendente } from "./visoes2.js";
 import { somar, serieMensal, semanasHtml, desenharMensal, posCorte } from "./curvas.js";
@@ -911,7 +911,7 @@ async function publicar() {
       if (a.tipo === "medicao") { await ST.G.publicarDocumento("medicoes", d.competencia, d, { chave: "medicoes", sub: d.competencia, resumo: resumoMedicao(d) }, info(a)); feito.push(`BM ${d.numero}`); }
       if (a.tipo === "apropriacao") { await ST.G.publicarDocumento("efetivo", "apropriacao", d, { chave: "efetivo", sub: "apropriacao", resumo: { arquivo: d.arquivo, ultimoDia: d.ultimoDia, dias: d.nDias } }, info(a)); feito.push("apropriação"); }
       if (a.tipo === "suprimentos") { await ST.G.publicarDocumento("suprimentos", "plano", d, { chave: "suprimentos", resumo: resumoSuprimentos(d) }, info(a)); feito.push("plano de suprimentos"); }
-      if (a.tipo === "projetos") { await ST.G.publicarProjetos(d, resumoProjetos(d), info(a)); feito.push("controle de projetos"); }
+      if (a.tipo === "projetos") { await ST.G.publicarProjetos(d, resumoProjetos(d), await coresDasPecas(d), info(a)); feito.push("controle de projetos"); }
       if (a.tipo === "lookahead") { await ST.G.publicarDocumento("lookahead", d.reuniao, d, { chave: "lookahead", sub: d.reuniao, resumo: resumoLookahead(d) }, info(a)); feito.push(`6WLA de ${fBR(d.reuniao)}`); }
       if (a.tipo === "histograma") { await ST.G.publicarDocumento("efetivo", "histograma", d, { chave: "efetivo", sub: "histograma", resumo: { arquivo: d.arquivo, fonte: d.fonte } }, info(a)); feito.push("histograma previsto"); }
       ST.docs.set(a.tipo === "medicao" ? "medicoes/" + d.competencia : a.tipo === "lookahead" ? "lookahead/" + d.reuniao : a.tipo === "suprimentos" ? "suprimentos/plano" : a.tipo === "projetos" ? "projetos/atual" : "efetivo/" + a.tipo, d);
