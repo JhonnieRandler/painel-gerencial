@@ -20,6 +20,10 @@ assert.deepEqual(contar(P), { total: 4, emitidos: 3, cancelados: 1, por: { liber
 assert.match(P.avisos.join(), /repete um código/);
 assert.throws(() => ler([], 9), /nenhum documento/); assert.throws(() => ler(A, ""), /número da revisão/);
 
+// parecer da Wosniak: só o da revisão atual rejeita
+const W = ler([DOC("00001", { ...plan("02", null, "VERIFICAÇÃO PLANAVE"), 11: 1, 12: "NAP" }), DOC("00002", { ...plan("A", null, "VERIFICAÇÃO PLANAVE"), 11: "A", 12: "NAP" }), DOC("00003", { ...plan("A", null, "VERIFICAÇÃO PLANAVE"), 11: "NÃO ANALISADO", 12: "NÃO ANALISADO" })], 9);
+assert.deepEqual(Object.values(projetosComum(W).docs).map((d) => [d[5], situacaoFabricar(d)]), [["NAP na rev. 1", "EM ANÁLISE"], ["NAP", "REJEITADO"], ["", "EM ANÁLISE"]]);
+
 // o que mudou de uma revisão para a outra
 const B = ler([DOC("00001", plan("B", new Date(2026, 11, 22), "EMITIDO")), A[1], A[3], A[4], DOC("00006", {})], 10);
 assert.deepEqual(mudancas(P, B), [["GEN-CIV-DWG-00001", ["A1", "semobj"], ["B", "liberado"]], ["GEN-CIV-DWG-00006", null, ["", "aguardando"]], ["GEN-CIV-DWG-00003", ["", "aguardando"], null]]);

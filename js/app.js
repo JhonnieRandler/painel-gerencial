@@ -16,7 +16,7 @@ import { ligarFotos } from "./fotos.js";
 import { abaSuprimentos, lerSuprimentos, resumoSuprimentos, situacaoSuprimentos, ETAPAS } from "./suprimentos.js";
 import { ehApropriacao, juntarMeses, lerApropriacao, lerHistograma } from "./efetivo.js";
 import { abasLookahead, lerLookahead, resumoLookahead, desenharLookahead } from "./lookahead.js";
-import { abaProjetos, avisosRevisao, contar, coresDasPecas, desenharProjetos, lerProjetos, resumoProjetos, revisoes } from "./projetos.js";
+import { abaProjetos, avisosRevisao, contar, coresDosControles, desenharProjetos, lerProjetos, resumoProjetos, revisoes } from "./projetos.js";
 import { desenharProgramacao, desenharJanela, ligarJanela } from "./visoes.js";
 import { desenharFinanceiro, desenharEfetivo, desenharConfigEfetivo, configPendente } from "./visoes2.js";
 import { somar, serieMensal, semanasHtml, desenharMensal, posCorte } from "./curvas.js";
@@ -370,7 +370,7 @@ function listarDocumentos() {
 /** Tirar a revisão mais nova devolve o comando à anterior. */
 async function removerRevisao(num) {
   const R = revisoes(await ST.G.lerIndice()), eraNova = R[0]?.num === num, ant = eraNova && R[1] ? await ST.G.lerDocumento("projetos", "rev" + R[1].num) : null;
-  await ST.G.removerProjetos(num, eraNova, ant && [ant, await coresDasPecas(ant)]);
+  await ST.G.removerProjetos(num, eraNova, ant && [ant, await coresDosControles(ant)]);
 }
 
 function listarProgramacoes() {
@@ -925,7 +925,7 @@ async function publicar() {
       if (a.tipo === "suprimentos") { await ST.G.publicarDocumento("suprimentos", "plano", d, { chave: "suprimentos", resumo: resumoSuprimentos(d) }, info(a)); feito.push("plano de suprimentos"); }
       if (a.tipo === "projetos") {
         const nova = revisoes(await ST.G.lerIndice())[0], manda = !nova || d.num >= nova.num;      // relê: só a mais nova muda os controles
-        await ST.G.publicarProjetos(d, resumoProjetos(d), manda ? await coresDasPecas(d) : null, info(a)); feito.push(`projetos rev${d.num}`);
+        await ST.G.publicarProjetos(d, resumoProjetos(d), manda ? await coresDosControles(d) : null, info(a)); feito.push(`projetos rev${d.num}`);
       }
       if (a.tipo === "lookahead") { await ST.G.publicarDocumento("lookahead", d.reuniao, d, { chave: "lookahead", sub: d.reuniao, resumo: resumoLookahead(d) }, info(a)); feito.push(`6WLA de ${fBR(d.reuniao)}`); }
       if (a.tipo === "histograma") { await ST.G.publicarDocumento("efetivo", "histograma", d, { chave: "efetivo", sub: "histograma", resumo: { arquivo: d.arquivo, fonte: d.fonte } }, info(a)); feito.push("histograma previsto"); }

@@ -49,6 +49,7 @@ export function lerProjetos(wb, XLSX, aba, arquivo = "", hoje = "9999") {
   const W = col("STATUS EMISSAO WOSNIAK"), P = col("STATUS EMISSAO PLANAVE");
   const c = { cod: col("NUMERACAO DO PROJETO"), titulo: col("NOME DO DOCUMENTO"), tipo: col("TIPO"), disc: col("DISCIPLINA"), wos: col("STATUS DE ANALISE", W),
     emit: P, rev: col("ULTIMA REVISAO", P), emissao: col("DATA ULTIMA REVISAO", P), sdoc: col("STATUS DOCUMENTO", P), retorno: col("STATUS DE ANALISE", P), dataRet: col("DATA DE ANALISE", P) };
+  const cRevW = L[h].findIndex((x, k) => k >= W && k < P && norm(x).startsWith("REVISAO DE ANALISE"));      // pode faltar nas planilhas antigas
   const vistos = new Set(), avisos = [], docs = [], estranhos = new Set(); let repetidos = 0;
   for (const l of L.slice(h + 1)) {
     const cod = norm(l[c.cod]).replace(/ /g, "");
@@ -58,9 +59,12 @@ export function lerProjetos(wb, XLSX, aba, arquivo = "", hoje = "9999") {
     const s = norm(l[c.sdoc]), emitido = norm(l[c.emit]) === "EMITIDO";
     const sit = s === "CANCELADO" ? "cancelado" : !emitido ? "aguardando" : s === "EMITIDO" ? "liberado" : s === "REVISAO FINAL" ? "semobj" : s === "REVISAO" ? "revisao" : "analise";
     if (sit === "analise" && !s.startsWith("VERIFICACAO")) estranhos.add(txt(l[c.sdoc]) || "(vazio)");
-    const wos = norm(l[c.wos]);
+    // parecer da Wosniak sobre uma revisão anterior não vale para a atual: vai com a revisão ("NAP na rev. 1")
+    let wos = norm(l[c.wos]); wos = /^(APR|APC|NAP)$/.test(wos) ? wos : "";
+    const revW = cRevW < 0 ? null : ordemRev(norm(l[cRevW])), revP = ordemRev(norm(l[c.rev]));
+    if (wos && revW != null && revP != null && revW < revP) wos += ` na rev. ${norm(l[cRevW])}`;
     docs.push([cod.replace(/^WS-F3-CON-ENG-/, ""), txt(l[c.titulo]).replace(/^PROJETO EXECUTIVO\s*[–-]\s*/i, ""), norm(l[c.tipo]) === "BASICO" ? "Básico" : "Executivo", txt(l[c.disc]).toUpperCase(), sit,
-      emitido ? txt(l[c.rev]).toUpperCase() : "", emitido ? iso(l[c.emissao]) : null, txt(l[c.retorno]).toUpperCase(), iso(l[c.dataRet]), /^(APR|APC|NAP)$/.test(wos) ? wos : ""]);
+      emitido ? txt(l[c.rev]).toUpperCase() : "", emitido ? iso(l[c.emissao]) : null, txt(l[c.retorno]).toUpperCase(), iso(l[c.dataRet]), wos]);
   }
   if (!docs.length) throw new Error(`Projetos: nenhum documento na aba ${aba}`);
   if (repetidos) avisos.push(`${repetidos} ${repetidos > 1 ? "linhas repetem um código e foram ignoradas" : "linha repete um código e foi ignorada"} (vale a primeira).`);
@@ -94,16 +98,23 @@ export function contar(P) {
 export const resumoProjetos = (P) => { const { total, emitidos, por } = contar(P); return { num: P.num, ate: P.ate, arquivo: P.arquivo, total, emitidos, liberados: por.liberado }; };
 /** Resumo para os outros controles (controles/js/projetos.js): só código, revisão, situação, emissão, retorno e análise da Wosniak. */
 export const projetosComum = (P) => ({ num: P.num, ate: P.ate, docs: Object.fromEntries(abrir(P).map((d) => [d.cod, [d.rev, d.sit, d.emissao, d.dataRet, d.retorno, d.wos]])) });
-/** Cor de cada tipo de peça no mapa de Pré-moldados: { "01A|PM-01": "LIBERADO" }. Vai para todos com acesso aprovado: só a situação, sem desenho nem motivo.
-    Quais desenhos cada tipo usa está no site de Pré-moldados (js/dados/planta.js). */
-export async function coresDasPecas(P) {
-  for (const site of ["../controle-pre-moldados", "../premoldados"]) {      // no ar, e a pasta no computador
-    const r = await fetch(`${site}/js/dados/planta.js`, { cache: "no-cache" }).catch(() => null);
-    if (!r?.ok) continue;
-    const t = await r.text(), { liberacao } = JSON.parse(t.slice(t.indexOf("window.PLANTA = ") + 16).trim().replace(/;$/, ""));
-    return Object.fromEntries(Object.entries(situacaoTipos(liberacao, projetosComum(P).docs)).map(([k, v]) => [k, v.sit]));
+/** Situação de cada tipo de peça e de cada desenho de armação das estacas, para as cores das plantas: { premoldados, estacas }.
+    Vai para todos com acesso aprovado: só a situação, sem o motivo. Quais desenhos valem está no site de cada um (js/dados).
+    Falhou em ler um dos sites: lança erro, e nada é publicado. */
+const LISTAS = { premoldados: ["controle-pre-moldados", "planta.js", "window.PLANTA = "], estacas: ["controle-estacas", "projetos.js", "window.ESTACAS_PROJ = "] };
+export async function coresDosControles(P) {
+  const docs = projetosComum(P).docs, out = {};
+  for (const [id, [repo, arq, marca]] of Object.entries(LISTAS)) {
+    let t = null;
+    for (const site of [repo, id]) {      // no ar, e a pasta no computador
+      const r = await fetch(`../${site}/js/dados/${arq}`, { cache: "no-cache" }).catch(() => null);
+      if (r?.ok) { t = await r.text(); break; }
+    }
+    if (!t) throw new Error(`não consegui ler os desenhos no site de ${id === "estacas" ? "Estacas" : "Pré-moldados"}; nada foi publicado. Tente de novo`);
+    const { liberacao } = JSON.parse(t.slice(t.indexOf(marca) + marca.length).trim().replace(/;$/, ""));
+    out[id] = Object.fromEntries(Object.entries(situacaoTipos(liberacao, docs)).map(([k, v]) => [k, v.sit]));
   }
-  throw new Error("não consegui ler os desenhos das peças no site de Pré-moldados; nada foi publicado. Tente de novo");
+  return out;
 }
 
 /* ---------------------------------------------------------------- tela */

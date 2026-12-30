@@ -21,8 +21,9 @@
    todas as atividades, para os controles (js/recortes.js).
 
    E, da revisão mais nova do controle de projetos: controles/cronograma/cronograma/projetos — revisão e situação de cada desenho,
-   para o aviso de revisão nova nos controles (controles/js/projetos.js); e controles/premoldados/projetos/cores —
-   quem tem acesso aprovado: só a cor de cada tipo de peça no mapa.
+   para o aviso de revisão nova nos controles (controles/js/projetos.js); e controles/premoldados/projetos/cores e
+   controles/estacas/projetos/cores —
+   quem tem acesso aprovado: só a cor de cada tipo de peça ou estaca na planta.
 
    Os dados vão como texto JSON no campo "dados": o Firestore não aceita listas dentro de listas, e
    assim cada parte é um documento só (uma leitura). */
@@ -42,7 +43,7 @@ const refCron = (id) => doc(db, ...RAIZ, "cronograma", id);
 const refProg = (inicio) => doc(db, ...RAIZ, "programacoes", inicio);
 const refComum = () => doc(db, "controles", "cronograma", "cronograma", "atividades");   // cronograma comum dos controles
 const refProjetos = () => doc(db, "controles", "cronograma", "cronograma", "projetos");   // resumo dos projetos para os controles
-const refCores = () => doc(db, "controles", "premoldados", "projetos", "cores");
+const refCores = (id) => doc(db, "controles", id, "projetos", "cores"), COM_CORES = ["premoldados", "estacas"];
 const TAM_PARTE = 600_000;                  // caracteres por parte (o limite do documento é 1 MiB)
 
 let AUTOR = null;
@@ -176,9 +177,9 @@ export async function publicarDocumento(colecao, id, obj, { chave, sub = null, r
 const idRev = (num) => "rev" + num;
 /** O que os outros controles leem, sempre da revisão mais nova: [documento, cores] ou null (nenhuma publicada). */
 function comum(b, vale) {
-  if (!vale) { b.delete(refProjetos()); b.delete(refCores()); return; }
+  if (!vale) { b.delete(refProjetos()); COM_CORES.forEach((id) => b.delete(refCores(id))); return; }
   b.set(refProjetos(), { dados: JSON.stringify(projetosComum(vale[0])), por: AUTOR, em: serverTimestamp() });
-  b.set(refCores(), { cores: vale[1], num: vale[0].num, atualizado_em: serverTimestamp() });      // lido por quem não é da gestão: sem o autor
+  for (const id of COM_CORES) b.set(refCores(id), { cores: vale[1][id], num: vale[0].num, atualizado_em: serverTimestamp() });      // lido por quem não é da gestão: sem o autor
 }
 /** Controle de projetos: grava tudo numa operação só (ou entra inteiro, ou nada). cores = null: revisão antiga, só histórico. */
 export async function publicarProjetos(obj, resumo, cores, arquivo) {
