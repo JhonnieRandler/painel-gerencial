@@ -14,10 +14,14 @@
      fotos/{aaaa-mm-dd}                      registro fotográfico do A3: 3 fotos reduzidas (data de corte)
      efetivo/apropriacao                     apropriação diária (só contagens por dia/categoria/função) — substituída
      efetivo/histograma                      histograma previsto da proposta — substituído quando mudar
+     projetos/atual                          controle de projetos da Engenharia: documentos, situação e o que mudou — substituído
      publicacoes/{auto}                      histórico: quem publicou, quando, quais arquivos
 
    Fora daqui, a cada semana publicada: controles/cronograma/cronograma/atividades — datas e peso (ponderador) de
    todas as atividades, para os controles (js/recortes.js).
+
+   E, a cada controle de projetos publicado: controles/cronograma/cronograma/projetos — revisão e situação de cada desenho,
+   para o aviso de revisão nova nos controles (controles/js/projetos.js).
 
    Os dados vão como texto JSON no campo "dados": o Firestore não aceita listas dentro de listas, e
    assim cada parte é um documento só (uma leitura). */
@@ -27,6 +31,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { resumoProgramacao } from "../js/programacao.js";
 import { cronogramaComum } from "../js/recortes.js";
+import { projetosComum } from "../js/projetos.js";
 
 const RAIZ = ["gerencial", "painel"];
 const refIndice = () => doc(db, ...RAIZ);
@@ -35,6 +40,7 @@ const colCron = () => collection(db, ...RAIZ, "cronograma");
 const refCron = (id) => doc(db, ...RAIZ, "cronograma", id);
 const refProg = (inicio) => doc(db, ...RAIZ, "programacoes", inicio);
 const refComum = () => doc(db, "controles", "cronograma", "cronograma", "atividades");   // cronograma comum dos controles
+const refProjetos = () => doc(db, "controles", "cronograma", "cronograma", "projetos");   // resumo dos projetos para os controles
 const TAM_PARTE = 600_000;                  // caracteres por parte (o limite do documento é 1 MiB)
 
 let AUTOR = null;
@@ -165,8 +171,15 @@ export async function publicarDocumento(colecao, id, obj, { chave, sub = null, r
   await addDoc(collection(db, ...RAIZ, "publicacoes"), { documento: `${colecao}/${id}`, arquivos: arquivo ? [arquivo] : [], por: AUTOR, em: serverTimestamp() });
 }
 
+/** Controle de projetos: o resumo dos controles primeiro; se o resto falhar, publicar de novo refaz os dois. */
+export async function publicarProjetos(obj, resumo, arquivo) {
+  await setDoc(refProjetos(), { dados: JSON.stringify(projetosComum(obj)), por: AUTOR, em: serverTimestamp() });
+  await publicarDocumento("projetos", "atual", obj, { chave: "projetos", resumo }, arquivo);
+}
+
 /** Remove um documento e o resumo dele no índice. */
 export async function removerDocumento(colecao, id, { chave, sub = null }) {
+  if (colecao === "projetos") await deleteDoc(refProjetos());
   await deleteDoc(doc(db, ...RAIZ, colecao, id));
   await updateDoc(refIndice(), sub ? new FieldPath(chave, sub) : new FieldPath(chave), deleteField(), "atualizado_em", serverTimestamp());
 }

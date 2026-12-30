@@ -16,6 +16,7 @@ import { ligarFotos } from "./fotos.js";
 import { abaSuprimentos, lerSuprimentos, resumoSuprimentos, situacaoSuprimentos, ETAPAS } from "./suprimentos.js";
 import { ehApropriacao, juntarMeses, lerApropriacao, lerHistograma } from "./efetivo.js";
 import { abasLookahead, lerLookahead, resumoLookahead, desenharLookahead } from "./lookahead.js";
+import { abaProjetos, comMudancas, contar, desenharProjetos, lerProjetos, resumoProjetos } from "./projetos.js";
 import { desenharProgramacao, desenharJanela, ligarJanela } from "./visoes.js";
 import { desenharFinanceiro, desenharEfetivo, desenharConfigEfetivo, configPendente } from "./visoes2.js";
 import { somar, serieMensal, semanasHtml, desenharMensal, posCorte } from "./curvas.js";
@@ -33,7 +34,7 @@ const ST = { G: null, indice: null, retrato: null, cache: new Map(), grupo: "", 
   progs: new Map(), prog: null, ppcPend: new Set(),   // ppcPend: programações com marcação S/N ainda não gravada
   aba: "relatorio", docs: new Map(), modoCurva: "mes" };
 // o relatório A3 é a primeira tela; "painel" = aba Curvas (curvas, quadros e EAP, com o recorte da EAP)
-const ABAS = ["relatorio", "painel", "prog", "wla", "meses", "fin", "efetivo", "analise", "ppt", "fechar"];
+const ABAS = ["relatorio", "painel", "prog", "wla", "meses", "fin", "efetivo", "proj", "analise", "ppt", "fechar"];
 
 /* ======================================================================= início */
 export async function iniciar({ G, indice }) {
@@ -97,6 +98,7 @@ function abrirAba(id) {
   if (id === "fin") abrirFinanceiro();
   if (id === "efetivo") abrirEfetivo();
   if (id === "wla") abrirLookahead();
+  if (id === "proj") abrirProjetos();
   if (id === "ppt") abrirPpt();
   if (id === "analise") abrirAnalise({ G: ST.G, indice: () => ST.indice, lerDoc, recarregar: async () => { ST.indice = await ST.G.lerIndice(); } });
 }
@@ -202,6 +204,12 @@ async function abrirLookahead(semana = "todas") {
   const ult = Object.keys(ST.indice?.lookahead || {}).sort().at(-1), d = ult ? await lerDoc("lookahead", ult) : null;
   $("#wVazio").hidden = !!d; $("#wConteudo").hidden = !d;
   if (d) desenharLookahead({ doc: d, cron: await garantirFonte(), semana, aoFiltrar: abrirLookahead });
+}
+// controle de projetos da Engenharia: sempre o último publicado (não segue a semana)
+async function abrirProjetos() {
+  const d = ST.indice?.projetos ? await lerDoc("projetos", "atual") : null;
+  $("#pjVazio").hidden = !!d; $("#pjConteudo").hidden = !d;
+  if (d) desenharProjetos(d);
 }
 // A medição mais recente traz no quadro todos os BMs anteriores: o seletor lista os BMs dela.
 // BM da semana = o último com competência até o mês do corte.
@@ -344,6 +352,7 @@ function listarDocumentos() {
     ...ms.map(([c, m]) => [`BM ${m.numero}`, `competência ${fMesC(c)} · medido ${fMi(m.servicos)} · acumulado ${fP(m.pct)}`, m.arquivo, m.por, "medicoes", c, "medicoes", c]),
     ef.apropriacao && ["Apropriação diária", `${ef.apropriacao.dias} dias até ${fBR(ef.apropriacao.ultimoDia)}`, ef.apropriacao.arquivo, ef.apropriacao.por, "efetivo", "apropriacao", "efetivo", "apropriacao"],
     ef.histograma && ["Histograma previsto", ef.histograma.fonte, ef.histograma.arquivo, ef.histograma.por, "efetivo", "histograma", "efetivo", "histograma"],
+    ST.indice?.projetos && ["Controle de projetos", `${ST.indice.projetos.total} documentos · ${ST.indice.projetos.liberados} liberados · planilha de ${fBR(ST.indice.projetos.ref)}`, ST.indice.projetos.arquivo, ST.indice.projetos.por, "projetos", "atual", "projetos", null],
   ].filter(Boolean);
   $("#fDocs").innerHTML = linhas.length ? `<thead><tr><th>Documento</th><th>Conteúdo</th><th>Arquivo</th><th>Publicado por</th><th></th></tr></thead><tbody>`
     + linhas.map((l, i) => `<tr><td>${esc(l[0])}</td><td>${esc(l[1])}</td><td class="muted">${esc(l[2] || "")}</td><td class="muted">${esc(l[3] || "")}</td><td><button class="btn sec sm" data-remd="${i}">Remover</button></td></tr>`).join("") + "</tbody>"
@@ -672,6 +681,10 @@ async function adicionar(files) {
           const abas = abasLookahead(nomes);
           const F = await garantirFonte();   // datas das atividades com ID do P6 ficam só no cronograma
           a.doc = lerLookahead(XLSX.read(buf, { type: "array", cellDates: true, sheets: abas }), XLSX, abas, f.name, F && new Set(F.ativ.map((x) => x[F.C.id]))); a.tipo = "lookahead";
+        } else if (abaProjetos(nomes)) {
+          const aba = abaProjetos(nomes), d = new Date(f.lastModified);
+          a.doc = lerProjetos(XLSX.read(buf, { type: "array", cellDates: true, sheets: [aba] }), XLSX, aba, f.name,
+            `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`); a.tipo = "projetos";
         } else if (ehApropriacao(nomes)) {
           a.doc = lerApropriacao(XLSX.read(buf, { type: "array", cellDates: true }), XLSX, f.name); a.tipo = a.doc ? "apropriacao" : null;
         } else {
@@ -695,6 +708,7 @@ function listarArquivos() {
     : a.tipo === "medicao" ? `<b>Boletim de medição</b> <span class="muted">BM ${a.doc.numero} · competência ${fMesC(a.doc.competencia)}</span>`
     : a.tipo === "suprimentos" ? `<b>Plano de suprimentos</b> <span class="muted">${a.doc.itens.length} itens · aba ${esc(a.doc.aba)}${a.doc.atualizado ? " · atualizado em " + fBR(a.doc.atualizado) : ""}</span>`
     : a.tipo === "lookahead" ? `<b>Six Week Look Ahead</b> <span class="muted">reunião de ${fBR(a.doc.reuniao)} · ${a.doc.ativ.length} atividades no horizonte · ${a.doc.abertas.length} restrições abertas</span>`
+    : a.tipo === "projetos" ? `<b>Controle de projetos</b> <span class="muted">${contar(a.doc).total} documentos</span>`
     : a.tipo === "apropriacao" ? `<b>Apropriação diária</b> <span class="muted">${a.doc.nDias} dias · até ${fBR(a.doc.ultimoDia)}</span>`
     : a.tipo === "histograma" ? `<b>Histograma previsto</b> <span class="muted">${a.doc.funcoes.length} funções · ${esc(a.doc.fonte)}</span>`
     : `<span class="erro">${esc(a.erro || "não reconhecido")}</span>`;
@@ -733,6 +747,10 @@ async function processar() {
       a.lido ??= a.doc;
       const j = juntarMeses(a.lido, ST.indice?.efetivo?.apropriacao ? await ST.G.lerDocumento("efetivo", "apropriacao") : null);
       a.doc = j.doc; a.mantidos = j.mantidos;
+    }
+    for (const a of FX.docs) if (a.tipo === "projetos") {
+      a.lido ??= a.doc;
+      a.doc = comMudancas(a.lido, ST.indice?.projetos ? await ST.G.lerDocumento("projetos", "atual") : null);
     }
     if (!Object.keys(arqs).length) { $("#fMsg").textContent = ""; mostrarPrevia(); return; }
     let prevAnterior = null;
@@ -808,6 +826,17 @@ function previaDocs(tam) {
         ${kpi("Ainda sem contrato", nf(0).format(s.porEtapa.slice(0, 4).reduce((a, b) => a + b, 0)), `${nf(0).format(s.porEtapa[3])} em contratação`)}
         ${kpi("Espaço no banco", tam(d), "substitui o plano anterior")}</div>`;
     }
+    if (tipo === "projetos") {
+      const c = contar(d), ja = ST.indice?.projetos;
+      const avisos = [...d.avisos, ja?.ref > d.ref && `Este arquivo é de ${fBR(d.ref)}, mais antigo que o publicado (${fBR(ja.ref)}).`].filter(Boolean);
+      return `<h3 class="sub-graf">Controle de projetos <span class="muted">${esc(d.arquivo)}</span></h3><div class="grid kpis">
+        ${kpi("Documentos", nf(0).format(c.total), `${c.cancelados} cancelados fora das contas`)}
+        ${kpi("Emitidos", nf(0).format(c.emitidos), `${c.por.analise} em análise · ${c.por.revisao} em revisão · ${c.por.semobj} sem objeções`)}
+        ${kpi("Liberados para construção", nf(0).format(c.por.liberado), "pela situação da Planave")}
+        ${kpi("Mudaram", d.mudou ? nf(0).format(d.mudou.lista.length) : "—", d.mudou ? `desde a planilha de ${fBR(d.mudou.de)}` : "primeiro envio")}
+        ${kpi("Espaço no banco", tam(d), "substitui o anterior")}</div>
+        ${avisos.length ? `<div class="info aviso">${avisos.map(esc).join("<br>")}</div>` : ""}`;
+    }
     if (tipo === "lookahead") {
       const T = d.totais, ja = ST.indice?.lookahead?.[d.reuniao];
       return `<h3 class="sub-graf">Six Week Look Ahead <span class="muted">${esc(d.arquivo)}</span></h3><div class="grid kpis">
@@ -882,15 +911,16 @@ async function publicar() {
       if (a.tipo === "medicao") { await ST.G.publicarDocumento("medicoes", d.competencia, d, { chave: "medicoes", sub: d.competencia, resumo: resumoMedicao(d) }, info(a)); feito.push(`BM ${d.numero}`); }
       if (a.tipo === "apropriacao") { await ST.G.publicarDocumento("efetivo", "apropriacao", d, { chave: "efetivo", sub: "apropriacao", resumo: { arquivo: d.arquivo, ultimoDia: d.ultimoDia, dias: d.nDias } }, info(a)); feito.push("apropriação"); }
       if (a.tipo === "suprimentos") { await ST.G.publicarDocumento("suprimentos", "plano", d, { chave: "suprimentos", resumo: resumoSuprimentos(d) }, info(a)); feito.push("plano de suprimentos"); }
+      if (a.tipo === "projetos") { await ST.G.publicarProjetos(d, resumoProjetos(d), info(a)); feito.push("controle de projetos"); }
       if (a.tipo === "lookahead") { await ST.G.publicarDocumento("lookahead", d.reuniao, d, { chave: "lookahead", sub: d.reuniao, resumo: resumoLookahead(d) }, info(a)); feito.push(`6WLA de ${fBR(d.reuniao)}`); }
       if (a.tipo === "histograma") { await ST.G.publicarDocumento("efetivo", "histograma", d, { chave: "efetivo", sub: "histograma", resumo: { arquivo: d.arquivo, fonte: d.fonte } }, info(a)); feito.push("histograma previsto"); }
-      ST.docs.set(a.tipo === "medicao" ? "medicoes/" + d.competencia : a.tipo === "lookahead" ? "lookahead/" + d.reuniao : a.tipo === "suprimentos" ? "suprimentos/plano" : "efetivo/" + a.tipo, d);
+      ST.docs.set(a.tipo === "medicao" ? "medicoes/" + d.competencia : a.tipo === "lookahead" ? "lookahead/" + d.reuniao : a.tipo === "suprimentos" ? "suprimentos/plano" : a.tipo === "projetos" ? "projetos/atual" : "efetivo/" + a.tipo, d);
     }
     ST.indice = await ST.G.lerIndice();
     preencherSemanas();
     if (FX.retrato) await carregarSemana(FX.retrato.corte);
     $("#fProg").innerHTML = `<span class="ok">Publicado: ${esc(feito.join(" e "))}.</span> <a href="#" id="verPainel">Ver no painel</a>`;
-    const destino = FX.cron ? "painel" : FX.progs?.length ? "prog" : FX.docs?.some((a) => a.tipo === "medicao") ? "fin" : FX.docs?.some((a) => a.tipo === "suprimentos") ? "relatorio" : FX.docs?.some((a) => a.tipo === "lookahead") ? "wla" : "efetivo";
+    const destino = FX.cron ? "painel" : FX.progs?.length ? "prog" : FX.docs?.some((a) => a.tipo === "medicao") ? "fin" : FX.docs?.some((a) => a.tipo === "suprimentos") ? "relatorio" : FX.docs?.some((a) => a.tipo === "lookahead") ? "wla" : FX.docs?.some((a) => a.tipo === "projetos") ? "proj" : "efetivo";
     $("#verPainel").onclick = (e) => { e.preventDefault(); abrirAba(destino); };
   } catch (e) {
     console.error(e); $("#fProg").innerHTML = `<span class="erro">Falhou: ${esc(e.code === "permission-denied" ? "sem permissão (as regras do Firestore com a coleção gerencial já foram publicadas?)" : e.message || e)}</span>`;

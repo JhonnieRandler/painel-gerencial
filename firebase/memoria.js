@@ -33,6 +33,7 @@ export async function publicarDocumento(c, id, obj, { chave, sub = null, resumo 
   const r = { ...resumo, por: "teste" };
   M.indice[chave] = sub ? { ...(M.indice[chave] || {}), [sub]: r } : r;
 }
+export const publicarProjetos = (obj, resumo) => publicarDocumento("projetos", "atual", obj, { chave: "projetos", resumo });
 export async function removerDocumento(c, id, { chave, sub = null }) {
   M.docs.delete(c + "/" + id);
   if (sub) delete M.indice?.[chave]?.[sub]; else if (M.indice) delete M.indice[chave];

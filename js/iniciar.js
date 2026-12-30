@@ -19,7 +19,7 @@ document.getElementById("btnTema").onclick = () => {
   window.dispatchEvent(new Event("tema"));
 };
 
-const uso = () => celular({ abas: ["painel", "prog", "wla", "relatorio"], curto: { relatorio: "A3" }, tabelas: { "#tMarcos": 0, "#tImpacto": 0, "#wFunil": 0, "#wCat": 0, "#wResp": 0, "#wAbertas": 0, "#wAtiv": 0, "#fiQuadro": 0, "#efCfg": 0, "#efFuncoes": 0,
+const uso = () => celular({ abas: ["painel", "prog", "wla", "relatorio"], curto: { relatorio: "A3" }, tabelas: { "#tMarcos": 0, "#tImpacto": 0, "#wFunil": 0, "#wCat": 0, "#wResp": 0, "#wAbertas": 0, "#wAtiv": 0, "#pjLista": 0, "#fiQuadro": 0, "#efCfg": 0, "#efFuncoes": 0,
   "#anCfg": 0, "#anCrit": 0, "#anMarcos": 0, "#anHist": 0, "#fLista": 0, "#fSemanas": 0, "#fProgs": 0, "#fDocs": 0 } });
 async function iniciar() {
   // modo de teste: só no próprio computador (localhost) e com ?teste — dados na memória, nada no Firebase

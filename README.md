@@ -82,6 +82,8 @@ gerencial/painel                 índice: última semana e resumo de cada semana
   efetivo/config                 funções agrupadas e classe MOI/MOD definida pelo usuário               ~2 KB
   lookahead/{aaaa-mm-dd}         6WLA da reunião: semanas, funil, restrições abertas e atividades do horizonte
                                  (com ID no cronograma vigente: sem nome nem datas, lidos do cronograma)   ~130 KB
+  projetos/atual                 controle de projetos da Engenharia: documentos, situação e o que mudou (~100 KB);
+                                 o resumo dos controles fica em controles/cronograma/cronograma/projetos
   notas/{aaaa-mm-dd}             pontos de atenção da semana (relatório A3)                              <1 KB
   publicacoes/{auto}             histórico de publicações (quem, quando, quais arquivos)
 ```
@@ -112,6 +114,7 @@ js/suprimentos.js       leitura do plano de suprimentos (aba "PLC RevN" de maior
 js/analise.js           análise do XER do P6 (DCMA 14 pontos sem os marcos, motor CPM, Monte Carlo); também é o Web Worker
 js/visaoAnalise.js      aba Análise do cronograma (o XER fica no navegador; no Firebase só analises/<data date> e analises/config)
 js/relatorioAnalise.js   relatório da análise em A3 (leitura em texto, DCMA, risco, críticas, marcos, premissas)
+js/projetos.js          controle de projetos: leitura da planilha (aba RESUMO), mudanças e a aba Projetos
 js/lookahead.js         6WLA: leitura da planilha de controle (00_Setup, atividades, restrições) e a aba 6WLA
 js/efetivo.js           leitura da apropriação diária e do histograma previsto (CSV)
 js/visoes2.js           telas: Financeiro e Efetivo (e o editor de funções/MOI/MOD)

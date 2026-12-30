@@ -579,3 +579,13 @@ button.btn.ic{display:inline-flex;align-items:center;gap:6px}
   .tab-gantt,.tab-gantt>*{display:block}.tab-gantt tr{display:grid;grid-template-columns:minmax(0,1fr) 46px 54px 56px;border-bottom:1px solid var(--line)}
   .tab-gantt tr :is(td,th){border:0;white-space:normal;padding:7px 5px;font-size:12px}.tab-gantt :is(td.gt,th.gt-cab){grid-column:1/-1;min-width:0;width:auto;height:26px;padding:0}.tab-gantt th.gt-cab{height:18px}.tab-gantt .gt-escala.sem{display:none}
 }
+/* ---------- Projetos ---------- */
+.pj-card{margin-top:12px}.pj-duas{grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}.pj-kpi{font:inherit;color:inherit;text-align:left;cursor:pointer}.pj-kpi:hover,.pj-kpi[aria-pressed=true]{border-color:var(--brand)}.pj-kpi[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--brand)}
+.pj-liberado{background:var(--s-real)}.pj-semobj{background:color-mix(in srgb,var(--s-real) 45%,var(--card))}.pj-analise{background:var(--brand)}.pj-revisao{background:var(--s-tend)}.pj-aguardando{background:color-mix(in srgb,var(--muted) 35%,var(--card))}.pj-emitido{background:var(--brand)}
+.pj-pilha{display:flex;gap:2px;height:26px;border-radius:6px;overflow:hidden;margin:4px 0 10px}.pj-pilha i{flex-basis:0;min-width:3px}
+.pj-leg{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0;padding:0;list-style:none;font-size:13px}.pj-leg i,.pj-leg2 i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.pj-leg2{display:flex;gap:16px;font-size:12px;margin-bottom:8px}
+.pj-lin{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px;align-items:center;font-size:12px;padding:4px 0}.pj-b{display:flex;align-items:center;gap:6px;height:15px;padding-right:34px}.pj-b i{height:11px;border-radius:0 3px 3px 0;min-width:1px;flex:none}.pj-b b{font-weight:600}
+.pj-filtros{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.pj-filtros .inp{flex:1 1 220px}#pjMudou[aria-pressed=true]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+#pjLista td{vertical-align:top}#pjLista td.quebra:not(.larga){min-width:130px}#pjMais{margin-top:10px}
+@media (max-width:700px){.pj-filtros>*{flex:1 1 100%}.pj-filtros select{flex:1 1 40%;min-width:0}#pjLista.cart td.quebra{min-width:0}#pjLista.cart td:nth-child(2){grid-column:1/-1}}
