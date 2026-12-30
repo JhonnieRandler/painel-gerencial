@@ -16,7 +16,7 @@ import { ligarFotos } from "./fotos.js";
 import { abaSuprimentos, lerSuprimentos, resumoSuprimentos, situacaoSuprimentos, ETAPAS } from "./suprimentos.js";
 import { ehApropriacao, juntarMeses, lerApropriacao, lerHistograma } from "./efetivo.js";
 import { abasLookahead, lerLookahead, resumoLookahead, desenharLookahead } from "./lookahead.js";
-import { abaProjetos, comMudancas, contar, coresDasPecas, desenharProjetos, lerProjetos, resumoProjetos } from "./projetos.js";
+import { abaProjetos, avisosRevisao, contar, coresDasPecas, desenharProjetos, lerProjetos, resumoProjetos, revisoes } from "./projetos.js";
 import { desenharProgramacao, desenharJanela, ligarJanela } from "./visoes.js";
 import { desenharFinanceiro, desenharEfetivo, desenharConfigEfetivo, configPendente } from "./visoes2.js";
 import { somar, serieMensal, semanasHtml, desenharMensal, posCorte } from "./curvas.js";
@@ -205,11 +205,12 @@ async function abrirLookahead(semana = "todas") {
   $("#wVazio").hidden = !!d; $("#wConteudo").hidden = !d;
   if (d) desenharLookahead({ doc: d, cron: await garantirFonte(), semana, aoFiltrar: abrirLookahead });
 }
-// controle de projetos da Engenharia: sempre o último publicado (não segue a semana)
-async function abrirProjetos() {
-  const d = ST.indice?.projetos ? await lerDoc("projetos", "atual") : null;
+// controle de projetos da Engenharia: sempre a revisão mais nova (não segue a semana), comparada com a anterior ou com a escolhida
+async function abrirProjetos(comparar) {
+  const R = revisoes(ST.indice), ler = (r) => (r ? lerDoc("projetos", "rev" + r.num) : null);
+  const [d, antes] = await Promise.all([ler(R[0]), ler(R.slice(1).find((r) => r.num === comparar) || R[1])]);
   $("#pjVazio").hidden = !!d; $("#pjConteudo").hidden = !d;
-  if (d) desenharProjetos(d);
+  if (d) desenharProjetos(d, { publicadas: R, antes, aoComparar: abrirProjetos });
 }
 // A medição mais recente traz no quadro todos os BMs anteriores: o seletor lista os BMs dela.
 // BM da semana = o último com competência até o mês do corte.
@@ -352,7 +353,7 @@ function listarDocumentos() {
     ...ms.map(([c, m]) => [`BM ${m.numero}`, `competência ${fMesC(c)} · medido ${fMi(m.servicos)} · acumulado ${fP(m.pct)}`, m.arquivo, m.por, "medicoes", c, "medicoes", c]),
     ef.apropriacao && ["Apropriação diária", `${ef.apropriacao.dias} dias até ${fBR(ef.apropriacao.ultimoDia)}`, ef.apropriacao.arquivo, ef.apropriacao.por, "efetivo", "apropriacao", "efetivo", "apropriacao"],
     ef.histograma && ["Histograma previsto", ef.histograma.fonte, ef.histograma.arquivo, ef.histograma.por, "efetivo", "histograma", "efetivo", "histograma"],
-    ST.indice?.projetos && ["Controle de projetos", `${ST.indice.projetos.total} documentos · ${ST.indice.projetos.liberados} liberados · planilha de ${fBR(ST.indice.projetos.ref)}`, ST.indice.projetos.arquivo, ST.indice.projetos.por, "projetos", "atual", "projetos", null],
+    ...revisoes(ST.indice).map((r, i) => [`Controle de projetos rev${r.num}`, `${i ? "histórico" : "vale para os controles"} · ${r.total} documentos · ${r.liberados} liberados${r.ate ? ` · dados até ${fBR(r.ate)}` : ""}`, r.arquivo, r.por, "projetos", "rev" + r.num, "projetos", "rev" + r.num]),
   ].filter(Boolean);
   $("#fDocs").innerHTML = linhas.length ? `<thead><tr><th>Documento</th><th>Conteúdo</th><th>Arquivo</th><th>Publicado por</th><th></th></tr></thead><tbody>`
     + linhas.map((l, i) => `<tr><td>${esc(l[0])}</td><td>${esc(l[1])}</td><td class="muted">${esc(l[2] || "")}</td><td class="muted">${esc(l[3] || "")}</td><td><button class="btn sec sm" data-remd="${i}">Remover</button></td></tr>`).join("") + "</tbody>"
@@ -361,9 +362,15 @@ function listarDocumentos() {
     const l = linhas[+b.dataset.remd];
     if (!confirm(`Remover ${l[0]} (${l[1]})?`)) return;
     b.disabled = true;
-    try { await ST.G.removerDocumento(l[4], l[5], { chave: l[6], sub: l[7] }); ST.docs.delete(l[4] + "/" + l[5]); ST.indice = await ST.G.lerIndice(); preencherSemanas(); }
+    try { if (l[4] === "projetos") await removerRevisao(+l[5].slice(3)); else await ST.G.removerDocumento(l[4], l[5], { chave: l[6], sub: l[7] }); ST.docs.delete(l[4] + "/" + l[5]); ST.indice = await ST.G.lerIndice(); preencherSemanas(); }
     catch (e) { alert("Não foi possível remover: " + (e.message || e)); b.disabled = false; }
   });
+}
+
+/** Tirar a revisão mais nova devolve o comando à anterior. */
+async function removerRevisao(num) {
+  const R = revisoes(await ST.G.lerIndice()), eraNova = R[0]?.num === num, ant = eraNova && R[1] ? await ST.G.lerDocumento("projetos", "rev" + R[1].num) : null;
+  await ST.G.removerProjetos(num, eraNova, ant && [ant, await coresDasPecas(ant)]);
 }
 
 function listarProgramacoes() {
@@ -685,6 +692,8 @@ async function adicionar(files) {
           const aba = abaProjetos(nomes), d = new Date(f.lastModified);
           a.doc = lerProjetos(XLSX.read(buf, { type: "array", cellDates: true, sheets: [aba] }), XLSX, aba, f.name,
             `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`); a.tipo = "projetos";
+        } else if (/controle de projetos/i.test(f.name)) {   // recusa já: ler a pasta inteira à procura de outro tipo leva muito tempo
+          throw new Error("Projetos: formato antigo, sem as abas RESUMO e STATUS PLANAVE (é lido a partir da rev03)");
         } else if (ehApropriacao(nomes)) {
           a.doc = lerApropriacao(XLSX.read(buf, { type: "array", cellDates: true }), XLSX, f.name); a.tipo = a.doc ? "apropriacao" : null;
         } else {
@@ -708,7 +717,7 @@ function listarArquivos() {
     : a.tipo === "medicao" ? `<b>Boletim de medição</b> <span class="muted">BM ${a.doc.numero} · competência ${fMesC(a.doc.competencia)}</span>`
     : a.tipo === "suprimentos" ? `<b>Plano de suprimentos</b> <span class="muted">${a.doc.itens.length} itens · aba ${esc(a.doc.aba)}${a.doc.atualizado ? " · atualizado em " + fBR(a.doc.atualizado) : ""}</span>`
     : a.tipo === "lookahead" ? `<b>Six Week Look Ahead</b> <span class="muted">reunião de ${fBR(a.doc.reuniao)} · ${a.doc.ativ.length} atividades no horizonte · ${a.doc.abertas.length} restrições abertas</span>`
-    : a.tipo === "projetos" ? `<b>Controle de projetos</b> <span class="muted">${contar(a.doc).total} documentos</span>`
+    : a.tipo === "projetos" ? `<b>Controle de projetos</b> <span class="muted">rev${a.doc.num} · ${contar(a.doc).total} documentos${a.doc.ate ? ` · dados até ${fBR(a.doc.ate)}` : ""}</span>`
     : a.tipo === "apropriacao" ? `<b>Apropriação diária</b> <span class="muted">${a.doc.nDias} dias · até ${fBR(a.doc.ultimoDia)}</span>`
     : a.tipo === "histograma" ? `<b>Histograma previsto</b> <span class="muted">${a.doc.funcoes.length} funções · ${esc(a.doc.fonte)}</span>`
     : `<span class="erro">${esc(a.erro || "não reconhecido")}</span>`;
@@ -748,10 +757,12 @@ async function processar() {
       const j = juntarMeses(a.lido, ST.indice?.efetivo?.apropriacao ? await ST.G.lerDocumento("efetivo", "apropriacao") : null);
       a.doc = j.doc; a.mantidos = j.mantidos;
     }
-    for (const a of FX.docs) if (a.tipo === "projetos") {
-      a.lido ??= a.doc;
-      a.doc = comMudancas(a.lido, ST.indice?.projetos ? await ST.G.lerDocumento("projetos", "atual") : null);
-    }
+    // projetos: a mais nova primeiro, para as antigas do mesmo envio já entrarem como histórico
+    const proj = FX.docs.filter((a) => a.tipo === "projetos").sort((a, b) => b.doc.num - a.doc.num);
+    const dupla = proj.find((a, i) => i && a.doc.num === proj[i - 1].doc.num);
+    if (dupla) throw new Error(`Há dois arquivos da rev${dupla.doc.num} do controle de projetos: tire um da lista.`);
+    FX.docs = [...FX.docs.filter((a) => a.tipo !== "projetos"), ...proj];
+    for (const a of proj) a.rev = avisosRevisao(a.doc, revisoes({ projetos: { ...ST.indice?.projetos, ...Object.fromEntries(proj.filter((b) => b !== a).map((b) => ["rev" + b.doc.num, resumoProjetos(b.doc)])) } }));
     if (!Object.keys(arqs).length) { $("#fMsg").textContent = ""; mostrarPrevia(); return; }
     let prevAnterior = null;
     if (!arqs.prev) {
@@ -807,7 +818,7 @@ function previaProgs(tam) {
 function previaDocs(tam) {
   const kpi = (l, v, sub) => `<div class="card kpi"><span class="l">${l}</span><span class="v">${v}</span><span class="l">${sub}</span></div>`;
   const mi = (v) => (v == null ? "—" : "R$ " + nf(2).format(v / 1e6) + " mi");
-  return (FX.docs || []).map(({ tipo, doc: d, mantidos }) => {
+  return (FX.docs || []).map(({ tipo, doc: d, mantidos, rev }) => {
     if (tipo === "medicao") {
       const r = resumoMedicao(d), ja = ST.indice?.medicoes?.[d.competencia];
       return `<h3 class="sub-graf">Boletim de medição <span class="muted">${esc(d.arquivo)}</span></h3><div class="grid kpis">
@@ -827,14 +838,13 @@ function previaDocs(tam) {
         ${kpi("Espaço no banco", tam(d), "substitui o plano anterior")}</div>`;
     }
     if (tipo === "projetos") {
-      const c = contar(d), ja = ST.indice?.projetos;
-      const avisos = [...d.avisos, ja?.ref > d.ref && `Este arquivo é de ${fBR(d.ref)}, mais antigo que o publicado (${fBR(ja.ref)}).`].filter(Boolean);
-      return `<h3 class="sub-graf">Controle de projetos <span class="muted">${esc(d.arquivo)}</span></h3><div class="grid kpis">
+      const c = contar(d), avisos = [...rev.textos, ...d.avisos];
+      return `<h3 class="sub-graf">Controle de projetos rev${d.num} <span class="muted">${esc(d.arquivo)}</span></h3><div class="grid kpis">
         ${kpi("Documentos", nf(0).format(c.total), `${c.cancelados} cancelados fora das contas`)}
         ${kpi("Emitidos", nf(0).format(c.emitidos), `${c.por.analise} em análise · ${c.por.revisao} em revisão · ${c.por.semobj} sem objeções`)}
         ${kpi("Liberados para construção", nf(0).format(c.por.liberado), "pela situação da Planave")}
-        ${kpi("Mudaram", d.mudou ? nf(0).format(d.mudou.lista.length) : "—", d.mudou ? `desde a planilha de ${fBR(d.mudou.de)}` : "primeiro envio")}
-        ${kpi("Espaço no banco", tam(d), "substitui o anterior")}</div>
+        ${kpi("Dados até", d.ate ? fBR(d.ate) : "—", "última emissão ou retorno")}
+        ${kpi("Espaço no banco", tam(d), "uma por revisão")}</div>
         ${avisos.length ? `<div class="info aviso">${avisos.map(esc).join("<br>")}</div>` : ""}`;
     }
     if (tipo === "lookahead") {
@@ -888,6 +898,8 @@ function previaP6(c, r, tam) {
 
 async function publicar() {
   if (FX.cron && FX.conf.alertas.length && !confirm(`Confira antes de publicar:\n\n${FX.conf.alertas.join("\n\n")}\n\nPublicar assim mesmo?`)) return;
+  const troca = (FX.docs || []).filter((a) => a.rev?.foraDeOrdem);
+  if (troca.length && !confirm(`${troca.map((a) => a.rev.textos.at(-1)).join("\n\n")}\n\nPublicar assim mesmo?`)) return;
   const b = $("#fPublicar"); b.disabled = true;
   try {
     const info = (a) => ({ nome: a.nome, tipo: a.tipo, tam: a.tam, modificado: new Date(a.data).toISOString() });
@@ -911,10 +923,13 @@ async function publicar() {
       if (a.tipo === "medicao") { await ST.G.publicarDocumento("medicoes", d.competencia, d, { chave: "medicoes", sub: d.competencia, resumo: resumoMedicao(d) }, info(a)); feito.push(`BM ${d.numero}`); }
       if (a.tipo === "apropriacao") { await ST.G.publicarDocumento("efetivo", "apropriacao", d, { chave: "efetivo", sub: "apropriacao", resumo: { arquivo: d.arquivo, ultimoDia: d.ultimoDia, dias: d.nDias } }, info(a)); feito.push("apropriação"); }
       if (a.tipo === "suprimentos") { await ST.G.publicarDocumento("suprimentos", "plano", d, { chave: "suprimentos", resumo: resumoSuprimentos(d) }, info(a)); feito.push("plano de suprimentos"); }
-      if (a.tipo === "projetos") { await ST.G.publicarProjetos(d, resumoProjetos(d), await coresDasPecas(d), info(a)); feito.push("controle de projetos"); }
+      if (a.tipo === "projetos") {
+        const nova = revisoes(await ST.G.lerIndice())[0], manda = !nova || d.num >= nova.num;      // relê: só a mais nova muda os controles
+        await ST.G.publicarProjetos(d, resumoProjetos(d), manda ? await coresDasPecas(d) : null, info(a)); feito.push(`projetos rev${d.num}`);
+      }
       if (a.tipo === "lookahead") { await ST.G.publicarDocumento("lookahead", d.reuniao, d, { chave: "lookahead", sub: d.reuniao, resumo: resumoLookahead(d) }, info(a)); feito.push(`6WLA de ${fBR(d.reuniao)}`); }
       if (a.tipo === "histograma") { await ST.G.publicarDocumento("efetivo", "histograma", d, { chave: "efetivo", sub: "histograma", resumo: { arquivo: d.arquivo, fonte: d.fonte } }, info(a)); feito.push("histograma previsto"); }
-      ST.docs.set(a.tipo === "medicao" ? "medicoes/" + d.competencia : a.tipo === "lookahead" ? "lookahead/" + d.reuniao : a.tipo === "suprimentos" ? "suprimentos/plano" : a.tipo === "projetos" ? "projetos/atual" : "efetivo/" + a.tipo, d);
+      ST.docs.set(a.tipo === "medicao" ? "medicoes/" + d.competencia : a.tipo === "lookahead" ? "lookahead/" + d.reuniao : a.tipo === "suprimentos" ? "suprimentos/plano" : a.tipo === "projetos" ? "projetos/rev" + d.num : "efetivo/" + a.tipo, d);
     }
     ST.indice = await ST.G.lerIndice();
     preencherSemanas();

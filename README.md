@@ -82,7 +82,7 @@ gerencial/painel                 índice: última semana e resumo de cada semana
   efetivo/config                 funções agrupadas e classe MOI/MOD definida pelo usuário               ~2 KB
   lookahead/{aaaa-mm-dd}         6WLA da reunião: semanas, funil, restrições abertas e atividades do horizonte
                                  (com ID no cronograma vigente: sem nome nem datas, lidos do cronograma)   ~130 KB
-  projetos/atual                 controle de projetos da Engenharia: documentos, situação e o que mudou (~100 KB);
+  projetos/{revNN}               controle de projetos da Engenharia, um por revisão da planilha (~60 KB); a de maior número manda:
                                  o resumo dos controles fica em controles/cronograma/cronograma/projetos
   notas/{aaaa-mm-dd}             pontos de atenção da semana (relatório A3)                              <1 KB
   publicacoes/{auto}             histórico de publicações (quem, quando, quais arquivos)

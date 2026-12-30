@@ -33,7 +33,15 @@ export async function publicarDocumento(c, id, obj, { chave, sub = null, resumo 
   const r = { ...resumo, por: "teste" };
   M.indice[chave] = sub ? { ...(M.indice[chave] || {}), [sub]: r } : r;
 }
-export const publicarProjetos = (obj, resumo) => publicarDocumento("projetos", "atual", obj, { chave: "projetos", resumo });
+export const COMUM = { num: null, cores: null };      // o que os outros controles leriam
+export async function publicarProjetos(obj, resumo, cores) {
+  await publicarDocumento("projetos", "rev" + obj.num, obj, { chave: "projetos", sub: "rev" + obj.num, resumo });
+  if (cores) Object.assign(COMUM, { num: obj.num, cores });
+}
+export async function removerProjetos(num, eraNova, vale) {
+  await removerDocumento("projetos", "rev" + num, { chave: "projetos", sub: "rev" + num });
+  if (eraNova) Object.assign(COMUM, { num: vale?.[0].num ?? null, cores: vale?.[1] ?? null });
+}
 export async function removerDocumento(c, id, { chave, sub = null }) {
   M.docs.delete(c + "/" + id);
   if (sub) delete M.indice?.[chave]?.[sub]; else if (M.indice) delete M.indice[chave];

@@ -14,13 +14,13 @@
      fotos/{aaaa-mm-dd}                      registro fotográfico do A3: 3 fotos reduzidas (data de corte)
      efetivo/apropriacao                     apropriação diária (só contagens por dia/categoria/função) — substituída
      efetivo/histograma                      histograma previsto da proposta — substituído quando mudar
-     projetos/atual                          controle de projetos da Engenharia: documentos, situação e o que mudou — substituído
+     projetos/{revNN}                        controle de projetos da Engenharia, um por revisão da planilha: documentos e situação
      publicacoes/{auto}                      histórico: quem publicou, quando, quais arquivos
 
    Fora daqui, a cada semana publicada: controles/cronograma/cronograma/atividades — datas e peso (ponderador) de
    todas as atividades, para os controles (js/recortes.js).
 
-   E, a cada controle de projetos publicado: controles/cronograma/cronograma/projetos — revisão e situação de cada desenho,
+   E, da revisão mais nova do controle de projetos: controles/cronograma/cronograma/projetos — revisão e situação de cada desenho,
    para o aviso de revisão nova nos controles (controles/js/projetos.js); e controles/premoldados/projetos/cores —
    quem tem acesso aprovado: só a cor de cada tipo de peça no mapa.
 
@@ -173,18 +173,33 @@ export async function publicarDocumento(colecao, id, obj, { chave, sub = null, r
   await addDoc(collection(db, ...RAIZ, "publicacoes"), { documento: `${colecao}/${id}`, arquivos: arquivo ? [arquivo] : [], por: AUTOR, em: serverTimestamp() });
 }
 
-/** Controle de projetos: o que os controles leem vai primeiro, junto; se o resto falhar, publicar de novo refaz tudo. */
+const idRev = (num) => "rev" + num;
+/** O que os outros controles leem, sempre da revisão mais nova: [documento, cores] ou null (nenhuma publicada). */
+function comum(b, vale) {
+  if (!vale) { b.delete(refProjetos()); b.delete(refCores()); return; }
+  b.set(refProjetos(), { dados: JSON.stringify(projetosComum(vale[0])), por: AUTOR, em: serverTimestamp() });
+  b.set(refCores(), { cores: vale[1], num: vale[0].num, atualizado_em: serverTimestamp() });      // lido por quem não é da gestão: sem o autor
+}
+/** Controle de projetos: grava tudo numa operação só (ou entra inteiro, ou nada). cores = null: revisão antiga, só histórico. */
 export async function publicarProjetos(obj, resumo, cores, arquivo) {
-  const b = writeBatch(db);
-  b.set(refProjetos(), { dados: JSON.stringify(projetosComum(obj)), por: AUTOR, em: serverTimestamp() });
-  b.set(refCores(), { cores, ref: obj.ref, atualizado_em: serverTimestamp() });      // lido por quem não é da gestão: sem o autor
+  const b = writeBatch(db), id = idRev(obj.num);
+  b.set(doc(db, ...RAIZ, "projetos", id), { dados: JSON.stringify(obj), por: AUTOR, em: serverTimestamp() });
+  b.set(refIndice(), { projetos: { [id]: { ...resumo, por: AUTOR } }, atualizado_em: serverTimestamp() }, { merge: true });
+  if (cores) comum(b, [obj, cores]);
+  b.set(doc(collection(db, ...RAIZ, "publicacoes")), { documento: `projetos/${id}`, arquivos: arquivo ? [arquivo] : [], por: AUTOR, em: serverTimestamp() });
   await b.commit();
-  await publicarDocumento("projetos", "atual", obj, { chave: "projetos", resumo }, arquivo);
+}
+/** Remove uma revisão. Se era a mais nova, os controles passam a usar `vale` ([documento, cores] da anterior, ou null se não sobrou). */
+export async function removerProjetos(num, eraNova, vale) {
+  const b = writeBatch(db);
+  b.delete(doc(db, ...RAIZ, "projetos", idRev(num)));
+  b.update(refIndice(), new FieldPath("projetos", idRev(num)), deleteField(), "atualizado_em", serverTimestamp());
+  if (eraNova) comum(b, vale);
+  await b.commit();
 }
 
 /** Remove um documento e o resumo dele no índice. */
 export async function removerDocumento(colecao, id, { chave, sub = null }) {
-  if (colecao === "projetos") { const b = writeBatch(db); b.delete(refProjetos()); b.delete(refCores()); await b.commit(); }
   await deleteDoc(doc(db, ...RAIZ, colecao, id));
   await updateDoc(refIndice(), sub ? new FieldPath(chave, sub) : new FieldPath(chave), deleteField(), "atualizado_em", serverTimestamp());
 }
